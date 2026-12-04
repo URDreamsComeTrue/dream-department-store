@@ -14,7 +14,7 @@ permissions:
 
 env:
   # 팀원 GitHub 아이디 (쉼표로 구분). 팀원이 바뀌면 여기만 고친다.
-  TEAM_MEMBERS: "JIMIN-iOSDev"
+  TEAM_MEMBERS: "JIMIN-iOSDev,koryeon"
 
 jobs:
   setup:
