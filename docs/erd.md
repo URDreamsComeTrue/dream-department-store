@@ -46,7 +46,7 @@ erDiagram
         BIGINT member_id FK
         TEXT content
         VARCHAR fortune "GOOD, BAD"
-        VARCHAR status "KEPT, ON_SALE, SOLD, BURNED"
+        VARCHAR status "KEPT, SEALED, BURNED"
         DATETIME created_at
     }
     bubble {

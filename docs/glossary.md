@@ -11,6 +11,7 @@
 | 길몽 | GOOD | `fortune = 'GOOD'` | 좋은 꿈 |
 | 흉몽 | BAD | `fortune = 'BAD'` | 무거운 꿈 |
 | 보관 | KEPT | `dream.status` | 마이페이지에 보관한 상태 |
+| 봉인됨 | SEALED | `dream.status` | 방울로 만들어 진열장에 맡긴 상태 (판매 여부는 `bubble.status`) |
 | 태우기 (꿈 벽난로) | burn / Fireplace | `dream.status = 'BURNED'` | 흉몽을 내려놓기 |
 | 꿈 방울 | Bubble | `bubble` | 판매용으로 봉인한 길몽 |
 | 방울 진열장 | Bubble Showcase | - | 판매 중 방울 목록 화면 |
