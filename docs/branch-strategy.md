@@ -18,7 +18,8 @@
 2. `develop`에서 브랜치를 딴다
 3. 작업 후 `./mvnw verify`(백엔드) 통과를 확인한다
 4. `develop`으로 PR을 연다. PR 템플릿의 체크리스트를 채운다
-5. CI(GitHub Actions)가 초록색이고 리뷰어 1명 승인이면 Squash merge
+5. CI(GitHub Actions)가 초록색이고 리뷰어 1명 승인이면 **Squash merge** (PR 제목이 커밋 메시지가 되므로 PR 제목도 커밋 규칙을 따른다)
+6. 릴리즈(발표, 중간 점검) 때는 `develop` -> `main` PR을 열고 **Create a merge commit**으로 합친다
 
 ## 커밋 메시지
 
@@ -32,8 +33,6 @@ docs: ERD 초안 수정
 refactor / chore / style
 ```
 
-## 보호 규칙 (GitHub Settings -> Branches에서 설정)
+## GitHub 설정
 
-- `main`, `develop`에 직접 push 금지
-- PR 머지 전 CI 통과 필수
-- 리뷰 승인 1명 이상
+머지 방식, 브랜치 보호, 라벨, CODEOWNERS는 `docs/github-collaboration.md`를 봅니다.

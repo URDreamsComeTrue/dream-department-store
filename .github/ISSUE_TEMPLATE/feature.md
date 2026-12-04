@@ -2,7 +2,7 @@
 name: 기능 요청
 about: 새 기능이나 화면을 제안합니다
 title: "[Feat] "
-labels: feature
+labels: feat
 ---
 
 ## 어떤 기능인가요?
