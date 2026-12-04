@@ -1,0 +1,16 @@
+# build
+target/
+node_modules/
+dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# 비밀 정보: 절대 커밋하지 않음
+.env
+.env.*
+backend/src/main/resources/application-local.yml
+.claude/settings.local.json

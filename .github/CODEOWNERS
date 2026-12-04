@@ -1,0 +1,15 @@
+# 이 경로의 파일이 바뀐 PR에는 아래 사람이 리뷰어로 자동 지정됩니다.
+# 아래쪽 줄이 위쪽 줄보다 우선합니다. 담당 도메인이 정해지면 주석을 풀고 GitHub 아이디를 넣으세요.
+
+# 하네스(Claude Code 설정, CI, 템플릿, 빌드 설정): 하네스 담당
+/.claude/                 @JIMIN-iOSDev
+/.github/                 @JIMIN-iOSDev
+/backend/pom.xml          @JIMIN-iOSDev
+/backend/src/test/java/com/mongsang/architecture/  @JIMIN-iOSDev
+
+# 도메인 담당 (미정)
+# /backend/src/main/java/com/mongsang/member/   @팀원아이디
+# /backend/src/main/java/com/mongsang/dream/    @팀원아이디
+# /backend/src/main/java/com/mongsang/bubble/   @팀원아이디
+# /backend/src/main/java/com/mongsang/wallet/   @팀원아이디
+# /frontend/                                    @팀원아이디

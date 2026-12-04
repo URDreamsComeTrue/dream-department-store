@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.wallet.mapper.WalletMapper">
+
+    <insert id="insertWallet">
+        INSERT INTO wallet (member_id, balance, updated_at)
+        VALUES (#{memberId}, 0, NOW())
+    </insert>
+
+    <select id="findBalance" resultType="int">
+        SELECT balance
+        FROM wallet
+        WHERE member_id = #{memberId}
+    </select>
+
+    <update id="increaseBalance">
+        UPDATE wallet
+        SET balance = balance + #{amount},
+            updated_at = NOW()
+        WHERE member_id = #{memberId}
+    </update>
+
+    <update id="decreaseBalanceIfEnough">
+        UPDATE wallet
+        SET balance = balance - #{amount},
+            updated_at = NOW()
+        WHERE member_id = #{memberId}
+          AND balance &gt;= #{amount}
+    </update>
+</mapper>
