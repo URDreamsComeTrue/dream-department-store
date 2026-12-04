@@ -13,7 +13,7 @@ closes #
 ## 체크리스트
 
 - [ ] PR 제목이 커밋 규칙(`feat: ...`)을 따른다 (squash 머지 시 커밋 메시지가 된다)
-- [ ] Reviewers에 팀원 1명 이상을 지정했다 (Assignees, Labels는 자동 지정, 틀리면 수정)
+- [ ] Assignees, Reviewers, Labels가 맞게 자동 지정됐다 (틀리면 직접 수정)
 
 - [ ] `cd backend && ./mvnw verify` 통과
 - [ ] 새 동작에 테스트를 추가했다 (정상 + 실패 케이스)

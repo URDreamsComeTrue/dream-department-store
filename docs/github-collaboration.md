@@ -44,7 +44,7 @@
 | 항목 | 규칙 | 자동화 |
 | --- | --- | --- |
 | Assignees | PR 작성자 (끝까지 책임지고 머지하는 사람) | `pr-auto-setup` 워크플로가 자동 지정 |
-| Reviewers | 팀원 1명 이상 직접 지정. 바뀐 경로의 담당자는 자동 요청됨 | CODEOWNERS |
+| Reviewers | 작성자(Assignee)를 뺀 다른 팀원 1명 (2인 프로젝트) | `pr-auto-setup`이 `TEAM_MEMBERS` 목록에서 자동 요청. Draft PR은 Ready for review로 바꿀 때 요청 |
 | Labels | 작업 종류 1개 + 작업 위치 | PR 제목의 type(`feat:` 등)과 바뀐 폴더로 자동 지정, 틀리면 직접 수정 |
 | Development | 관련 이슈 연결. PR 본문의 `closes #이슈번호`로 머지 시 이슈 자동 종료 | PR 템플릿 |
 | Milestone | 스프린트/주차를 쓰기로 하면 지정 (선택) | - |
