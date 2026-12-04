@@ -2,17 +2,13 @@
 # GitHub의 ubuntu 러너에는 Docker가 있어서 Testcontainers(MySQL) 테스트도 그대로 돈다.
 name: backend-ci
 
+# paths 필터를 두지 않는다. 브랜치 보호에서 verify 통과를 필수로 걸기 때문에,
+# docs만 바꾼 PR에서 verify가 아예 실행되지 않으면 PR이 영원히 머지 대기 상태가 된다.
 on:
   pull_request:
     branches: [main, develop]
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
   push:
     branches: [main, develop]
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
 
 permissions:
   contents: read
