@@ -1,0 +1,53 @@
+# PR이 열리거나 제목/커밋이 바뀌면 사이드바 기본값을 자동으로 채운다.
+# - Assignees: PR 작성자
+# - Labels: 제목 type(feat: -> feat), 바뀐 경로(backend/, frontend/), develop -> main이면 release
+# Reviewers는 CODEOWNERS가 자동 요청하고, 그 외 리뷰어는 작성자가 직접 지정한다.
+name: pr-auto-setup
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize, ready_for_review]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const { owner, repo } = context.repo;
+
+            if (pr.assignees.length === 0) {
+              await github.rest.issues.addAssignees({
+                owner, repo, issue_number: pr.number, assignees: [pr.user.login],
+              });
+            }
+
+            const labels = new Set();
+            const typeMatch = pr.title.match(/^(feat|fix|refactor|docs|test|chore)(\(.+\))?:/);
+            if (typeMatch) {
+              labels.add(typeMatch[1]);
+            }
+            if (pr.base.ref === 'main' && pr.head.ref === 'develop') {
+              labels.add('release');
+            }
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner, repo, pull_number: pr.number, per_page: 100,
+            });
+            if (files.some((file) => file.filename.startsWith('backend/'))) {
+              labels.add('backend');
+            }
+            if (files.some((file) => file.filename.startsWith('frontend/'))) {
+              labels.add('frontend');
+            }
+            if (labels.size > 0) {
+              await github.rest.issues.addLabels({
+                owner, repo, issue_number: pr.number, labels: [...labels],
+              });
+            }

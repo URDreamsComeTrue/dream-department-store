@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * backend/CLAUDE.md의 계층 규칙을 코드로 검사한다. 규칙을 어기면 ./mvnw verify가 실패한다.
  *
- * <p>Claude나 팀원이 실수로 Controller에서 Mapper를 부르면 리뷰 전에 이 테스트가 먼저 잡아낸다.
+ * <p>실수로 Controller에서 Mapper를 부르면 리뷰 전에 이 테스트가 먼저 잡아낸다.
  */
 class ArchitectureTest {
 
