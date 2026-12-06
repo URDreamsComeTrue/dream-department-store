@@ -9,9 +9,13 @@
 backend/    Spring Boot API 서버 (Java 21, Maven, MyBatis, MySQL)  -> backend/CLAUDE.md
 frontend/   Vue 웹 클라이언트                                        -> frontend/CLAUDE.md
 docs/       기획 요약, 용어집, ERD 초안, 브랜치 전략
-.claude/    Claude Code 팀 설정 (권한, hooks, 커맨드, 서브에이전트)
+.claude/    Claude Code 팀 설정 (권한, hooks, 스킬, 서브에이전트)
+.codex/     Codex 팀 설정 (hooks)
+scripts/agent-hooks/  두 도구가 같이 쓰는 hook 스크립트
 .github/    CI, PR/이슈 템플릿
 ```
+
+AI 코딩 도구는 Claude Code와 Codex를 함께 씁니다. 규칙은 이 `CLAUDE.md`에만 쓰고, `AGENTS.md`(Codex용)는 여기를 가리키기만 합니다. 규칙을 바꿀 때는 `CLAUDE.md`만 고칩니다.
 
 backend 작업이면 `backend/CLAUDE.md`, frontend 작업이면 `frontend/CLAUDE.md`의 규칙을 반드시 따릅니다.
 

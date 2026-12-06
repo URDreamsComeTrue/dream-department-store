@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Claude가 답변을 끝내려고 할 때 실행된다 (Stop).
-# backend 코드가 바뀌었으면 ./mvnw verify를 돌리고, 실패하면 exit 2로 Claude에게 결과를 돌려줘서 스스로 고치게 한다.
+# AI 도구가 답변을 끝내려고 할 때 실행된다 (Claude Code, Codex 공용 Stop hook).
+# backend 코드가 바뀌었으면 ./mvnw verify를 돌리고, 실패하면 exit 2로 오류를 AI에게 돌려줘서 스스로 고치게 한다.
+# 두 도구 모두 "exit 2 + stderr 메시지"를 "끝내지 말고 이 내용을 보고 계속하라"로 받아들인다.
 # 이것이 "스스로 검증하는 하네스"의 핵심이다.
 
 input="$(cat)"
@@ -10,7 +11,8 @@ if printf '%s' "$input" | grep -q '"stop_hook_active"[[:space:]]*:[[:space:]]*tr
   exit 0
 fi
 
-cd "$CLAUDE_PROJECT_DIR" || exit 0
+project_dir="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}"
+cd "$project_dir" || exit 0
 
 # backend 아래 커밋되지 않은 변경이 없으면 검사하지 않는다
 if [ -z "$(git status --porcelain -- backend/src backend/pom.xml 2>/dev/null)" ]; then

@@ -3,6 +3,10 @@
 
 # 하네스(Claude Code 설정, CI, 템플릿, 빌드 설정): 하네스 담당
 /.claude/                 @JIMIN-iOSDev
+/.codex/                  @JIMIN-iOSDev
+/scripts/agent-hooks/     @JIMIN-iOSDev
+/AGENTS.md                @JIMIN-iOSDev
+/CLAUDE.md                @JIMIN-iOSDev
 /.github/                 @JIMIN-iOSDev
 /backend/pom.xml          @JIMIN-iOSDev
 /backend/src/test/java/com/mongsang/architecture/  @JIMIN-iOSDev
