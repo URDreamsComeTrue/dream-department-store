@@ -18,6 +18,10 @@ src/
 └── assets/       픽셀아트 이미지, 폰트(Galmuri, SIL OFL)
 ```
 
+## 참고 문서
+
+- 화면 목록(Sxx)과 화면별 동작은 `docs/PROJECT_FUNCTIONAL_SPEC.md`, 서버 호출 경로와 응답 형식은 `docs/API_SPEC_Java21_Spring_Vue.md`를 따릅니다.
+
 ## 규칙
 
 - 화면/컴포넌트 이름은 `docs/glossary.md`의 영문 용어를 씁니다. (방울 진열장 = `BubbleShowcaseView`)

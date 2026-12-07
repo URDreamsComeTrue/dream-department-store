@@ -2,6 +2,12 @@
 
 루트 `CLAUDE.md`의 공통 규칙도 함께 따릅니다.
 
+## 참고 문서
+
+- API를 만들거나 고칠 때는 `docs/API_SPEC_Java21_Spring_Vue.md`의 경로, 요청/응답, 오류 코드를 기준으로 합니다.
+- 업무 규칙(BRxx)과 수용 테스트(ACxx)는 `docs/PROJECT_FUNCTIONAL_SPEC.md`에 있습니다. 테스트를 쓸 때 해당 ACxx 시나리오를 테스트로 옮깁니다.
+- 테이블은 `docs/erd.md`, 이름은 `docs/glossary.md`를 따릅니다. 명세서와 다르면 루트 `CLAUDE.md` 안내대로 먼저 확인합니다.
+
 ## 기술 스택
 
 Java 21, Spring Boot 3.x, Maven(`./mvnw`), MyBatis, MySQL 8, JUnit 5 + AssertJ + Mockito, Testcontainers, Spotless, ArchUnit

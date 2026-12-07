@@ -1,14 +1,24 @@
 # 몽상백화점 (SSAFY 최종 프로젝트)
 
 꿈을 기록하고, 길몽/흉몽으로 분류하고, 길몽을 "꿈 방울"로 사고파는 픽셀아트 웹 서비스입니다.
-기획 요약은 `docs/planning-summary.md`, 용어는 `docs/glossary.md`, 테이블 초안은 `docs/erd.md`를 먼저 읽으세요.
+기능을 만들기 전에 아래 문서를 먼저 읽으세요.
+
+| 문서 | 내용 |
+| --- | --- |
+| `docs/planning-summary.md` | 기획 요약, 핵심 비즈니스 규칙 |
+| `docs/PROJECT_FUNCTIONAL_SPEC.md` | 기능 명세서: 화면(Sxx), 기능(Fxx), 업무 규칙(BRxx), 수용 테스트(ACxx) |
+| `docs/API_SPEC_Java21_Spring_Vue.md` | API 명세서: 엔드포인트, 요청/응답, 오류 코드 |
+| `docs/glossary.md` | 용어집 (코드에 쓰는 영문 이름) |
+| `docs/erd.md` | 테이블 초안 |
+
+명세서 두 개는 기존 문서보다 나중에 작성되어 용어(예: `Listing`과 `Bubble`)와 일부 규칙이 아직 맞춰지지 않았습니다. 문서끼리 내용이 다르면 임의로 하나를 고르지 말고, 다른 부분을 짚어서 사람에게 먼저 확인합니다.
 
 ## 레포 구조 (모노레포)
 
 ```
 backend/    Spring Boot API 서버 (Java 21, Maven, MyBatis, MySQL)  -> backend/CLAUDE.md
 frontend/   Vue 웹 클라이언트                                        -> frontend/CLAUDE.md
-docs/       기획 요약, 용어집, ERD 초안, 브랜치 전략
+docs/       기획 요약, 기능/API 명세서, 용어집, ERD 초안, 브랜치 전략
 .claude/    Claude Code 팀 설정 (권한, hooks, 스킬, 서브에이전트)
 .codex/     Codex 팀 설정 (hooks)
 scripts/agent-hooks/  두 도구가 같이 쓰는 hook 스크립트
