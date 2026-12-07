@@ -1,0 +1,30 @@
+{
+  "description": "몽상백화점 하네스 hook. Claude Code(.claude/settings.json)와 같은 스크립트를 쓴다.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/agent-hooks/format-java.sh\"",
+            "statusMessage": "Java 포맷 정리 중",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/agent-hooks/verify-backend.sh\"",
+            "statusMessage": "backend 검증(./mvnw verify) 중",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}

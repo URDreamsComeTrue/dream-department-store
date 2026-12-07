@@ -1,0 +1,73 @@
+# PR이 열리거나 제목/커밋이 바뀌면 사이드바 기본값을 자동으로 채운다.
+# - Assignees: PR 작성자
+# - Labels: 제목 type(feat: -> feat), 바뀐 경로(backend/, frontend/), develop -> main이면 release
+# - Reviewers: 팀원 중 작성자를 뺀 나머지 (2인 프로젝트라 상대 팀원 1명)
+name: pr-auto-setup
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize, ready_for_review]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+env:
+  # 팀원 GitHub 아이디 (쉼표로 구분). 팀원이 바뀌면 여기만 고친다.
+  TEAM_MEMBERS: "JIMIN-iOSDev,koryeon"
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const { owner, repo } = context.repo;
+
+            if (pr.assignees.length === 0) {
+              await github.rest.issues.addAssignees({
+                owner, repo, issue_number: pr.number, assignees: [pr.user.login],
+              });
+            }
+
+            const reviewers = process.env.TEAM_MEMBERS.split(',')
+              .map((member) => member.trim())
+              .filter((member) => member && member !== pr.user.login);
+            const alreadyRequested = pr.requested_reviewers.map((user) => user.login);
+            const toRequest = reviewers.filter((member) => !alreadyRequested.includes(member));
+            if (!pr.draft && toRequest.length > 0) {
+              try {
+                await github.rest.pulls.requestReviewers({
+                  owner, repo, pull_number: pr.number, reviewers: toRequest,
+                });
+              } catch (error) {
+                // 아직 레포에 초대되지 않은 팀원이면 요청이 실패한다. PR 자체를 막지는 않는다.
+                core.warning(`reviewer request failed: ${error.message}`);
+              }
+            }
+
+            const labels = new Set();
+            const typeMatch = pr.title.match(/^(feat|fix|refactor|docs|test|chore)(\(.+\))?:/);
+            if (typeMatch) {
+              labels.add(typeMatch[1]);
+            }
+            if (pr.base.ref === 'main' && pr.head.ref === 'develop') {
+              labels.add('release');
+            }
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner, repo, pull_number: pr.number, per_page: 100,
+            });
+            if (files.some((file) => file.filename.startsWith('backend/'))) {
+              labels.add('backend');
+            }
+            if (files.some((file) => file.filename.startsWith('frontend/'))) {
+              labels.add('frontend');
+            }
+            if (labels.size > 0) {
+              await github.rest.issues.addLabels({
+                owner, repo, issue_number: pr.number, labels: [...labels],
+              });
+            }
