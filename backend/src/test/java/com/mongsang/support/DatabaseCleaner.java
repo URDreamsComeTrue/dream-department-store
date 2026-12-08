@@ -7,7 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class DatabaseCleaner {
 
     private static final List<String> TABLES =
-            List.of("review", "bubble", "dream", "attendance", "starlight_history", "wallet", "member");
+            List.of("review", "purchase", "bubble", "dream", "attendance", "starlight_history", "wallet", "member");
 
     private final JdbcTemplate jdbcTemplate;
 

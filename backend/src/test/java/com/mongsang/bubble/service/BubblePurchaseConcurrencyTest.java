@@ -77,6 +77,21 @@ class BubblePurchaseConcurrencyTest {
                         .isEqualTo(ErrorCode.BUBBLE_ALREADY_SOLD));
 
         assertThat(fixture.balanceOf(sellerId)).isEqualTo(PRICE);
+        Long purchaseId =
+                jdbcTemplate.queryForObject("SELECT id FROM purchase WHERE bubble_id = ?", Long.class, bubbleId);
+        assertThat(purchaseId)
+                .isEqualTo(outcomes.stream()
+                        .filter(Outcome::isSuccess)
+                        .findFirst()
+                        .orElseThrow()
+                        .value()
+                        .purchaseId());
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM purchase WHERE bubble_id = ?", Integer.class, bubbleId))
+                .isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM starlight_history WHERE reference_id = ?", Integer.class, bubbleId))
+                .isEqualTo(2);
         int totalBuyerBalance = buyerIds.stream().mapToInt(fixture::balanceOf).sum();
         assertThat(totalBuyerBalance).isEqualTo(10 * 100 - PRICE);
     }
@@ -101,6 +116,9 @@ class BubblePurchaseConcurrencyTest {
         assertThat(status).isEqualTo("ON_SALE");
         assertThat(fixture.balanceOf(sellerId)).isZero();
         assertThat(fixture.balanceOf(buyerId)).isEqualTo(PRICE - 1);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM purchase WHERE bubble_id = ?", Integer.class, bubbleId))
+                .isZero();
     }
 
     @Test
@@ -123,5 +141,7 @@ class BubblePurchaseConcurrencyTest {
         assertThat(outcomes).allMatch(Outcome::isSuccess);
         assertThat(fixture.balanceOf(memberA)).isEqualTo(100);
         assertThat(fixture.balanceOf(memberB)).isEqualTo(100);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM purchase", Integer.class))
+                .isEqualTo(2);
     }
 }

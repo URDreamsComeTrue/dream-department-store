@@ -1,8 +1,10 @@
 package com.mongsang.bubble.service;
 
 import com.mongsang.bubble.domain.Bubble;
+import com.mongsang.bubble.domain.Purchase;
 import com.mongsang.bubble.dto.BubblePurchaseResponse;
 import com.mongsang.bubble.mapper.BubbleMapper;
+import com.mongsang.bubble.mapper.PurchaseMapper;
 import com.mongsang.common.exception.BusinessException;
 import com.mongsang.common.exception.ErrorCode;
 import com.mongsang.wallet.domain.StarlightReason;
@@ -14,17 +16,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class BubbleService {
 
     private final BubbleMapper bubbleMapper;
+    private final PurchaseMapper purchaseMapper;
     private final WalletService walletService;
 
-    public BubbleService(BubbleMapper bubbleMapper, WalletService walletService) {
+    public BubbleService(BubbleMapper bubbleMapper, PurchaseMapper purchaseMapper, WalletService walletService) {
         this.bubbleMapper = bubbleMapper;
+        this.purchaseMapper = purchaseMapper;
         this.walletService = walletService;
     }
 
     /**
      * 꿈 방울을 데려간다(구매).
      *
-     * <p>순서: 방울 판매 완료 처리 -> 구매자 별빛 차감 -> 판매자 별빛 지급. 하나라도 실패하면 @Transactional이 전부 되돌린다.
+     * <p>순서: 방울 판매 완료 처리 -> 구매 기록 생성 -> 구매자 별빛 차감 -> 판매자 별빛 지급. 하나라도 실패하면 @Transactional이 전부 되돌린다.
      */
     @Transactional
     public BubblePurchaseResponse purchase(long bubbleId, long buyerId) {
@@ -36,8 +40,11 @@ public class BubbleService {
         if (bubbleMapper.markSoldIfOnSale(bubbleId, buyerId) == 0) {
             throw new BusinessException(ErrorCode.BUBBLE_ALREADY_SOLD);
         }
+        Purchase purchase = new Purchase(bubbleId, buyerId, bubble.getSellerId(), bubble.getPrice());
+        purchaseMapper.insert(purchase);
+        long purchaseId = purchase.getId();
         int buyerBalance = transferStarlight(buyerId, bubble.getSellerId(), bubble.getPrice(), bubbleId);
-        return new BubblePurchaseResponse(bubbleId, bubble.getPrice(), buyerBalance);
+        return new BubblePurchaseResponse(purchaseId, bubbleId, bubble.getPrice(), buyerBalance);
     }
 
     /**

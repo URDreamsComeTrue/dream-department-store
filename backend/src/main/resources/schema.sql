@@ -76,6 +76,22 @@ CREATE TABLE IF NOT EXISTS bubble (
     CONSTRAINT fk_bubble_buyer FOREIGN KEY (buyer_id) REFERENCES member (id)
 );
 
+CREATE TABLE IF NOT EXISTS purchase (
+    id           BIGINT   NOT NULL AUTO_INCREMENT,
+    bubble_id    BIGINT   NOT NULL,
+    buyer_id     BIGINT   NOT NULL,
+    seller_id    BIGINT   NOT NULL,
+    paid_amount  INT      NOT NULL,
+    purchased_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_purchase_bubble (bubble_id),
+    KEY idx_purchase_buyer (buyer_id),
+    CONSTRAINT fk_purchase_bubble FOREIGN KEY (bubble_id) REFERENCES bubble (id),
+    CONSTRAINT fk_purchase_buyer FOREIGN KEY (buyer_id) REFERENCES member (id),
+    CONSTRAINT fk_purchase_seller FOREIGN KEY (seller_id) REFERENCES member (id),
+    CONSTRAINT ck_purchase_paid_amount CHECK (paid_amount > 0)
+);
+
 CREATE TABLE IF NOT EXISTS review (
     id         BIGINT       NOT NULL AUTO_INCREMENT,
     bubble_id  BIGINT       NOT NULL,

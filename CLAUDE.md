@@ -1,14 +1,14 @@
 # 몽상백화점 (SSAFY 최종 프로젝트)
 
 꿈을 기록하고, 길몽/흉몽으로 분류하고, 길몽을 "꿈 방울"로 사고파는 픽셀아트 웹 서비스입니다.
-기획 요약은 `docs/planning-summary.md`, 용어는 `docs/glossary.md`, 테이블 초안은 `docs/erd.md`를 먼저 읽으세요.
+기획 요약은 `docs/planning-summary.md`, 용어는 `docs/glossary.md`, 테이블 초안은 `docs/erd.md`를 먼저 읽으세요. 상세 요구사항을 다룰 때는 `docs/functional-spec.md`와 `docs/api-spec.md`도 읽으세요. 두 상세 명세는 검토용 초안이며, 기존 용어집·ERD·구현과 충돌하거나 정책이 미정이면 차이를 확인하고 팀 합의 후 관련 문서를 함께 갱신합니다.
 
 ## 레포 구조 (모노레포)
 
 ```
 backend/    Spring Boot API 서버 (Java 21, Maven, MyBatis, MySQL)  -> backend/CLAUDE.md
 frontend/   Vue 웹 클라이언트                                        -> frontend/CLAUDE.md
-docs/       기획 요약, 용어집, ERD 초안, 브랜치 전략
+docs/       기획 요약, 용어집, ERD 초안, 기능/API 명세 초안, 브랜치 전략
 .claude/    Claude Code 팀 설정 (권한, hooks, 스킬, 서브에이전트)
 .codex/     Codex 팀 설정 (hooks)
 scripts/agent-hooks/  두 도구가 같이 쓰는 hook 스크립트
