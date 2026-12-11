@@ -47,6 +47,10 @@ class MapperXmlRuleTest {
     }
 
     private static List<Path> mapperXmlFiles() throws IOException {
+        // 아직 Mapper XML이 하나도 없으면 폴더가 없을 수 있다. 검사할 파일이 없으면 통과로 본다.
+        if (Files.notExists(MAPPER_DIR)) {
+            return List.of();
+        }
         try (Stream<Path> paths = Files.walk(MAPPER_DIR)) {
             return paths.filter(path -> path.toString().endsWith(".xml")).toList();
         }
