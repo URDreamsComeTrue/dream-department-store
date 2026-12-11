@@ -11,7 +11,8 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 - 운영 코드는 고치지 않는다. 테스트하기 어려운 구조(예: `LocalDate.now()` 직접 호출)를 발견하면 고치지 말고 보고한다.
 - 테스트 하나는 한 가지만 검증한다. `@DisplayName`은 한국어로 "무엇이 어떻게 되어야 하는지" 쓴다.
 - given / when / then 주석으로 나눈다.
-- 기존 도우미를 먼저 쓴다: `support/MapperTest`, `support/IntegrationTest`, `support/TestFixtureInserter`, `support/ConcurrentExecutor`, `support/DatabaseCleaner`
+- 기존 도우미를 먼저 쓴다: `support/MapperTest`, `support/IntegrationTest`, `support/ConcurrentExecutor`, `support/DatabaseCleaner`
+- 테스트 데이터를 넣는 도우미는 `support/TestFixtureInserter` 한 곳에 모은다. 아직 없으면 이 이름으로 새로 만들고, 있으면 메서드를 추가한다.
 - 같은 이름의 테스트 클래스를 새로 만들지 않는다. 이미 있으면 그 파일에 추가한다.
 
 ## 순서

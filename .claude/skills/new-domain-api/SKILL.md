@@ -44,7 +44,7 @@ description: 몽상백화점 backend에 새 도메인 API(Controller, Service, M
 | `XxxControllerTest` | `@WebMvcTest`: 상태 코드, JSON 형식, 검증 실패 400 |
 | `XxxConcurrencyTest` | 3단계에서 동시성이 있다고 판단했으면 `@IntegrationTest` + `ConcurrentExecutor` |
 
-테스트 데이터는 `support/TestFixtureInserter`를 쓰고, 필요한 메서드가 없으면 거기에 추가한다.
+테스트 데이터를 넣는 도우미는 `support/TestFixtureInserter` 한 곳에 모은다. 아직 없으면 이 이름으로 새로 만들고(JdbcTemplate으로 INSERT 후 id를 돌려주는 메서드), 이미 있으면 거기에 메서드를 추가한다.
 
 ## 5. 검증
 
