@@ -21,7 +21,7 @@
 | 꿈값 | price | `bubble.price` | 30 별빛 고정 |
 | 판매자 (꿈을 맡기는 사람) | seller | `bubble.seller_id` | |
 | 구매자 (데려간 사람) | buyer | `bubble.buyer_id` | |
-| 구매 기록 | Purchase | `purchase` | 판매 완료된 방울의 별도 구매 ID와 결제 금액·시각. 정가 구매 한 건당 한 행 |
+| 구매 기록 (제안) | Purchase | `purchase` (미구현) | 판매 완료된 방울의 별도 구매 ID와 결제 금액·시각. 정가 구매 한 건당 한 행 |
 | 나의 꿈병 | Bubble Jar | - | 내가 산 방울 보관함 화면 |
 | 남기는 말 | messageToBuyer | `bubble.message_to_buyer` | 판매자가 구매자에게 남기는 말 (선택) |
 | 후기 | Review | `review` | 구매자가 남기는 후기 |

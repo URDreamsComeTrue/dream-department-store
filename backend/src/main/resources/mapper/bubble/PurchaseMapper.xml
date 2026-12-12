@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.mongsang.bubble.mapper.PurchaseMapper">
-
-    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO purchase (bubble_id, buyer_id, seller_id, paid_amount, purchased_at)
-        VALUES (#{bubbleId}, #{buyerId}, #{sellerId}, #{paidAmount}, NOW())
-    </insert>
-</mapper>

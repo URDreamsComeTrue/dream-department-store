@@ -1,6 +1,5 @@
 package com.mongsang.bubble.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -13,9 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.mongsang.bubble.domain.Bubble;
-import com.mongsang.bubble.domain.Purchase;
 import com.mongsang.bubble.mapper.BubbleMapper;
-import com.mongsang.bubble.mapper.PurchaseMapper;
 import com.mongsang.common.exception.BusinessException;
 import com.mongsang.common.exception.ErrorCode;
 import com.mongsang.wallet.domain.StarlightReason;
@@ -38,16 +35,13 @@ class BubbleServiceTest {
     private BubbleMapper bubbleMapper;
 
     @Mock
-    private PurchaseMapper purchaseMapper;
-
-    @Mock
     private WalletService walletService;
 
     private BubbleService bubbleService;
 
     @BeforeEach
     void setUp() {
-        bubbleService = new BubbleService(bubbleMapper, purchaseMapper, walletService);
+        bubbleService = new BubbleService(bubbleMapper, walletService);
     }
 
     @Test
@@ -60,7 +54,6 @@ class BubbleServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.CANNOT_BUY_OWN_BUBBLE);
         verify(bubbleMapper, never()).markSoldIfOnSale(anyLong(), anyLong());
-        verify(purchaseMapper, never()).insert(any());
     }
 
     @Test
@@ -74,7 +67,6 @@ class BubbleServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BUBBLE_ALREADY_SOLD);
         verify(walletService, never()).spend(anyLong(), anyInt(), any(), any());
-        verify(purchaseMapper, never()).insert(any());
     }
 
     @Test
@@ -84,11 +76,9 @@ class BubbleServiceTest {
         long buyerId = 2L;
         givenBubbleOnSale(sellerId);
         given(bubbleMapper.markSoldIfOnSale(BUBBLE_ID, buyerId)).willReturn(1);
-        givenPurchaseId(501L);
 
-        var response = bubbleService.purchase(BUBBLE_ID, buyerId);
+        bubbleService.purchase(BUBBLE_ID, buyerId);
 
-        assertThat(response.purchaseId()).isEqualTo(501L);
         InOrder order = inOrder(walletService);
         order.verify(walletService).earn(sellerId, 30, StarlightReason.BUBBLE_SALE, BUBBLE_ID);
         order.verify(walletService).spend(buyerId, 30, StarlightReason.BUBBLE_PURCHASE, BUBBLE_ID);
@@ -101,20 +91,12 @@ class BubbleServiceTest {
         long buyerId = 2L;
         givenBubbleOnSale(sellerId);
         given(bubbleMapper.markSoldIfOnSale(BUBBLE_ID, buyerId)).willReturn(1);
-        givenPurchaseId(502L);
 
         bubbleService.purchase(BUBBLE_ID, buyerId);
 
         InOrder order = inOrder(walletService);
         order.verify(walletService).spend(buyerId, 30, StarlightReason.BUBBLE_PURCHASE, BUBBLE_ID);
         order.verify(walletService).earn(sellerId, 30, StarlightReason.BUBBLE_SALE, BUBBLE_ID);
-    }
-
-    private void givenPurchaseId(long purchaseId) {
-        given(purchaseMapper.insert(any(Purchase.class))).willAnswer(invocation -> {
-            invocation.getArgument(0, Purchase.class).setId(purchaseId);
-            return 1;
-        });
     }
 
     private void givenBubbleOnSale(long sellerId) {

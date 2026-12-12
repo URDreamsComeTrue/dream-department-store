@@ -6,7 +6,7 @@
 
 > **검토용 목표 계약:** 아래 경로·DTO·상태·ID는 향후 구현을 위한 제안입니다. 현재 백엔드 API를 설명하는 문서가 아닙니다. 팀 합의 후 변경 범위에 맞춰 [기획 요약](./planning-summary.md), [용어집](./glossary.md), [ERD 초안](./erd.md), `backend/src/main/resources/schema.sql`을 갱신합니다. [팀 규칙](../CLAUDE.md)과 [백엔드 규칙](../backend/CLAUDE.md)을 따릅니다.
 >
-> **현재 구현과 차이:** 현재 구매는 `POST /api/bubbles/{bubbleId}/purchase`, 지갑은 `GET /api/wallets/me`, 출석은 `POST /api/attendances`이며 `X-Member-Id` 헤더와 BIGINT ID를 사용합니다. 인증 전환 전에는 이 헤더가 개발용 계약입니다. 아래의 세션 인증·경매 예치 등 확장 계약은 구현되지 않았습니다. 기본 경로·ID·방울 도메인은 현재 `/api`·BIGINT·`Bubble`에 맞춥니다.
+> **현재 구현과 차이:** `Purchase` 테이블과 `purchaseId` 응답은 아직 구현되지 않은 정책 제안입니다. 현재 구매는 `POST /api/bubbles/{bubbleId}/purchase`, 지갑은 `GET /api/wallets/me`, 출석은 `POST /api/attendances`이며 `X-Member-Id` 헤더와 BIGINT ID를 사용합니다. 인증 전환 전에는 이 헤더가 개발용 계약입니다. 아래의 세션 인증·경매 예치 등 확장 계약은 구현되지 않았습니다. 기본 경로·ID·방울 도메인은 현재 `/api`·BIGINT·`Bubble`에 맞춥니다.
 
 기능 ID, 화면 ID, 업무 규칙, 완료 기준은 [기능 명세서](./functional-spec.md)를 참조한다. 기존 코드 용어는 [용어집](./glossary.md)을 따릅니다. 확장 기능의 신규 용어와 필드는 팀 합의 후 용어집·ERD·스키마에 먼저 반영합니다.
 
@@ -52,7 +52,7 @@ HTML의 `localStorage` 계정·포인트·경매 상태는 서버 DB로 이전�
 | CharacterLook (제안) | memberId, avatarGender, hair, hairColor, skinTone, eyeColor, outfit, accessory, displayMode, selectedConstellationId | 현행 `member_character` 및 프로필 API 미구현. enum은 카탈로그 계약 확정 후 결정 |
 | Dream | id, memberId, content, fortune, status, createdAt | 현행 `dream` 기준. `emotions`·`details`·분류 근거는 입력/응답용 제안이며 저장하려면 ERD 변경 필요 |
 | Bubble | id, dreamId, sellerId, buyerId, tag, color, price, messageToBuyer, status, createdAt, soldAt | 현행 `bubble` 기준. `ON_SALE`/`SOLD`; 꿈당 방울 1개. 공개 제목·분위기·소원 문구와 회수 상태는 미구현 제안 |
-| Purchase | id, bubbleId, buyerId, sellerId, paidAmount, purchasedAt | 정가 구매 완료 시 생성. `bubbleId` 유일; 구매자 차감·판매자 지급·방울 `SOLD`와 한 트랜잭션. 경매 구매와의 통합은 경매 설계 때 결정 |
+| Purchase (제안) | id, bubbleId, buyerId, sellerId, paidAmount, purchasedAt | 정가 구매 완료 시 생성. `bubbleId` 유일; 구매자 차감·판매자 지급·방울 `SOLD`와 한 트랜잭션. 경매 구매와의 통합은 경매 설계 때 결정 |
 | Review | id, bubbleId, buyerId, content, createdAt | 현행 `review` 기준. 반응·수정·삭제 상태는 추가 설계 필요; 방울당 1개 |
 | Auction | id, dreamId, sellerId, title, score, grade, startingBid, currentBid, bidCount, winnerId, durationDays, status, startsAt, endsAt, settledAt | `ACTIVE`/`SOLD`/`UNSOLD`/`CANCELLED`; 기간 1·3·5일 |
 | Bid | id, auctionId, bidderId, amount, holdStatus, createdAt | amount는 **총 입찰가**, 직전가 +10 이상; 최고 입찰액 예치 |
@@ -168,7 +168,7 @@ HTML의 `localStorage` 계정·포인트·경매 상태는 서버 DB로 이전�
 | `GET /bubbles/{bubbleId}` | 공개 | 없음 | 구매 전 공개 정보만 |
 | `PATCH /bubbles/{bubbleId}` | 필요 | `{ "tag"?, "messageToBuyer"? }` | `200 Bubble`; 판매자·미판매 `ON_SALE`만. 원문·가격 수정 불가 |
 | `DELETE /bubbles/{bubbleId}` | 필요 | 없음 | `204`; 판매자만, 미판매 등록만 회수. 현행 스키마에 회수 상태가 없어 구현 전 설계 필요 |
-| `POST /bubbles/{bubbleId}/purchase` | 필요 | 요청 본문 없음 (구매자 메시지는 확장 제안) | `200 BubblePurchaseResponse { purchaseId, bubbleId, price, balance }`(구현); 구매자 -30, 판매자 +30별빛은 판매가 성사될 때 지급. 방울 상태·구매 기록·두 지갑 원장은 한 트랜잭션; 본인·중복 구매 금지 |
+| `POST /bubbles/{bubbleId}/purchase` | 필요 | 요청 본문 없음 (구매자 메시지는 확장 제안) | 제안 응답 `200 { purchaseId, bubbleId, price, balance }`; 현재 응답은 `{ bubbleId, price, balance }`. 구매자 -30, 판매자 +30별빛은 판매가 성사될 때 지급. 방울 상태·구매 기록·두 지갑 원장은 한 트랜잭션; 본인·중복 구매 금지 |
 | `GET /me/purchases?page=0&size=20` | 필요 | 페이지 | 본인의 구매 기록·방울 태그·효과 상태 (추가 API 제안) |
 | `GET /me/purchases/{purchaseId}` | 필요 | 없음 | 구매자만 원문·풀이·판매자 메시지 열람 (추가 API 제안) |
 | `POST /me/purchases/{purchaseId}/activate` | 필요 | 없음 | `200 { "tag", "activatedAt", "expiresAt" }`; 24시간 효과 (추가 API 제안) |
@@ -179,10 +179,10 @@ HTML의 `localStorage` 계정·포인트·경매 상태는 서버 DB로 이전�
 | `DELETE /me/reviews/{reviewId}` | 필요 | 없음 | `204`; 작성자만, `DELETED` 처리. 재작성·보상 재지급 금지 |
 | `GET /me/sales?page=0&size=20` | 필요 | 페이지 | 내가 맡긴 방울의 상태·구매·후기·구매자 메시지 |
 
-후기 API는 `purchaseId`로 구매 권한을 확인한 뒤, 기존 `review.bubble_id`에는 해당 구매의 `bubbleId`를 저장한다. 후기 테이블의 외래 키 변경은 이번 범위에 포함하지 않는다.
+후기 API가 `purchaseId`로 구매 권한을 확인하고 기존 `review.bubble_id`에는 해당 구매의 `bubbleId`를 저장하는 방식은 제안이다. 후기 테이블의 외래 키 변경 여부는 구현 전에 결정한다.
 
 ```jsonc
-// 구현된 구매 응답 예시
+// Purchase 도입 후 구매 응답 예시 (현재 구현 아님)
 {
   "purchaseId": 201,
   "bubbleId": 301,
@@ -191,7 +191,7 @@ HTML의 `localStorage` 계정·포인트·경매 상태는 서버 DB로 이전�
 }
 ```
 
-구매자는 꿈 원문과 풀이를 봉인 긁기 또는 바로 열기 UI로 확인한다. 긁기 여부는 서버 상태가 아니므로 별도 API가 없다. 정가 판매 대금 30별빛은 **방울이 실제 판매될 때** 판매자에게 지급한다. 판매 등록만으로는 지급하지 않는다. 판매자에게 전액 지급하는 정산 규칙은 이번 기획 결정이다. 구매 성공 시 구매자 차감·판매자 지급·방울 `SOLD` 전환·`Purchase` 생성은 하나의 DB 트랜잭션으로 확정한다. 정가 구매 건은 `purchase.id`로 식별한다. `bubble.buyer_id`와 `sold_at`도 갱신하며, 기존 별빛 원장의 구매/판매 `reference_id`는 호환성을 위해 계속 `bubble.id`를 기록한다. 구매자 메시지(구매 시 판매자에게 남기는 말, 미구현 제안)와 후기 `message`(후기 시 판매자에게 남기는 말)는 각각 선택 입력이다. HTML의 감사 한마디 기능을 유지한다면 `POST /me/purchases/{purchaseId}/thanks`를 추가하고 60자·1회로 제한한다. 현재 화면의 후기 보상은 구매자와 판매자 모두 +10이므로 두 지갑 원장 입력을 한 트랜잭션에서 처리한다. 후기 수정·삭제로 보상을 다시 지급하지 않으며, 삭제한 구매 건에는 재작성도 허용하지 않는다. 활성 꿈 효과는 계정당 한 번에 하나만 표시하며 새 효과 적용 시 이전 효과를 교체한다.
+구매자는 꿈 원문과 풀이를 봉인 긁기 또는 바로 열기 UI로 확인한다. 긁기 여부는 서버 상태가 아니므로 별도 API가 없다. 정가 판매 대금 30별빛은 **방울이 실제 판매될 때** 판매자에게 지급한다. 판매 등록만으로는 지급하지 않는다. 판매자에게 전액 지급하는 정산 규칙은 이번 기획 결정이다. 구현 시 구매자 차감·판매자 지급·방울 `SOLD` 전환·`Purchase` 생성을 하나의 DB 트랜잭션으로 처리한다. 도입 후 정가 구매 건은 `purchase.id`로 식별한다. `bubble.buyer_id`와 `sold_at`도 갱신하며, 기존 별빛 원장의 구매/판매 `reference_id`는 호환성을 위해 계속 `bubble.id`를 기록한다. 구매자 메시지(구매 시 판매자에게 남기는 말, 미구현 제안)와 후기 `message`(후기 시 판매자에게 남기는 말)는 각각 선택 입력이다. HTML의 감사 한마디 기능을 유지한다면 `POST /me/purchases/{purchaseId}/thanks`를 추가하고 60자·1회로 제한한다. 현재 화면의 후기 보상은 구매자와 판매자 모두 +10이므로 두 지갑 원장 입력을 한 트랜잭션에서 처리한다. 후기 수정·삭제로 보상을 다시 지급하지 않으며, 삭제한 구매 건에는 재작성도 허용하지 않는다. 활성 꿈 효과는 계정당 한 번에 하나만 표시하며 새 효과 적용 시 이전 효과를 교체한다.
 
 ## 7. 특별관 경매
 
