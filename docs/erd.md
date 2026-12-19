@@ -1,6 +1,6 @@
 # ERD 초안
 
-> 초안입니다. 기획이 확정되면 `backend/src/main/resources/schema.sql`과 함께 고칩니다.
+> 정책 검토용 초안입니다. `purchase` 테이블은 아직 `backend/src/main/resources/schema.sql`에 반영되지 않았습니다. 합의 후 스키마와 구현을 함께 고칩니다.
 > 캐릭터 꾸미기, 별자리, 특별관(경매)은 규칙이 확정된 뒤 추가합니다.
 
 ```mermaid
@@ -12,6 +12,8 @@ erDiagram
     dream ||--o| bubble : "sealed as"
     member ||--o{ bubble : "sells"
     member ||--o{ bubble : "buys"
+    bubble ||--o| purchase : "purchased as"
+    member ||--o{ purchase : "purchases"
     bubble ||--o| review : "reviewed by buyer"
 
     member {
@@ -69,6 +71,14 @@ erDiagram
         VARCHAR content
         DATETIME created_at
     }
+    purchase {
+        BIGINT id PK
+        BIGINT bubble_id FK,UK "방울당 구매 기록 1개"
+        BIGINT buyer_id FK
+        BIGINT seller_id FK
+        INT paid_amount "구매 확정 시 가격"
+        DATETIME purchased_at
+    }
 ```
 
 ## 설계 이유 (입문자용 설명)
@@ -78,5 +88,6 @@ erDiagram
 - **attendance의 UNIQUE(member_id, attend_date)**: 같은 사람이 같은 날 두 번 출석 버튼을 눌러도 DB가 두 번째 INSERT를 거절합니다. 코드로 "이미 출석했나?"를 먼저 SELECT 하는 방식은 두 요청이 동시에 들어오면 둘 다 통과할 수 있어서 위험합니다.
 - **bubble.dream_id UNIQUE**: 꿈 하나는 방울 하나로만 진열됩니다.
 - **bubble.status + 조건부 UPDATE**: "한 방울은 한 사람만" 규칙을 `WHERE status = 'ON_SALE'` 조건으로 보장합니다. 동시에 두 명이 사도 DB가 한 명의 UPDATE만 성공시킵니다.
+- **purchase.bubble_id UNIQUE (제안)**: 판매 완료된 방울마다 별도 구매 ID를 하나만 발급합니다. 방울 판매 완료·구매 기록·두 지갑의 별빛 이동은 같은 트랜잭션입니다. 기존 별빛 원장의 구매/판매 `reference_id`는 계속 `bubble.id`를 가리킵니다.
 - **review.bubble_id UNIQUE**: 방울당 후기는 하나라서 후기 보상(+10, +10)이 두 번 나가지 않습니다.
 - **wallet.balance CHECK >= 0**: 코드 실수로 잔액이 음수가 되는 것을 DB가 마지막으로 막습니다.
