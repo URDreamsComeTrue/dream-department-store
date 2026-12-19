@@ -60,7 +60,7 @@ com.mongsang
 3. **비관적 락**: 여러 행을 읽고 판단해야 할 때만 `SELECT ... FOR UPDATE`
 4. **유니크 제약**: 하루 한 번 출석, 방울당 후기 하나 같은 규칙은 DB `UNIQUE` 키로 보장하고 `DuplicateKeyException`을 도메인 예외로 바꿉니다.
 
-동시성이 걸린 기능은 `ExecutorService` + `CountDownLatch`로 동시 요청 테스트를 반드시 작성합니다. 예시는 `bubble` 구매 테스트를 참고하세요.
+동시성이 걸린 기능은 `ExecutorService` + `CountDownLatch`로 동시 요청 테스트를 반드시 작성합니다. 테스트 도우미 `support/ConcurrentExecutor`와 `@IntegrationTest`를 쓰면 됩니다.
 
 ## 예외와 응답
 
