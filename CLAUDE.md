@@ -12,7 +12,7 @@ docs/       기획 요약, 용어집, ERD 초안, 브랜치 전략
 .claude/    Claude Code 팀 설정 (권한, hooks, 스킬, 서브에이전트)
 .codex/     Codex 팀 설정 (hooks)
 scripts/agent-hooks/  두 도구가 같이 쓰는 hook 스크립트
-.github/    CI, PR/이슈 템플릿
+.github/    CI, PR 템플릿
 ```
 
 AI 코딩 도구는 Claude Code와 Codex를 함께 씁니다. 규칙은 이 `CLAUDE.md`에만 쓰고, `AGENTS.md`(Codex용)는 여기를 가리키기만 합니다. 규칙을 바꿀 때는 `CLAUDE.md`만 고칩니다.
@@ -42,4 +42,6 @@ backend 작업이면 `backend/CLAUDE.md`, frontend 작업이면 `frontend/CLAUDE
 
 ## 브랜치와 PR
 
-`docs/branch-strategy.md`를 따릅니다. 요약하면 `main`(배포) / `develop`(통합) / `feature/{이슈번호}-{요약}` 이고, PR은 `develop`으로 보냅니다.
+`docs/branch-strategy.md`를 따릅니다. 요약하면 `main`(배포) / `develop`(통합) / `feature/{요약}`(예: `feature/first-screen`) 이고, PR은 `develop`으로 보냅니다. GitHub 이슈는 쓰지 않습니다.
+
+Claude Code 클라우드 세션은 기본으로 `claude/...`, Codex는 `codex/...` 브랜치를 만듭니다. 이 이름으로 push하거나 PR을 열지 말고, 작업 전에 규칙에 맞는 브랜치(`feature/`, `fix/`, `docs/`, `chore/`, `refactor/`, `test/`)를 만들어 그 브랜치에서 작업합니다.
