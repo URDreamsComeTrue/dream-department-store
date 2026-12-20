@@ -1,10 +1,13 @@
 # frontend 규칙 (Vue)
 
-루트 `CLAUDE.md`의 공통 규칙도 함께 따릅니다. 프론트 스택은 아직 잠정이며, 확정되면 이 파일을 먼저 고칩니다.
+루트 `CLAUDE.md`의 공통 규칙도 함께 따릅니다. 스택이 바뀌면 이 파일을 먼저 고칩니다.
 
-## 기술 스택 (잠정)
+## 기술 스택
 
-Vue 3 (Composition API, `<script setup>`), Vite, Vue Router, Pinia, axios, Vitest, ESLint + Prettier
+Vue 3.5 (Composition API, `<script setup>`), Vite 8, Vue Router 5, Pinia, Vitest 5 + Vue Test Utils(jsdom), oxlint + ESLint, Prettier, 폰트 Galmuri(npm 패키지로 설치, SIL OFL)
+axios는 서버 연결을 시작할 때 추가합니다. Node는 `package.json`의 `engines`(22.18 이상)를 따릅니다.
+
+화면 시안은 단일 HTML 파일로 받습니다. 시안을 옮길 때는 화면 단위로 `views/`, 반복되는 조각은 `components/`로 나누고, 시안의 전역 스크립트(DOM 직접 조작)는 순수 함수(`utils/`)나 composable로 바꿉니다.
 
 ## 폴더 구조
 
@@ -14,9 +17,15 @@ src/
 ├── components/   재사용 컴포넌트 (PixelButton.vue 등)
 ├── views/        페이지 단위 컴포넌트 (BubbleShowcaseView.vue 등)
 ├── stores/       Pinia 스토어 (도메인별)
+├── composables/  화면 동작 재사용 함수 (useTypewriter.js 등). 타이머, 리스너는 여기서 정리까지 책임짐
+├── utils/        DOM 없이 테스트할 수 있는 순수 함수 (pixelSprite.js 등)
+├── constants/    기획이 바뀔 수 있는 값, 도트 그림 데이터 (occasions.js, sprites.js)
+├── styles/       전역 스타일 (base.css: 색 변수, .pbox, .pbtn 등). 컴포넌트 전용 스타일은 `<style scoped>`
 ├── router/
-└── assets/       픽셀아트 이미지, 폰트(Galmuri, SIL OFL)
+└── assets/       픽셀아트 이미지
 ```
+
+테스트는 대상 파일 옆 `__tests__/` 폴더에 `이름.spec.js`로 둡니다. 라우터가 필요한 컴포넌트 테스트는 `src/router/__tests__/testRouter.js`의 `createTestRouter()`를 씁니다.
 
 ## 규칙
 
@@ -30,8 +39,10 @@ src/
 ## 명령
 
 ```
-npm install
-npm run dev
-npm run lint
-npm run test
+npm ci            # package-lock.json 그대로 설치
+npm run dev       # 개발 서버 (http://localhost:5173)
+npm run lint      # oxlint + ESLint 검사 (자동 수정은 npm run lint:fix)
+npm run test      # Vitest 한 번 실행 (계속 보려면 npm run test:watch)
+npm run format    # Prettier로 src 정리
+npm run build     # 배포용 빌드
 ```
