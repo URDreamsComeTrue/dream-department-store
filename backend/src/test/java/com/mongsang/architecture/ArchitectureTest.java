@@ -24,6 +24,9 @@ import org.springframework.web.bind.annotation.RestController;
  * backend/CLAUDE.md의 계층 규칙을 코드로 검사한다. 규칙을 어기면 ./mvnw verify가 실패한다.
  *
  * <p>실수로 Controller에서 Mapper를 부르면 리뷰 전에 이 테스트가 먼저 잡아낸다.
+ *
+ * <p>ArchUnit은 규칙이 검사할 클래스가 하나도 없으면 "규칙이 잘못 쓰였다"고 보고 실패시킨다. 아직 controller, service,
+ * mapper 클래스가 없는 개발 초기에도 verify가 통과하도록, 대상이 비어 있을 수 있는 규칙에는 allowEmptyShould(true)를 붙인다.
  */
 class ArchitectureTest {
 
@@ -45,6 +48,7 @@ class ArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAPackage("..mapper..")
+                .allowEmptyShould(true)
                 .check(productionClasses);
     }
 
@@ -57,6 +61,7 @@ class ArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAPackage("..controller..")
+                .allowEmptyShould(true)
                 .check(productionClasses);
     }
 
@@ -69,6 +74,7 @@ class ArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAPackage("..service..")
+                .allowEmptyShould(true)
                 .check(productionClasses);
     }
 
@@ -115,6 +121,7 @@ class ArchitectureTest {
                 .resideInAPackage("..controller..")
                 .andShould()
                 .haveSimpleNameEndingWith("Controller")
+                .allowEmptyShould(true)
                 .check(productionClasses);
     }
 
@@ -128,6 +135,7 @@ class ArchitectureTest {
                 .resideInAPackage("..mapper..")
                 .andShould()
                 .haveSimpleNameEndingWith("Mapper")
+                .allowEmptyShould(true)
                 .check(productionClasses);
     }
 
