@@ -31,5 +31,6 @@
 | 출석 | Attendance | `attendance` | 하루 한 번 +10 별빛 |
 | 별자리 | Constellation | - | 같은 기운 길몽 별 3개 |
 | 안내 NPC | Guide NPC | `member.guide_npc` | 페이지 안내 캐릭터 (루나 등) |
+| 상황 메뉴 | Occasion | - | 첫 화면 NPC 대화창의 메뉴 (시험·면접 등). 고르면 어울리는 태그의 방울 진열장으로 안내 |
 | 캐릭터 꾸미기 | CharacterLook | `member_character` | 머리, 옷, 소품 등 |
 | 특별관 | Auction | `auction` (나중에) | 길몽 경매 |

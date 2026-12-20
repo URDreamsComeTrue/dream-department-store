@@ -6,7 +6,7 @@
 
 | PR 방향 | 머지 방식 | 이유 |
 | --- | --- | --- |
-| `feature/*`, `fix/*` -> `develop` | **Squash and merge** | 작업 중 커밋("오타 수정", "테스트 다시")을 하나로 합쳐 develop 히스토리를 "기능 1개 = 커밋 1개"로 깔끔하게 유지 |
+| `feature/*`, `fix/*` 등 작업 브랜치 -> `develop` | **Squash and merge** | 작업 중 커밋("오타 수정", "테스트 다시")을 하나로 합쳐 develop 히스토리를 "기능 1개 = 커밋 1개"로 깔끔하게 유지 |
 | `develop` -> `main` | **Create a merge commit** | 어떤 기능 묶음이 언제 main에 들어갔는지 릴리즈 단위로 남김. squash하면 develop과 main의 히스토리가 갈라져 다음 릴리즈 때 충돌이 생김 |
 
 - Rebase merge는 끈다. 두 가지 방식만 쓰면 헷갈리지 않는다.
@@ -37,7 +37,6 @@
 | `feat`, `fix`, `refactor`, `docs`, `test`, `chore` | 작업 종류 (커밋 type과 같음) |
 | `backend`, `frontend` | 작업 위치 |
 | `release` | develop -> main 릴리즈 PR |
-| `bug` | 버그 제보 이슈 (기본 라벨) |
 
 ## 4. PR 사이드바 규칙
 
@@ -46,7 +45,6 @@
 | Assignees | PR 작성자 (끝까지 책임지고 머지하는 사람) | `pr-auto-setup` 워크플로가 자동 지정 |
 | Reviewers | 작성자(Assignee)를 뺀 다른 팀원 1명 (2인 프로젝트) | `pr-auto-setup`이 `TEAM_MEMBERS` 목록에서 자동 요청. Draft PR은 Ready for review로 바꿀 때 요청 |
 | Labels | 작업 종류 1개 + 작업 위치 | PR 제목의 type(`feat:` 등)과 바뀐 폴더로 자동 지정, 틀리면 직접 수정 |
-| Development | 관련 이슈 연결. PR 본문의 `closes #이슈번호`로 머지 시 이슈 자동 종료 | PR 템플릿 |
 | Milestone | 스프린트/주차를 쓰기로 하면 지정 (선택) | - |
 | Projects | 칸반 보드를 쓰기로 하면 지정 (선택) | - |
 

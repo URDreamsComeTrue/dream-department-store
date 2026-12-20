@@ -4,7 +4,7 @@
 
 ## 기술 스택
 
-Java 21, Spring Boot 3.x, Maven(`./mvnw`), MyBatis, MySQL 8, JUnit 5 + AssertJ + Mockito, Testcontainers, Spotless, ArchUnit
+Java 21, Spring Boot 4.1.x (`pom.xml` 기준 4.1.3), Maven(`./mvnw`), MyBatis, MySQL 8, JUnit 5 + AssertJ + Mockito, Testcontainers, Spotless, ArchUnit
 
 ## 패키지 구조: 도메인별로 나눕니다
 

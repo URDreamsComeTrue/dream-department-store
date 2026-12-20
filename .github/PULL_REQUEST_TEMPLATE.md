@@ -1,7 +1,3 @@
-## 관련 이슈
-
-closes #
-
 ## 무엇을 했나요?
 
 <!-- 이 PR이 하는 일을 한두 문장으로 -->
@@ -13,6 +9,7 @@ closes #
 ## 체크리스트
 
 - [ ] PR 제목이 커밋 규칙(`feat: ...`)을 따른다 (squash 머지 시 커밋 메시지가 된다)
+- [ ] 브랜치 이름이 `feature/{요약}` 같은 규칙을 따른다 (`claude/`, `codex/` 아님)
 - [ ] Assignees, Reviewers, Labels가 맞게 자동 지정됐다 (틀리면 직접 수정)
 
 - [ ] `cd backend && ./mvnw verify` 통과

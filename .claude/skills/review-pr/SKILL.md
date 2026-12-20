@@ -8,7 +8,7 @@ description: 몽상백화점 PR이나 현재 브랜치 변경사항을 팀 규�
 ## 1. 변경 범위 파악
 
 - PR 번호가 있으면 `gh api repos/{owner}/{repo}/pulls/{번호}/files`로, 없으면 `git diff develop...HEAD`로 변경 파일을 본다.
-- 관련 이슈와 PR 설명을 읽고 "무엇을 하려는 PR인지" 한 문장으로 정리한다.
+- PR 설명을 읽고 "무엇을 하려는 PR인지" 한 문장으로 정리한다.
 
 ## 2. 체크리스트
 
