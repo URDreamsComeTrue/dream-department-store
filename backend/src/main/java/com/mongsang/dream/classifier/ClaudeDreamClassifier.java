@@ -2,6 +2,7 @@ package com.mongsang.dream.classifier;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.errors.AnthropicException;
+import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.StopReason;
@@ -65,8 +66,11 @@ public class ClaudeDreamClassifier implements DreamClassifier {
             StructuredMessage<ClaudeDreamAnswer> response = client.messages().create(requestParams(content));
             return toClassification(response);
         } catch (AnthropicException | IllegalArgumentException e) {
-            // 예외 메시지에 응답 본문이 들어 있을 수 있어서 종류만 남긴다.
-            log.warn("dream ai call failed: {}", e.getClass().getSimpleName());
+            // 예외 메시지에 응답 본문이 들어 있을 수 있어서 종류와 HTTP 상태 코드만 남긴다.
+            String status = e instanceof AnthropicServiceException serviceException
+                    ? String.valueOf(serviceException.statusCode())
+                    : "-";
+            log.warn("dream ai call failed: {} (status={})", e.getClass().getSimpleName(), status);
             throw new DreamClassifierException("dream ai call failed", e);
         }
     }
