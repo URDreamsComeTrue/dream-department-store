@@ -7,10 +7,12 @@
         VALUES (#{bubbleId}, #{buyerId}, #{sellerId}, #{paidAmount}, #{buyerNote}, #{status}, #{purchasedAt})
     </insert>
 
-    <!-- reviewed는 고마운 마음 기능이 생기면 review 테이블에서 채운다. 그 전에는 항상 false -->
+    <!-- reviewed: 고마운 마음을 보냈는지 (review.purchase_id UNIQUE라 많아야 한 행) -->
     <sql id="viewColumns">
         p.id, p.bubble_id, b.dream_id, b.tag, b.mood, b.message_to_buyer, p.buyer_note, p.status,
-        p.purchased_at, p.opened_at, p.effect_until, FALSE AS reviewed
+        p.purchased_at, p.opened_at, p.effect_until,
+        EXISTS (SELECT 1 FROM review r WHERE r.purchase_id = p.id) AS reviewed,
+        p.seller_id
     </sql>
 
     <select id="findViewsByBuyerId" resultType="com.mongsang.bubble.domain.PurchaseView">
@@ -75,4 +77,12 @@
           AND buyer_id = #{buyerId}
           AND status = 'APPLIED'
     </update>
+
+    <select id="findTagsByBuyerId" resultType="com.mongsang.dream.domain.DreamTag">
+        SELECT b.tag
+        FROM purchase p
+        JOIN bubble b ON b.id = p.bubble_id
+        WHERE p.buyer_id = #{buyerId}
+        ORDER BY p.id
+    </select>
 </mapper>

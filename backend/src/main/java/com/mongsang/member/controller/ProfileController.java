@@ -10,8 +10,10 @@ import com.mongsang.member.dto.ProfileUpdateRequest;
 import com.mongsang.member.service.MemberProfileService;
 import com.mongsang.member.service.MemberService;
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,6 +47,13 @@ public class ProfileController {
     @GetMapping("/constellations")
     public ConstellationBoardResponse findConstellations(@LoginMember long memberId) {
         return ConstellationBoardResponse.from(memberProfileService.findConstellations(memberId));
+    }
+
+    /** 판매자 소식을 읽었다. MY 옆 점과 보관함 카드의 NEW가 사라진다 */
+    @PostMapping("/seller-news/seen")
+    public ResponseEntity<Void> markSellerNewsSeen(@LoginMember long memberId) {
+        memberProfileService.markSellerNewsSeen(memberId);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/nickname")

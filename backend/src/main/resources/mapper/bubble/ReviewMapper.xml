@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.bubble.mapper.ReviewMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO review (purchase_id, message, created_at)
+        VALUES (#{purchaseId}, #{message}, #{createdAt})
+    </insert>
+
+    <insert id="insertReactions">
+        INSERT INTO review_reaction (review_id, reaction)
+        VALUES
+        <foreach collection="reactions" item="reaction" separator=",">
+            (#{reviewId}, #{reaction})
+        </foreach>
+    </insert>
+
+    <select id="findReactionsByReviewIds" resultType="com.mongsang.bubble.domain.ReviewReactionRow">
+        SELECT review_id, reaction
+        FROM review_reaction
+        WHERE review_id IN
+        <foreach collection="reviewIds" item="reviewId" open="(" separator="," close=")">
+            #{reviewId}
+        </foreach>
+        ORDER BY review_id, FIELD(reaction, 'LIKED', 'HELPED', 'GOOD_THING', 'CALMED')
+    </select>
+</mapper>

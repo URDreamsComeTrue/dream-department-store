@@ -131,7 +131,7 @@ erDiagram
     review {
         BIGINT id PK
         BIGINT purchase_id FK,UK "데려온 꿈당 1번"
-        VARCHAR message "감사 한마디 80자"
+        VARCHAR message "감사 한마디 80자, 없으면 빈 문자열"
         DATETIME created_at
     }
     review_reaction {

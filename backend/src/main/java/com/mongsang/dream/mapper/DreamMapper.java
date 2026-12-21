@@ -2,6 +2,7 @@ package com.mongsang.dream.mapper;
 
 import com.mongsang.dream.domain.Dream;
 import com.mongsang.dream.domain.DreamStatus;
+import com.mongsang.dream.domain.DreamStatusCount;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -35,6 +36,9 @@ public interface DreamMapper {
             @Param("status") DreamStatus status,
             @Param("limit") int limit,
             @Param("offset") long offset);
+
+    /** 상태별 내 꿈 개수. 꿈이 없는 상태는 빠진다 */
+    List<DreamStatusCount> countByStatus(@Param("memberId") long memberId);
 
     /**
      * 보관 중(KEPT)인 내 꿈만 지운다. 그사이 진열되었으면 지워지지 않는다.

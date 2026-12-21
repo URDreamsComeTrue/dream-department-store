@@ -3,8 +3,10 @@ package com.mongsang.member.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -111,6 +113,14 @@ class ProfileControllerTest {
                 .andExpect(jsonPath("$.constellations[0].stars[0].id").value(3))
                 .andExpect(jsonPath("$.constellations[0].stars[0].wish").isNotEmpty())
                 .andExpect(jsonPath("$.constellations[0].stars[0].createdAt").value("2026-12-21T09:00:00+09:00"));
+    }
+
+    @Test
+    @DisplayName("판매자 소식을 읽으면 204")
+    void sellerNewsSeen() throws Exception {
+        mockMvc.perform(post("/api/me/seller-news/seen").with(TestLogin.member(1L)))
+                .andExpect(status().isNoContent());
+        verify(memberProfileService).markSellerNewsSeen(1L);
     }
 
     @Test

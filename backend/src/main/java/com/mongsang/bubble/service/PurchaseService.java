@@ -13,6 +13,7 @@ import com.mongsang.common.exception.ErrorCode;
 import com.mongsang.common.policy.BubblePolicy;
 import com.mongsang.common.policy.ConstellationPolicy;
 import com.mongsang.dream.domain.Dream;
+import com.mongsang.dream.domain.DreamTag;
 import com.mongsang.dream.service.DreamService;
 import com.mongsang.wallet.service.WalletService;
 import java.time.Clock;
@@ -138,6 +139,18 @@ public class PurchaseService {
         return constellationStarMapper.findByMemberId(memberId);
     }
 
+    /** 내가 데려온 꿈 하나. 끝난 효과는 먼저 별로 바꾼다. 남의 것이면 404(P001). 고마운 마음 보내기가 쓴다 */
+    @Transactional
+    public PurchaseView getMineSettled(long buyerId, long purchaseId) {
+        settleExpiredEffects(buyerId);
+        return getMine(buyerId, purchaseId);
+    }
+
+    /** 꿈병에 쌓인 방울 기운 (데려온 순서, 오래된 것부터) */
+    public List<DreamTag> findFlaskTags(long buyerId) {
+        return purchaseMapper.findTagsByBuyerId(buyerId);
+    }
+
     /** 효과 24시간이 지난 꿈을 별로 바꾼다. 같은 회원의 조회가 동시에 와도 조건부 UPDATE라 별은 한 번만 생긴다 */
     private void settleExpiredEffects(long buyerId) {
         for (long purchaseId : purchaseMapper.findExpiredEffectIds(buyerId, now())) {
@@ -155,7 +168,8 @@ public class PurchaseService {
         return true;
     }
 
-    private PurchaseView getMine(long buyerId, long purchaseId) {
+    /** 내가 데려온 꿈 하나를 그대로 읽는다(끝난 효과를 별로 바꾸지 않는다). 남의 것이면 404(P001) */
+    public PurchaseView getMine(long buyerId, long purchaseId) {
         return purchaseMapper
                 .findViewByIdAndBuyerId(purchaseId, buyerId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.PURCHASE_NOT_FOUND));

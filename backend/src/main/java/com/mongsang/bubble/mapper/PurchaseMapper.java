@@ -2,6 +2,7 @@ package com.mongsang.bubble.mapper;
 
 import com.mongsang.bubble.domain.Purchase;
 import com.mongsang.bubble.domain.PurchaseView;
+import com.mongsang.dream.domain.DreamTag;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -35,4 +36,7 @@ public interface PurchaseMapper {
 
     /** 효과 중인 꿈만 별로 바꾼다. 동시에 두 번 와도 한 번만 1행이다. @return 바뀐 행 수 */
     int markStar(@Param("id") long id, @Param("buyerId") long buyerId, @Param("now") LocalDateTime now);
+
+    /** 내가 데려온 꿈들의 기운 (오래된 순). 꿈병에 쌓이는 방울이다 */
+    List<DreamTag> findTagsByBuyerId(@Param("buyerId") long buyerId);
 }

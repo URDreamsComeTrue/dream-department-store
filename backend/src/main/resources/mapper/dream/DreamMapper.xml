@@ -39,6 +39,13 @@
         LIMIT #{limit} OFFSET #{offset}
     </select>
 
+    <select id="countByStatus" resultType="com.mongsang.dream.domain.DreamStatusCount">
+        SELECT status, COUNT(*) AS count
+        FROM dream
+        WHERE member_id = #{memberId}
+        GROUP BY status
+    </select>
+
     <delete id="deleteIfKept">
         DELETE FROM dream
         WHERE id = #{id}

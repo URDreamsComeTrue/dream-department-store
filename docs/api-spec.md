@@ -53,7 +53,7 @@
 | `POST /auth/signup` | X | `{ "nickname", "loginId", "email", "password", "verificationToken" }` | `201 { "member" }`. 아이디는 소문자로 바꿔 저장, `[a-z0-9_]{4,16}`. 닉네임 2~16자, 비밀번호 8자 이상. 지갑 생성과 가입 선물 100 별빛 지급을 같은 트랜잭션으로 |
 | `POST /auth/login` | X | `{ "loginIdOrEmail", "password" }` | `200 { "member" }` |
 | `POST /auth/logout` | O | 없음 | `204` |
-| `GET /auth/me` | O | 없음 | `200 { "id", "nickname", "balance", "checkedInToday", "hasSellerNews", "profile" }`. 헤더를 그리는 데 필요한 값을 한 번에 |
+| `GET /auth/me` | O | 없음 | `200 { "id", "loginId", "nickname", "hasPassword", "balance", "checkedInToday", "hasSellerNews", "profile", "flask" }` (구현됨, 지금은 `X-Member-Id`로 회원 식별). 헤더를 그리는 데 필요한 값을 한 번에. `profile`은 `GET /me/profile`과 같은 모양, `flask`는 꿈병에 쌓인 방울 기운 이름(데려온 순서, 오래된 것부터, 프론트 요청으로 추가). `hasSellerNews`는 마지막으로 소식을 읽은 뒤 내 방울이 데려가졌거나 고마운 마음을 받았으면 true |
 | `POST /auth/recover-id` | X | `{ "verificationToken" }` | `200 { "loginId" }` |
 | `POST /auth/password-reset` | X | `{ "loginId", "newPassword", "verificationToken" }` | `204` |
 | `GET /auth/oauth2/{provider}/start` | X | `google` \| `kakao` \| `naver` | 제공자 로그인 화면으로 이동. 돌아오면 세션 발급, 처음이면 계정과 지갑 생성 |
@@ -81,9 +81,9 @@
 |---|---|---|---|
 | `POST /dreams/classifications` | X | `{ "content" }` | `200 { "fortune", "tag", "mood", "reading", "keptDreamId", "classificationToken" }`. 5~600자. AI로 분류하고 꿈은 저장하지 않음. 서울 날짜 하루 1번(회원은 계정, 비회원은 쿠키), IP당과 서비스 전체 하루 상한, 넘으면 `429`. 횟수는 `UNIQUE(날짜, 회원 또는 쿠키 ID)` 기록으로 세고 AI 실패 시 기록을 지움 AI 실패, 시간 초과는 `503`. 로그인 상태에서 같은 내용을 이미 보관했으면 `keptDreamId`를 채움. 길몽, 잔잔한 꿈이면 보관할 때 쓰는 `classificationToken`을 줌(흉몽은 `null`) |
 | `POST /me/dreams` | O | `{ "content", "classificationToken" }` | `201 Dream`. AI를 다시 부르지 않고, 분류 때 받은 표의 서명을 확인해 그 결과 그대로 저장. 표가 위조됐거나, 내용이 다르거나, 24시간이 지났으면 `400`(다시 분류). `GOOD`, `CALM`만 저장. 같은 회원의 같은 내용이 있으면 기존 꿈을 `200`으로 반환(`UNIQUE(member_id, content_hash)`) |
-| `GET /me/dreams?filter=ALL\|KEPT\|LISTED\|GIVEN&page=0&size=20` | O | 필터, 페이지 | `200 { "dreams": [Dream], "page", "size", "hasNext" }` 최신순. 맡기기 기능이 생기면 각 카드에 현재 방울 요약, 판매자 소식(데려간 시각, 사연, 반응, 감사 한마디), NEW 여부를 더함 |
+| `GET /me/dreams?filter=ALL\|KEPT\|LISTED\|GIVEN&page=0&size=20` | O | 필터, 페이지 | `200 { "dreams": [Dream], "page", "size", "hasNext", "counts": { "ALL", "KEPT", "LISTED", "GIVEN" } }` 최신순 (구현됨). 각 카드에 `bubble`(진열 중이거나 데려간 지금 방울: `id, status, wish, messageToBuyer, createdAt`, 없으면 생략), `news`(데려간 분 소식: `takenAt, price, buyerNote, review: { reactions, message, createdAt }`, 없으면 생략), `isNew`(읽은 뒤 데려가졌거나 고마운 마음을 받았으면 true) |
 | `DELETE /me/dreams/{dreamId}` | O | 없음 | `204`. `KEPT`만. DB에서 실제 삭제 (진열 취소된 예전 방울 기록도 함께) |
-| `POST /me/seller-news/seen` | O | 없음 | `204`. 판매자 소식 읽음 처리 |
+| `POST /me/seller-news/seen` | O | 없음 | `204` (구현됨). 판매자 소식 읽은 시각을 `member_profile.seller_news_seen_at`에 남김. MY 옆 점과 카드의 NEW가 사라짐 |
 
 분류 응답 예시:
 
@@ -140,7 +140,7 @@
 | `POST /me/purchases/{purchaseId}/open` | O | 없음 | `204` (구현됨). 봉인 연 시각 기록 (처음 한 번만, 다시 불러도 `204`) |
 | `POST /me/purchases/{purchaseId}/effect` | O | 없음 | `200 { "effectUntil" }` (구현됨). 열어 본 꿈만(`422 P002`), 이미 쓴 꿈은 `409 P003`, 다른 효과가 적용 중이면 `409 P004`. 같은 회원 요청은 지갑 행 잠금으로 한 줄로 세워 효과가 둘 걸리지 않음 |
 | `POST /me/purchases/{purchaseId}/release` | O | 없음 | `200 { "starId", "tag", "starCount", "needed", "completed" }` (구현됨). 효과 중인 꿈만(`409 P005`). `APPLIED -> STAR` 조건부 UPDATE + `constellation_star.purchase_id` UNIQUE로 별은 하나만. 24시간이 지난 꿈은 조회할 때 서버가 자동으로 별로 바꿈 |
-| `POST /me/purchases/{purchaseId}/review` | O | `{ "reactions": ["LIKED", "HELPED"], "message"? }` (80자) | `201`. 별이 된 꿈만(`422`), 한 번만(`review.purchase_id` UNIQUE, 중복이면 `409`). 구매자 +10, 판매자 +10을 같은 트랜잭션으로. 보낸 뒤 수정, 삭제 API는 없음 |
+| `POST /me/purchases/{purchaseId}/review` | O | `{ "reactions": ["LIKED", "HELPED"], "message"? }` (앞뒤 공백 빼고 80자) | `201 { "balance" }` (구현됨). 반응도 한마디도 없거나 모르는 반응이면 `400 C001`. 별이 된 꿈만(`422 R001`), 한 번만(`review.purchase_id` UNIQUE, 중복이면 `409 R002`). 지갑 둘을 작은 member_id부터 잠근 뒤 구매자 +10, 판매자 +10을 같은 트랜잭션으로(판매자가 탈퇴했으면 판매자 몫은 건너뜀). 보낸 뒤 수정, 삭제 API는 없음 |
 
 반응 코드: `LIKED`(마음에 들었어요), `HELPED`(힘이 됐어요), `GOOD_THING`(좋은 일이 있었어요), `CALMED`(마음이 편해졌어요). 반응은 0개 이상 고를 수 있습니다.
 
