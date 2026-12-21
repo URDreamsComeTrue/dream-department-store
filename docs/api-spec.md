@@ -158,10 +158,10 @@
 
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
-| `GET /me/nightmare-notes` | O | 없음 | 내 쪽지 목록 |
-| `POST /me/nightmare-notes` | O | `{ "content" }` (2~300자) | `201` |
-| `POST /me/nightmare-notes/import` | O | `{ "contents": [...] }` | `201`. 로그인 전 브라우저에 접어 둔 쪽지를 계정으로 옮김 |
-| `DELETE /me/nightmare-notes/{noteId}` | O | 없음 | `204`. 불에 던지면 DB에서 실제 삭제. 남의 쪽지면 `404` |
+| `GET /me/nightmare-notes` | O | 없음 | `{ "notes": [{ "id", "content", "createdAt" }] }` 최신순 (구현됨) |
+| `POST /me/nightmare-notes` | O | `{ "content" }` (앞뒤 공백 빼고 2~300자) | `201 { "id", "content", "createdAt" }` (구현됨). 한 회원 최대 100장, 넘으면 `409 N002` |
+| `POST /me/nightmare-notes/import` | O | `{ "contents": [...] }` (최대 100개) | `201 { "imported" }` (구현됨). 로그인 전 브라우저에 접어 둔 쪽지를 계정으로 옮김. 하나라도 길이가 틀리면 아무것도 옮기지 않고 `400` |
+| `DELETE /me/nightmare-notes/{noteId}` | O | 없음 | `204` (구현됨). 불에 던지면 DB에서 실제 삭제. 남의 쪽지면 `404 N001` |
 
 ## 8. 별빛 수첩 (F36~F38)
 

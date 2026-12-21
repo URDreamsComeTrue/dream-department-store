@@ -35,6 +35,19 @@ public final class DreamPolicy {
     /** 보관함 목록 한 페이지 최대 개수 */
     public static final int DREAM_PAGE_MAX_SIZE = 100;
 
+    /** 흉몽 쪽지 최소 글자 수 */
+    public static final int NOTE_MIN_LENGTH = 2;
+
+    /** 흉몽 쪽지 최대 글자 수 */
+    public static final int NOTE_MAX_LENGTH = 300;
+
+    /**
+     * 한 회원이 벽난로에 접어 둘 수 있는 쪽지 수. 태우지 않고 계속 쌓이는 것을 막는다.
+     *
+     * <p>로그인 전에 브라우저에 접어 둔 쪽지를 옮길 때(import)도 이 수를 넘으면 거절한다.
+     */
+    public static final int NOTE_MAX_COUNT = 100;
+
     // 한 사람(회원 계정 또는 비회원 쿠키)이 하루 1번이라는 규칙은 숫자 상수가 아니라
     // classification_usage 테이블의 UNIQUE(usage_date, subject_key)로 보장한다.
 
