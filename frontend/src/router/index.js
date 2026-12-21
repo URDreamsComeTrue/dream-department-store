@@ -11,7 +11,7 @@ export const routes = [
   {
     path: '/dream',
     name: 'dream-reception',
-    component: ComingSoonView,
+    component: () => import('@/views/DreamReceptionView.vue'),
     meta: { title: '오늘의 꿈' },
   },
   {
