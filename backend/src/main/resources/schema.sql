@@ -108,3 +108,14 @@ CREATE TABLE IF NOT EXISTS dream (
     KEY idx_dream_member_status (member_id, status, id),
     CONSTRAINT fk_dream_member FOREIGN KEY (member_id) REFERENCES member (id)
 );
+
+-- 꿈 벽난로의 흉몽 쪽지. 로그인 회원만 저장한다(비회원은 브라우저에만). 불에 던지면 행을 바로 지운다.
+CREATE TABLE IF NOT EXISTS nightmare_note (
+    id         BIGINT       NOT NULL AUTO_INCREMENT,
+    member_id  BIGINT       NOT NULL,
+    content    VARCHAR(300) NOT NULL COMMENT '2~300자',
+    created_at DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_nightmare_note_member (member_id, id),
+    CONSTRAINT fk_nightmare_note_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);

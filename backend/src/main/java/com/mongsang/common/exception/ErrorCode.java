@@ -23,6 +23,10 @@ public enum ErrorCode {
     BAD_DREAM_NOT_KEEPABLE(HttpStatus.UNPROCESSABLE_CONTENT, "D006", "흉몽은 보관할 수 없어요. 벽난로에서 태워 주세요."),
     INVALID_CLASSIFICATION_TOKEN(HttpStatus.BAD_REQUEST, "D007", "풀이 결과를 확인할 수 없어요. 꿈을 다시 풀이해 주세요."),
 
+    // 꿈 벽난로 쪽지
+    NOTE_NOT_FOUND(HttpStatus.NOT_FOUND, "N001", "쪽지를 찾을 수 없어요."),
+    NOTE_TOO_MANY(HttpStatus.CONFLICT, "N002", "벽난로에 쪽지가 너무 많아요. 몇 장을 먼저 태워 주세요."),
+
     // 별빛 지갑 (B002는 API 명세의 예시 코드를 그대로 쓴다)
     INSUFFICIENT_STARLIGHT(HttpStatus.UNPROCESSABLE_CONTENT, "B002", "별빛이 부족해요."),
 
