@@ -1,4 +1,5 @@
 <script setup>
+import PhraseText from '@/components/PhraseText.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import * as dreamApi from '@/api/dreamApi'
@@ -181,7 +182,7 @@ watch(
           <PixelSprite :rows="npc.rows" :palette="PIXEL_PALETTE" :scale="7" />
         </div>
         <b>꿈 안내인 {{ npc.name }}</b>
-        <p data-testid="mc-line">{{ mcLine }}</p>
+        <p data-testid="mc-line"><PhraseText :text="mcLine" /></p>
       </div>
       <div class="desk-form">
         <label for="today-dream">오늘 꾼 꿈</label>
@@ -222,7 +223,7 @@ watch(
           </p>
           <div class="reading-box">
             <div class="k">꿈 풀이</div>
-            <p>{{ result.reading }}</p>
+            <p><PhraseText :text="result.reading" /></p>
           </div>
           <p class="hint">AI가 풀이한 체험용 해석이에요. 꿈이 앞날을 정하지 않아요.</p>
           <div class="btns">
@@ -277,6 +278,11 @@ watch(
 </template>
 
 <style scoped>
+/* 시안처럼 1층 접수처는 헤더 바로 아래에서 시작합니다. */
+.dream-reception {
+  padding-top: 14px;
+}
+
 .dream-desk {
   display: grid;
   grid-template-columns: 220px 1fr;

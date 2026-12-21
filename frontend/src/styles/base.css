@@ -289,3 +289,10 @@ label {
     transform: translateY(-6px);
   }
 }
+
+/* 문맥 단위 줄바꿈 덩어리 (PhraseText, phraseTemplateTransform). 줄이 모자라면 덩어리째 아랫줄로 넘어갑니다. */
+.phrase {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+}

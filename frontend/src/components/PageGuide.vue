@@ -1,4 +1,5 @@
 <script setup>
+import PhraseText from '@/components/PhraseText.vue'
 import PixelSprite from '@/components/PixelSprite.vue'
 import { useGuideNpc } from '@/composables/useGuideNpc'
 import { PIXEL_PALETTE } from '@/constants/sprites'
@@ -18,7 +19,7 @@ const npc = useGuideNpc()
     </div>
     <div>
       <b>꿈 안내인 {{ npc.name }}</b>
-      <p>{{ text }}</p>
+      <p><PhraseText :text="text" /></p>
     </div>
   </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup>
+import PhraseText from '@/components/PhraseText.vue'
 import { onMounted, ref, watch } from 'vue'
 import { errorMessage } from '@/api/ApiError'
 import HearthScene from '@/components/HearthScene.vue'
@@ -141,7 +142,7 @@ watch(
       화르륵 타서 사라져요. 로그인하지 않아도 쓸 수 있어요.
     </p>
     <HearthScene ref="hearth" />
-    <div class="after-msg" role="status" aria-live="polite">{{ message }}</div>
+    <div class="after-msg" role="status" aria-live="polite"><PhraseText :text="message" /></div>
 
     <div class="nightmare-workspace">
       <div class="pbox panel">
