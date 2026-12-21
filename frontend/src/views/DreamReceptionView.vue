@@ -16,7 +16,8 @@ import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
 
 // 오늘의 꿈 접수처 (S03, F09 분류, F10 결과별 다음 선택, F11 보관, F14 진열장에 맡기기)
-// 꿈은 하루 한 번만 풀이하므로, 결과가 나오면 입력과 버튼을 잠급니다. (꿈백화점_1221 시안)
+// 꿈은 하루 세 번까지 풀이합니다. 결과가 나오면 입력을 잠그고, 남은 횟수가 있으면 "다시 알아보기"로
+// 새 꿈을 적을 수 있게 합니다. 다 쓰면 "오늘의 꿈 접수 완료"로 잠급니다. (꿈백화점_1221 시안)
 const WELCOME_LINE = '어서 오세요! 오늘 꾼 꿈을 들려주시면 다음 방을 안내할게요.'
 const RESULT_TITLES = {
   GOOD: '길몽 · 좋은 기운이 담긴 꿈이에요',
@@ -39,7 +40,7 @@ const toast = useToastStore()
 const content = ref('')
 const classifying = ref(false)
 const closedToday = ref(false)
-/** 분류 결과: { fortune, tag, mood, reading, keptDreamId, classificationToken, content } */
+/** 분류 결과: { fortune, tag, mood, reading, keptDreamId, classificationToken, remainingToday, content } */
 const result = ref(null)
 const keeping = ref(false)
 /** 로그인 창을 닫고 돌아오면 이어서 할 일 */
@@ -48,6 +49,8 @@ const afterLogin = ref('')
 const entrustSource = ref(null)
 
 const locked = computed(() => result.value !== null || closedToday.value)
+/** 결과를 보고 있고 오늘 남은 횟수가 있으면 새 꿈을 다시 적을 수 있습니다. */
+const canRetry = computed(() => result.value !== null && result.value.remainingToday > 0)
 const mcLine = computed(() => {
   if (result.value) return RESULT_LINES[result.value.fortune]
   if (closedToday.value) return '오늘은 이미 꿈을 들려주셨어요. 내일 또 만나요!'
@@ -55,10 +58,25 @@ const mcLine = computed(() => {
 })
 const classifyLabel = computed(() => {
   if (classifying.value) return '꿈의 기운을 살펴보는 중...'
+  if (canRetry.value) return `다시 알아보기 · 오늘 ${result.value.remainingToday}번 남음`
   if (result.value) return '✓ 오늘의 꿈 접수 완료'
   if (closedToday.value) return '오늘의 접수 마감'
   return '꿈의 기운 알아보기'
 })
+
+/** 결과를 접고 새 꿈을 적을 수 있게 입력을 비웁니다. */
+function retry() {
+  result.value = null
+  content.value = ''
+}
+
+async function onClassifyClick() {
+  if (canRetry.value) {
+    retry()
+    return
+  }
+  await classify()
+}
 
 async function classify() {
   const text = content.value.trim()
@@ -198,8 +216,8 @@ watch(
           <button
             class="pbtn classify-btn"
             type="button"
-            :disabled="classifying || locked"
-            @click="classify"
+            :disabled="classifying || (locked && !canRetry)"
+            @click="onClassifyClick"
           >
             {{ classifyLabel }}
           </button>

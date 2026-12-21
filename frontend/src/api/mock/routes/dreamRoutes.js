@@ -42,7 +42,10 @@ function currentMember(ctx) {
   return ctx.state.members.find((item) => item.id === ctx.state.sessionMemberId) ?? null
 }
 
-/** 같은 날, 같은 회원(또는 비회원 쿠키)은 하루 한 번만 분류합니다. UNIQUE(날짜, 주체)처럼 셉니다. */
+/**
+ * 같은 날, 같은 회원(또는 비회원 쿠키)은 하루 CLASSIFICATIONS_PER_DAY번까지 분류합니다.
+ * 기록을 하나 남기고 오늘 남은 횟수를 돌려줍니다.
+ */
 function useClassification(ctx, member) {
   const date = seoulDateKey(ctx.now)
   const subjectKey = member ? `member-${member.id}` : ctx.state.guestId
@@ -50,9 +53,14 @@ function useClassification(ctx, member) {
     (item) => item.date === date && item.subjectKey === subjectKey,
   ).length
   if (used >= CLASSIFICATIONS_PER_DAY) {
-    throw new ApiError(429, 'D002', '오늘은 꿈 접수가 마감됐어요. 내일 다시 들려주세요.')
+    throw new ApiError(
+      429,
+      'D001',
+      '오늘의 꿈은 하루에 세 번까지 풀이할 수 있어요. 내일 다시 들러 주세요.',
+    )
   }
   ctx.state.classificationUsage.push({ date, subjectKey })
+  return CLASSIFICATIONS_PER_DAY - used - 1
 }
 
 /** 내 꿈 보관함 카드 한 장. 맡긴 꿈이면 방울 요약과 판매자 소식을 붙입니다. */
@@ -134,7 +142,7 @@ export const dreamRoutes = [
         DREAM_MESSAGE,
       )
       const member = currentMember(ctx)
-      useClassification(ctx, member)
+      const remainingToday = useClassification(ctx, member)
       const result = mockClassify(content)
       const kept =
         member &&
@@ -146,6 +154,7 @@ export const dreamRoutes = [
           result.fortune === 'BAD'
             ? null
             : signToken({ ...result, contentHash: contentHash(content), issuedAt: ctx.now }),
+        remainingToday,
       }
     },
   },
