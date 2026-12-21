@@ -1,11 +1,19 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setTransport } from '@/api/client'
 import { resetTransport, useTestServer } from '@/api/mock/__tests__/testServer'
+import { startSocialLogin } from '@/api/socialAuth'
 import AuthDialog from '@/components/AuthDialog.vue'
 import { SIGNUP_GIFT } from '@/constants/policy'
 import { useAuthDialogStore } from '@/stores/authDialog'
 import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
 import { mountWithPlugins, settle } from './testMount'
+
+// 실제 페이지 이동 대신 어떤 제공자로 가려 했는지만 기록합니다.
+vi.mock('@/api/socialAuth', async (importOriginal) => ({
+  ...(await importOriginal()),
+  startSocialLogin: vi.fn(),
+}))
 
 async function openDialog(mode) {
   const { wrapper } = await mountWithPlugins(AuthDialog)
@@ -17,6 +25,7 @@ async function openDialog(mode) {
 describe('AuthDialog', () => {
   afterEach(() => {
     resetTransport()
+    vi.mocked(startSocialLogin).mockClear()
     useToastStore().hide()
   })
 
@@ -85,6 +94,31 @@ describe('AuthDialog', () => {
     const session = useSessionStore()
     expect(session.me.loginId).toBe('new_member')
     expect(session.me.balance).toBe(SIGNUP_GIFT)
+    wrapper.unmount()
+  })
+
+  it('소셜 로그인 버튼을 누르면 그 제공자의 백엔드 로그인 주소로 이동한다', async () => {
+    useTestServer()
+    const wrapper = await openDialog('login')
+
+    await wrapper.get('.social-logins .kakao').trigger('click')
+
+    expect(startSocialLogin).toHaveBeenCalledWith('kakao')
+    wrapper.unmount()
+  })
+
+  it('실제 서버처럼 인증번호 요청 응답에 본문이 없어도 메일 안내를 보여 준다', async () => {
+    setTransport(async () => null)
+    const wrapper = await openDialog('signup')
+
+    await wrapper.get('input[name="email"]').setValue('new@mongsang.test')
+    await wrapper.findAll('.auth-inline .pbtn')[0].trigger('click')
+    await settle()
+
+    expect(wrapper.get('[data-testid="signup-verify-status"]').text()).toBe(
+      '인증번호를 메일로 보냈어요. 10분 안에 입력해 주세요.',
+    )
+    expect(wrapper.get('.auth-error').text()).toBe('')
     wrapper.unmount()
   })
 })

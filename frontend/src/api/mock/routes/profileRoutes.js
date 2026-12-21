@@ -140,7 +140,7 @@ export const profileRoutes = [
           throw new ApiError(400, 'C001', '비밀번호를 입력해 주세요.')
         }
         if (mockPasswordHash(password, member.salt) !== member.passwordHash) {
-          throw new ApiError(422, 'A007', '비밀번호가 맞지 않아요.')
+          throw new ApiError(422, 'A009', '비밀번호가 맞지 않아요.')
         }
       }
       deleteAccount(ctx.state, member)

@@ -2,6 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 import * as authApi from '@/api/authApi'
 import { errorMessage } from '@/api/ApiError'
+import { isMockApi } from '@/api/apiMode'
+import { SOCIAL_PROVIDERS, startSocialLogin } from '@/api/socialAuth'
 import PixelModal from '@/components/PixelModal.vue'
 import {
   LOGIN_ID_PATTERN,
@@ -106,10 +108,12 @@ function sendCode(target) {
     return
   }
   return run(async () => {
-    const { mockCode } = await authApi.sendEmailVerification({
+    // 실제 서버는 본문 없이 202만 돌려줍니다. 목업 서버만 화면 확인용 mockCode를 줍니다.
+    const result = await authApi.sendEmailVerification({
       email,
       purpose: target === 'signup' ? 'SIGNUP' : 'RECOVER',
     })
+    const mockCode = result?.mockCode
     verification[target].status = mockCode
       ? `목업 인증번호 ${mockCode} · 10분 안에 입력해 주세요. 실제 메일은 보내지 않아요.`
       : '인증번호를 메일로 보냈어요. 10분 안에 입력해 주세요.'
@@ -218,8 +222,13 @@ function submitRecover() {
   })
 }
 
+/** @param {{ path: string, label: string }} provider */
 function socialLogin(provider) {
-  error.value = `${provider} 로그인은 서버를 연결하는 단계에서 사용할 수 있어요.`
+  if (isMockApi) {
+    error.value = `목업에서는 ${provider.label} 로그인을 쓸 수 없어요. 테스트 계정으로 로그인해 주세요.`
+    return
+  }
+  startSocialLogin(provider.path)
 }
 </script>
 
@@ -461,11 +470,18 @@ function socialLogin(provider) {
     </div>
 
     <div v-if="dialog.mode !== 'recover'" class="social-logins">
-      <button class="google" type="button" @click="socialLogin('Google')">Google로 계속하기</button>
-      <button class="kakao" type="button" @click="socialLogin('카카오')">카카오로 계속하기</button>
-      <button class="naver" type="button" @click="socialLogin('네이버')">네이버로 계속하기</button>
+      <button
+        v-for="provider in SOCIAL_PROVIDERS"
+        :key="provider.path"
+        :class="provider.className"
+        type="button"
+        :disabled="pending"
+        @click="socialLogin(provider)"
+      >
+        {{ provider.label }}로 계속하기
+      </button>
     </div>
-    <p v-if="dialog.mode !== 'login'" class="auth-note">
+    <p v-if="isMockApi && dialog.mode !== 'login'" class="auth-note">
       지금은 서버 없이 브라우저 안의 목업으로 동작해요. 실제로 쓰는 비밀번호는 입력하지 마세요.
     </p>
   </PixelModal>
