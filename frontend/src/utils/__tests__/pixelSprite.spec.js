@@ -23,4 +23,13 @@ describe('toPixelRects', () => {
   it('빈 그림은 크기가 0이다', () => {
     expect(toPixelRects([], {})).toEqual({ width: 0, height: 0, rects: [] })
   })
+
+  it('flip이면 좌우를 뒤집어 그린다', () => {
+    const result = toPixelRects(['AB.'], { A: '#111', B: '#222' }, { flip: true })
+
+    expect(result.rects).toEqual([
+      { x: 1, y: 0, width: 1, fill: '#222' },
+      { x: 2, y: 0, width: 1, fill: '#111' },
+    ])
+  })
 })
