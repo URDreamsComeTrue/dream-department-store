@@ -5,14 +5,16 @@
  *
  * @param {string[]} rows 한 줄이 한 픽셀 행인 문자열 배열
  * @param {Record<string, string>} palette 문자 -> 색
+ * @param {{ flip?: boolean }} [options] flip이면 좌우를 뒤집습니다. (불꽃 일렁임 등)
  * @returns {{ width: number, height: number, rects: { x: number, y: number, width: number, fill: string }[] }}
  */
-export function toPixelRects(rows, palette) {
+export function toPixelRects(rows, palette, options = {}) {
   const height = rows.length
   const width = height > 0 ? rows[0].length : 0
   const rects = []
 
-  rows.forEach((row, y) => {
+  rows.forEach((source, y) => {
+    const row = options.flip ? [...source].reverse().join('') : source
     let x = 0
     while (x < row.length) {
       const fill = palette[row.charAt(x)]
