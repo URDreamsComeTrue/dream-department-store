@@ -7,6 +7,7 @@
 erDiagram
     member ||--|| wallet : "has"
     member ||--|| member_profile : "has"
+    member ||--o{ social_account : "links"
     member ||--o{ starlight_history : "earns/spends"
     member ||--o{ attendance : "checks in"
     member ||--o{ star_catcher_play : "plays"
@@ -28,6 +29,24 @@ erDiagram
         VARCHAR password_hash "BCrypt, 소셜 회원은 NULL"
         VARCHAR nickname "2~16자"
         DATETIME created_at
+    }
+    social_account {
+        BIGINT id PK
+        BIGINT member_id FK
+        VARCHAR provider "GOOGLE, KAKAO, NAVER"
+        VARCHAR provider_user_id "UK(provider, provider_user_id)"
+        DATETIME created_at
+    }
+    email_verification {
+        BIGINT id PK
+        VARCHAR email "UK(email, purpose)"
+        VARCHAR purpose "SIGNUP, RECOVER"
+        CHAR code_hash "SHA-256, 맞히면 NULL"
+        INT attempts "최대 5"
+        DATETIME code_expires_at
+        CHAR token_hash "UK, SHA-256"
+        DATETIME token_expires_at
+        DATETIME sent_at
     }
     member_profile {
         BIGINT member_id PK,FK

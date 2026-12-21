@@ -56,6 +56,21 @@ mongsang:
   # 운영과 서버 여러 대에서는 환경 변수로 같은 긴 무작위 문자열을 넣는다. 커밋하지 않는다.
   dream:
     token-secret: ${MONGSANG_DREAM_TOKEN_SECRET:}
+  # 소셜 로그인. 각 제공자 개발자 콘솔에 "돌아올 주소"로 {base-url}/api/auth/oauth2/{google|kakao|naver}/callback 을 등록한다.
+  # client-id, client-secret은 환경 변수로만 넣고 커밋하지 않는다. 비어 있는 제공자는 버튼을 눌러도 실패 화면으로 간다.
+  oauth2:
+    base-url: ${MONGSANG_BASE_URL:http://localhost:5173}
+    success-path: /
+    failure-path: /
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
+    kakao:
+      client-id: ${KAKAO_CLIENT_ID:}
+      client-secret: ${KAKAO_CLIENT_SECRET:}
+    naver:
+      client-id: ${NAVER_CLIENT_ID:}
+      client-secret: ${NAVER_CLIENT_SECRET:}
   mail:
     from: ${MAIL_FROM:}
     # true면 SMTP 설정이 없을 때 메일 대신 서버 로그에 인증번호를 남긴다. 로컬 개발 전용, 운영에서는 켜지 않는다.
