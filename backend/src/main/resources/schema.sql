@@ -1,9 +1,51 @@
 -- 몽상백화점 테이블 정의 (설계 초안은 docs/erd.md 참고)
 -- 개발 초기용: 앱이 뜰 때마다 실행되므로 CREATE TABLE IF NOT EXISTS 로 작성한다.
 -- 기능을 개발하면서 필요한 테이블을 여기에 추가한다. 다른 테이블을 참조(FK)하는 테이블은 참조 대상보다 아래에 둔다.
+-- 이미 만들어진 테이블은 IF NOT EXISTS 때문에 바뀌지 않는다. 테이블 구조가 바뀌면 로컬 DB를 지우고 다시 띄운다.
+--
+-- 회원 FK 규칙 (회원 탈퇴 처리, docs/api-spec.md):
+--   내 것만 담는 테이블(지갑, 별빛 내역, 출석 등)은 ON DELETE CASCADE: 회원 행을 지우면 같이 지워진다.
+--   다른 사람과 거래로 이어진 행(dream, bubble, purchase)은 FK만 걸고, 탈퇴 처리 코드가 회원 ID를 NULL로 끊는다.
+
+-- 회원. 아이디/비밀번호 회원과 소셜 회원(login_id, password_hash가 NULL)이 같이 들어간다.
+CREATE TABLE IF NOT EXISTS member (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    login_id      VARCHAR(16)  NULL     COMMENT '영문 소문자, 숫자, 밑줄 4~16자. 소셜 회원은 NULL',
+    email         VARCHAR(254) NULL     COMMENT '소문자로 저장. 이메일을 주지 않는 소셜 회원은 NULL',
+    password_hash VARCHAR(100) NULL     COMMENT 'BCrypt 해시. 소셜 회원은 NULL',
+    nickname      VARCHAR(16)  NOT NULL COMMENT '2~16자',
+    created_at    DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_member_login_id (login_id),
+    UNIQUE KEY uk_member_email (email)
+);
+
+-- 별빛 지갑. 잔액은 자주 바뀌므로 member와 다른 행으로 둔다.
+-- balance >= 0 은 CHECK로 DB가 마지막으로 막는다. (코드는 조건부 UPDATE로 먼저 막는다)
+CREATE TABLE IF NOT EXISTS wallet (
+    member_id  BIGINT      NOT NULL,
+    balance    INT         NOT NULL,
+    updated_at DATETIME(6) NOT NULL,
+    PRIMARY KEY (member_id),
+    CONSTRAINT fk_wallet_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT ck_wallet_balance CHECK (balance >= 0)
+);
+
+-- 별빛 내역(원장). 잔액이 바뀔 때마다 같은 트랜잭션에서 한 줄씩 남긴다.
+CREATE TABLE IF NOT EXISTS starlight_history (
+    id           BIGINT      NOT NULL AUTO_INCREMENT,
+    member_id    BIGINT      NOT NULL,
+    amount       INT         NOT NULL COMMENT '+ 지급, - 차감',
+    reason       VARCHAR(20) NOT NULL COMMENT 'SIGNUP_GIFT, ATTENDANCE, STAR_CATCHER, PURCHASE, SALE, REVIEW_SENT, REVIEW_RECEIVED',
+    description  VARCHAR(60) NOT NULL COMMENT '화면에 보여 줄 한 줄 (예: 꿈값 · 인연 방울)',
+    reference_id BIGINT      NULL     COMMENT '관련 purchase/review id',
+    created_at   DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_starlight_history_member (member_id, id),
+    CONSTRAINT fk_starlight_history_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);
 
 -- 오늘의 꿈 분류 사용 기록. 하루 1번 제한을 DB가 보장한다. 꿈 내용은 저장하지 않는다.
--- member 테이블이 생기면 member_id에 FK(ON DELETE CASCADE)를 추가한다.
 CREATE TABLE IF NOT EXISTS classification_usage (
     id          BIGINT      NOT NULL AUTO_INCREMENT,
     usage_date  DATE        NOT NULL COMMENT '서울 날짜',
@@ -13,13 +55,14 @@ CREATE TABLE IF NOT EXISTS classification_usage (
     created_at  DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uk_classification_usage_date_subject (usage_date, subject_key),
-    KEY idx_classification_usage_date_ip (usage_date, client_ip)
+    KEY idx_classification_usage_date_ip (usage_date, client_ip),
+    CONSTRAINT fk_classification_usage_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 );
 
 -- 내 꿈 보관함의 꿈. 길몽(GOOD)과 잔잔한 꿈(CALM)만 저장한다. 흉몽은 저장하지 않는다.
 -- content는 TEXT라서 UNIQUE 키를 바로 걸 수 없다. 앞뒤 공백을 뺀 내용의 SHA-256 값(content_hash)으로
 -- "같은 회원의 같은 내용은 한 번만 보관"을 DB가 보장한다.
--- member 테이블이 생기면 member_id에 FK를 추가한다. (탈퇴 처리 규칙은 docs/api-spec.md "회원 탈퇴 처리")
+-- 회원이 탈퇴하면 보관 중인 꿈은 지우고, 다른 사람이 데려간 꿈은 member_id만 NULL로 끊는다. (docs/api-spec.md "회원 탈퇴 처리")
 CREATE TABLE IF NOT EXISTS dream (
     id           BIGINT       NOT NULL AUTO_INCREMENT,
     member_id    BIGINT       NULL     COMMENT '탈퇴한 판매자의 GIVEN 꿈이면 NULL',
@@ -35,5 +78,6 @@ CREATE TABLE IF NOT EXISTS dream (
     updated_at   DATETIME(6)  NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uk_dream_member_content (member_id, content_hash),
-    KEY idx_dream_member_status (member_id, status, id)
+    KEY idx_dream_member_status (member_id, status, id),
+    CONSTRAINT fk_dream_member FOREIGN KEY (member_id) REFERENCES member (id)
 );

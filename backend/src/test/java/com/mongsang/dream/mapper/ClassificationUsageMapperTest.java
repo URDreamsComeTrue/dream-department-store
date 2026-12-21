@@ -6,12 +6,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.mongsang.dream.domain.ClassificationSubject;
 import com.mongsang.dream.domain.ClassificationUsage;
 import com.mongsang.support.MapperTest;
+import com.mongsang.support.TestMembers;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 @MapperTest
 class ClassificationUsageMapperTest {
@@ -21,6 +24,14 @@ class ClassificationUsageMapperTest {
 
     @Autowired
     private ClassificationUsageMapper classificationUsageMapper;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    void setUp() {
+        TestMembers.insert(jdbcTemplate, 1L);
+    }
 
     @Test
     @DisplayName("기록을 넣으면 id가 채워지고, 날짜별, IP별로 셀 수 있다")

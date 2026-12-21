@@ -11,6 +11,7 @@ import com.mongsang.support.ConcurrentExecutor;
 import com.mongsang.support.ConcurrentExecutor.Outcome;
 import com.mongsang.support.DatabaseCleaner;
 import com.mongsang.support.IntegrationTest;
+import com.mongsang.support.TestMembers;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +45,7 @@ class DreamKeepConcurrencyTest {
     @BeforeEach
     void setUp() {
         new DatabaseCleaner(jdbcTemplate).clean();
+        TestMembers.insert(jdbcTemplate, 1L);
     }
 
     @AfterEach

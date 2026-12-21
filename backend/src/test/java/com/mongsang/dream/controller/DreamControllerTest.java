@@ -12,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.mongsang.common.exception.BusinessException;
 import com.mongsang.common.exception.ErrorCode;
-import com.mongsang.common.web.RequestHeaders;
 import com.mongsang.dream.classifier.DreamClassification;
 import com.mongsang.dream.domain.Dream;
 import com.mongsang.dream.domain.DreamKeepResult;
@@ -21,6 +20,7 @@ import com.mongsang.dream.domain.DreamSlice;
 import com.mongsang.dream.domain.DreamTag;
 import com.mongsang.dream.domain.Fortune;
 import com.mongsang.dream.service.DreamService;
+import com.mongsang.support.TestLogin;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +36,6 @@ import org.springframework.test.web.servlet.MockMvc;
 class DreamControllerTest {
 
     private static final String URL = "/api/me/dreams";
-    private static final String MEMBER = "1";
     private static final Dream DREAM = Dream.keep(
             1L,
             "문이 열리는 꿈을 꿨어요",
@@ -55,7 +54,7 @@ class DreamControllerTest {
         given(dreamService.keep(1L, "문이 열리는 꿈을 꿨어요", "token")).willReturn(new DreamKeepResult(DREAM, true));
 
         mockMvc.perform(post(URL)
-                        .header(RequestHeaders.MEMBER_ID, MEMBER)
+                        .with(TestLogin.member(1L))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"문이 열리는 꿈을 꿨어요\",\"classificationToken\":\"token\"}"))
                 .andExpect(status().isCreated())
@@ -71,7 +70,7 @@ class DreamControllerTest {
         given(dreamService.keep(1L, "문이 열리는 꿈을 꿨어요", "token")).willReturn(new DreamKeepResult(DREAM, false));
 
         mockMvc.perform(post(URL)
-                        .header(RequestHeaders.MEMBER_ID, MEMBER)
+                        .with(TestLogin.member(1L))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"문이 열리는 꿈을 꿨어요\",\"classificationToken\":\"token\"}"))
                 .andExpect(status().isOk());
@@ -90,12 +89,12 @@ class DreamControllerTest {
     @DisplayName("표가 없거나 꿈이 너무 짧으면 400이다")
     void keepValidation() throws Exception {
         mockMvc.perform(post(URL)
-                        .header(RequestHeaders.MEMBER_ID, MEMBER)
+                        .with(TestLogin.member(1L))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"문이 열리는 꿈을 꿨어요\"}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(post(URL)
-                        .header(RequestHeaders.MEMBER_ID, MEMBER)
+                        .with(TestLogin.member(1L))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"짧음\",\"classificationToken\":\"token\"}"))
                 .andExpect(status().isBadRequest());
@@ -108,7 +107,7 @@ class DreamControllerTest {
         given(dreamService.findMyDreams(1L, DreamListFilter.LISTED, 1, 10))
                 .willReturn(new DreamSlice(List.of(DREAM), true));
 
-        mockMvc.perform(get(URL).header(RequestHeaders.MEMBER_ID, MEMBER)
+        mockMvc.perform(get(URL).with(TestLogin.member(1L))
                         .param("filter", "LISTED")
                         .param("page", "1")
                         .param("size", "10"))
@@ -124,7 +123,7 @@ class DreamControllerTest {
     void findMyDreamsDefaults() throws Exception {
         given(dreamService.findMyDreams(1L, DreamListFilter.ALL, 0, 20)).willReturn(new DreamSlice(List.of(), false));
 
-        mockMvc.perform(get(URL).header(RequestHeaders.MEMBER_ID, MEMBER))
+        mockMvc.perform(get(URL).with(TestLogin.member(1L)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dreams").isEmpty())
                 .andExpect(jsonPath("$.hasNext").value(false));
@@ -133,11 +132,10 @@ class DreamControllerTest {
     @Test
     @DisplayName("모르는 필터, 음수 페이지, 너무 큰 size는 400이다")
     void findMyDreamsInvalidParams() throws Exception {
-        mockMvc.perform(get(URL).header(RequestHeaders.MEMBER_ID, MEMBER).param("filter", "SOLD"))
+        mockMvc.perform(get(URL).with(TestLogin.member(1L)).param("filter", "SOLD"))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(get(URL).header(RequestHeaders.MEMBER_ID, MEMBER).param("page", "-1"))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(get(URL).header(RequestHeaders.MEMBER_ID, MEMBER).param("size", "101"))
+        mockMvc.perform(get(URL).with(TestLogin.member(1L)).param("page", "-1")).andExpect(status().isBadRequest());
+        mockMvc.perform(get(URL).with(TestLogin.member(1L)).param("size", "101"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(dreamService);
     }
@@ -145,14 +143,13 @@ class DreamControllerTest {
     @Test
     @DisplayName("삭제하면 204, 없는 꿈이면 404(D004)다")
     void deleteDream() throws Exception {
-        mockMvc.perform(delete(URL + "/10").header(RequestHeaders.MEMBER_ID, MEMBER))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(delete(URL + "/10").with(TestLogin.member(1L))).andExpect(status().isNoContent());
         verify(dreamService).delete(1L, 10L);
 
         willThrow(new BusinessException(ErrorCode.DREAM_NOT_FOUND))
                 .given(dreamService)
                 .delete(1L, 11L);
-        mockMvc.perform(delete(URL + "/11").header(RequestHeaders.MEMBER_ID, MEMBER))
+        mockMvc.perform(delete(URL + "/11").with(TestLogin.member(1L)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("D004"));
     }

@@ -24,6 +24,7 @@ import com.mongsang.dream.domain.DreamTag;
 import com.mongsang.dream.domain.Fortune;
 import com.mongsang.dream.service.DreamClassificationService;
 import com.mongsang.dream.service.DreamService;
+import com.mongsang.support.TestLogin;
 import jakarta.servlet.http.Cookie;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -82,7 +83,7 @@ class DreamClassificationControllerTest {
                 .willReturn(new DreamClassification(Fortune.BAD, null, null, "무거운 꿈이었네요.", "m"));
 
         // when, then
-        mockMvc.perform(classifyRequest("쫓기는 꿈을 꿨어요").header(RequestHeaders.MEMBER_ID, 1L))
+        mockMvc.perform(classifyRequest("쫓기는 꿈을 꿨어요").with(TestLogin.member(1L)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fortune").value("BAD"))
                 .andExpect(jsonPath("$.tag").value(nullValue()))
@@ -126,7 +127,7 @@ class DreamClassificationControllerTest {
                 .willReturn(GOOD_RESULT);
 
         // when, then
-        mockMvc.perform(classifyRequest("문이 열리는 꿈").header(RequestHeaders.MEMBER_ID, 42L))
+        mockMvc.perform(classifyRequest("문이 열리는 꿈").with(TestLogin.member(42L)))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
         verify(dreamClassificationService).classify(anyString(), eq(ClassificationSubject.member(42L)), anyString());
@@ -150,11 +151,16 @@ class DreamClassificationControllerTest {
     }
 
     @Test
-    @DisplayName("X-Member-Id가 숫자가 아니면 400이다")
+    @DisplayName("X-Member-Id가 숫자가 아니면 로그인하지 않은 것으로 보고 비회원으로 센다")
     void invalidMemberHeader() throws Exception {
+        given(dreamClassificationService.classify(anyString(), any(), anyString()))
+                .willReturn(GOOD_RESULT);
+
         mockMvc.perform(classifyRequest("문이 열리는 꿈").header(RequestHeaders.MEMBER_ID, "abc"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("C001"));
+                .andExpect(status().isOk())
+                .andExpect(header().exists(HttpHeaders.SET_COOKIE));
+        verify(dreamClassificationService, never())
+                .classify(anyString(), eq(ClassificationSubject.member(1L)), anyString());
     }
 
     @Test
@@ -165,7 +171,7 @@ class DreamClassificationControllerTest {
                 .willThrow(new BusinessException(ErrorCode.CLASSIFICATION_ALREADY_USED_TODAY));
 
         // when, then
-        mockMvc.perform(classifyRequest("문이 열리는 꿈").header(RequestHeaders.MEMBER_ID, 1L))
+        mockMvc.perform(classifyRequest("문이 열리는 꿈").with(TestLogin.member(1L)))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("D001"));
     }
@@ -178,7 +184,7 @@ class DreamClassificationControllerTest {
                 .willThrow(new BusinessException(ErrorCode.CLASSIFICATION_UNAVAILABLE));
 
         // when, then
-        mockMvc.perform(classifyRequest("문이 열리는 꿈").header(RequestHeaders.MEMBER_ID, 1L))
+        mockMvc.perform(classifyRequest("문이 열리는 꿈").with(TestLogin.member(1L)))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("D003"));
     }
@@ -199,7 +205,7 @@ class DreamClassificationControllerTest {
                 .willReturn(Optional.of("signed-token"));
 
         // when, then
-        mockMvc.perform(classifyRequest("문이 열리는 꿈을 꿨어요").header(RequestHeaders.MEMBER_ID, "7"))
+        mockMvc.perform(classifyRequest("문이 열리는 꿈을 꿨어요").with(TestLogin.member(7L)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.keptDreamId").value(42))
                 .andExpect(jsonPath("$.classificationToken").value("signed-token"));

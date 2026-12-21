@@ -2,7 +2,7 @@
 
 > 기준 화면: `꿈백화점_1221.html` (2026-12-21, 1차 초안에 회원 탈퇴 추가, 저장소에 미포함)
 > 대상: Java 21 + Spring Boot 백엔드, Vue 프론트엔드
-> 상태: **구현 전 계약 초안.** 아직 구현된 API는 없습니다. 기능 ID(Fxx)와 업무 규칙(BRxx)은 [기능 명세서](./functional-spec.md), 테이블은 [ERD 초안](./erd.md), 용어는 [용어집](./glossary.md)을 따릅니다. "정책 N"은 [기획 요약의 "정해야 할 정책"](./planning-summary.md#정해야-할-정책-기획-확인-필요) 번호입니다.
+> 상태: **계약 초안이자 구현 기준.** 각 절의 "구현됨" 표시가 있는 API는 백엔드에 만들어져 있습니다. 기능 ID(Fxx)와 업무 규칙(BRxx)은 [기능 명세서](./functional-spec.md), 테이블은 [ERD 초안](./erd.md), 용어는 [용어집](./glossary.md)을 따릅니다. "정책 N"은 [기획 요약의 "정해야 할 정책"](./planning-summary.md#정해야-할-정책-기획-확인-필요) 번호입니다.
 > 범위: 특별관(경매)은 넣을지 미정이라 빼고, 체험 계정은 실제 서비스에서 쓰지 않습니다 (2026-12-21 결정).
 
 ## 1. 서버와 화면의 역할 나누기
@@ -23,9 +23,9 @@
 ## 2. 공통 규약
 
 - 기본 경로 `/api`, JSON UTF-8, 금액 단위는 정수 별빛.
-- ID는 BIGINT 숫자. 시간은 ISO 8601. 출석, 미니게임 날짜는 `Asia/Seoul` 기준.
+- ID는 BIGINT 숫자. 시간은 ISO 8601에 서울 오프셋을 붙여 보냅니다(예: `2026-12-21T09:00:00+09:00`). 출석, 미니게임 날짜는 `Asia/Seoul` 기준.
 - 목록은 `page`(0부터), `size`(기본 20, 최대 100).
-- 로그인: 로그인 기능을 만들기 전까지는 개발용으로 `X-Member-Id` 헤더로 회원을 구분합니다(`common.web.RequestHeaders`). 이후 HttpOnly 쿠키 세션으로 바꾸고, 소셜 로그인도 같은 세션을 발급합니다.
+- 로그인: Controller는 `@LoginMember long memberId` 파라미터로 요청한 회원을 받습니다. 회원을 알아내는 코드는 `common.web.LoginMemberArgumentResolver` 한 곳에만 있습니다. 로그인 기능을 만들기 전까지는 개발용 `X-Member-Id` 헤더를 읽고(없거나 숫자가 아니면 비로그인), 이후 HttpOnly 쿠키 세션으로 바꾸고, 소셜 로그인도 같은 세션을 발급합니다. 비로그인도 쓰는 API는 `@LoginMember(required = false) Long memberId`로 받습니다.
 - 오류 응답은 현재 `GlobalExceptionHandler` 형식을 씁니다.
 
 ```json
@@ -79,7 +79,7 @@
 
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
-| `POST /dreams/classifications` | X | `{ "content" }` | `200 { "fortune", "tag", "mood", "reading", "keptDreamId", "classificationToken" }`. 5~600자. AI로 분류하고 꿈은 저장하지 않음. 서울 날짜 한 사람 하루 3번(회원은 계정, 비회원은 쿠키), IP당과 서비스 전체 하루 상한, 넘으면 `429`. 횟수는 `UNIQUE(날짜, 회원 또는 쿠키 ID)` 기록으로 세고 AI 실패 시 기록을 지움 AI 실패, 시간 초과는 `503`. 로그인 상태에서 같은 내용을 이미 보관했으면 `keptDreamId`를 채움. 길몽, 잔잔한 꿈이면 보관할 때 쓰는 `classificationToken`을 줌(흉몽은 `null`) |
+| `POST /dreams/classifications` | X | `{ "content" }` | `200 { "fortune", "tag", "mood", "reading", "keptDreamId", "classificationToken" }`. 5~600자. AI로 분류하고 꿈은 저장하지 않음. 서울 날짜 하루 1번(회원은 계정, 비회원은 쿠키), IP당과 서비스 전체 하루 상한, 넘으면 `429`. 횟수는 `UNIQUE(날짜, 회원 또는 쿠키 ID)` 기록으로 세고 AI 실패 시 기록을 지움 AI 실패, 시간 초과는 `503`. 로그인 상태에서 같은 내용을 이미 보관했으면 `keptDreamId`를 채움. 길몽, 잔잔한 꿈이면 보관할 때 쓰는 `classificationToken`을 줌(흉몽은 `null`) |
 | `POST /me/dreams` | O | `{ "content", "classificationToken" }` | `201 Dream`. AI를 다시 부르지 않고, 분류 때 받은 표의 서명을 확인해 그 결과 그대로 저장. 표가 위조됐거나, 내용이 다르거나, 24시간이 지났으면 `400`(다시 분류). `GOOD`, `CALM`만 저장. 같은 회원의 같은 내용이 있으면 기존 꿈을 `200`으로 반환(`UNIQUE(member_id, content_hash)`) |
 | `GET /me/dreams?filter=ALL\|KEPT\|LISTED\|GIVEN&page=0&size=20` | O | 필터, 페이지 | `200 { "dreams": [Dream], "page", "size", "hasNext" }` 최신순. 맡기기 기능이 생기면 각 카드에 현재 방울 요약, 판매자 소식(데려간 시각, 사연, 반응, 감사 한마디), NEW 여부를 더함 |
 | `DELETE /me/dreams/{dreamId}` | O | 없음 | `204`. `KEPT`만. DB에서 실제 삭제 (진열 취소된 예전 방울 기록도 함께) |
@@ -167,8 +167,8 @@
 
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
-| `GET /wallets/me` | O | 없음 | `{ "balance" }` |
-| `GET /me/starlight-history?size=30` | O | | 최근 내역 `{ at, amount, reason, description }` |
+| `GET /wallets/me` | O | 없음 | `{ "balance" }` (구현됨) |
+| `GET /me/starlight-history?size=30` | O | size 1~100 | `{ "history": [{ "id", "at", "amount", "type", "reason" }] }` 최신순 (구현됨). `type`은 이유 코드(`SIGNUP_GIFT`, `ATTENDANCE`, `STAR_CATCHER`, `PURCHASE`, `SALE`, `REVIEW_SENT`, `REVIEW_RECEIVED`), `reason`은 화면에 그대로 보여 줄 한 줄(예: `꿈값 · 인연 방울`) |
 | `GET /attendances?month=2026-12` | O | 연월 | `{ dates: [...], checkedInToday, streak }` |
 | `POST /attendances` | O | 없음 | `201 { "reward", "streak", "balance" }`. 10 + (연속 3일째 20, 연속 7의 배수 일째 50). `UNIQUE(member_id, attend_date)`로 중복 방지, 이미 했으면 `409` |
 | `POST /me/star-catcher/plays` | O | `{ "caughtStars" }` | `201 { "reward", "remainingPlays", "balance" }`. 보상 = min(20, caughtStars). 서울 날짜 하루 3판, 넘으면 `409` |

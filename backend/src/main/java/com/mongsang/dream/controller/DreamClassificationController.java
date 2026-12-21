@@ -1,7 +1,7 @@
 package com.mongsang.dream.controller;
 
 import com.mongsang.common.web.CookieNames;
-import com.mongsang.common.web.RequestHeaders;
+import com.mongsang.common.web.LoginMember;
 import com.mongsang.dream.classifier.DreamClassification;
 import com.mongsang.dream.domain.ClassificationSubject;
 import com.mongsang.dream.dto.DreamClassificationRequest;
@@ -18,7 +18,6 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -41,13 +40,13 @@ public class DreamClassificationController {
     /**
      * 꿈을 분류한다.
      *
-     * <p>로그인 기능이 생기기 전까지 회원은 X-Member-Id 헤더로 구분한다. 헤더가 없으면 비회원으로 보고, 비회원 쿠키가 없거나 형식이
-     * 이상하면 새로 발급한다.
+     * <p>로그인한 회원은 @LoginMember로 받는다. 로그인하지 않았으면 비회원으로 보고, 비회원 쿠키가 없거나 형식이 이상하면 새로
+     * 발급한다.
      */
     @PostMapping
     public DreamClassificationResponse classify(
             @Valid @RequestBody DreamClassificationRequest request,
-            @RequestHeader(value = RequestHeaders.MEMBER_ID, required = false) Long memberId,
+            @LoginMember(required = false) Long memberId,
             @CookieValue(value = CookieNames.GUEST_ID, required = false) String guestId,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
