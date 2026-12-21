@@ -2,10 +2,12 @@ package com.mongsang.dream.controller;
 
 import com.mongsang.common.web.CookieNames;
 import com.mongsang.common.web.RequestHeaders;
+import com.mongsang.dream.classifier.DreamClassification;
 import com.mongsang.dream.domain.ClassificationSubject;
 import com.mongsang.dream.dto.DreamClassificationRequest;
 import com.mongsang.dream.dto.DreamClassificationResponse;
 import com.mongsang.dream.service.DreamClassificationService;
+import com.mongsang.dream.service.DreamService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -28,9 +30,12 @@ public class DreamClassificationController {
     private static final Duration GUEST_COOKIE_MAX_AGE = Duration.ofDays(365);
 
     private final DreamClassificationService dreamClassificationService;
+    private final DreamService dreamService;
 
-    public DreamClassificationController(DreamClassificationService dreamClassificationService) {
+    public DreamClassificationController(
+            DreamClassificationService dreamClassificationService, DreamService dreamService) {
         this.dreamClassificationService = dreamClassificationService;
+        this.dreamService = dreamService;
     }
 
     /**
@@ -50,8 +55,15 @@ public class DreamClassificationController {
                 ? ClassificationSubject.member(memberId)
                 : ClassificationSubject.guest(ensureGuestId(guestId, httpResponse));
 
-        return DreamClassificationResponse.from(
-                dreamClassificationService.classify(request.content(), subject, httpRequest.getRemoteAddr()));
+        DreamClassification classification =
+                dreamClassificationService.classify(request.content(), subject, httpRequest.getRemoteAddr());
+        Long keptDreamId = memberId == null
+                ? null
+                : dreamService.findKeptDreamId(memberId, request.content()).orElse(null);
+        String token = dreamService
+                .issueClassificationToken(request.content(), classification)
+                .orElse(null);
+        return DreamClassificationResponse.of(classification, keptDreamId, token);
     }
 
     private static String ensureGuestId(String guestId, HttpServletResponse httpResponse) {

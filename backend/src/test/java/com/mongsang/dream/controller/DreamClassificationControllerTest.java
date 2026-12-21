@@ -3,6 +3,7 @@ package com.mongsang.dream.controller;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -22,7 +23,9 @@ import com.mongsang.dream.domain.ClassificationSubject;
 import com.mongsang.dream.domain.DreamTag;
 import com.mongsang.dream.domain.Fortune;
 import com.mongsang.dream.service.DreamClassificationService;
+import com.mongsang.dream.service.DreamService;
 import jakarta.servlet.http.Cookie;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +50,9 @@ class DreamClassificationControllerTest {
 
     @MockitoBean
     private DreamClassificationService dreamClassificationService;
+
+    @MockitoBean
+    private DreamService dreamService;
 
     @Test
     @DisplayName("길몽이면 200과 분류, 한국어 태그 이름, 분위기, 풀이를 돌려준다")
@@ -180,5 +186,38 @@ class DreamClassificationControllerTest {
     private static MockHttpServletRequestBuilder classifyRequest(String content) {
         String escaped = content.replace("\\", "\\\\").replace("\"", "\\\"");
         return post(URL).contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"" + escaped + "\"}");
+    }
+
+    @Test
+    @DisplayName("회원이 같은 꿈을 이미 보관했으면 keptDreamId를, 길몽이면 보관용 표를 함께 준다")
+    void classifyWithKeptDreamAndToken() throws Exception {
+        // given
+        given(dreamClassificationService.classify(anyString(), any(), anyString()))
+                .willReturn(GOOD_RESULT);
+        given(dreamService.findKeptDreamId(7L, "문이 열리는 꿈을 꿨어요")).willReturn(Optional.of(42L));
+        given(dreamService.issueClassificationToken("문이 열리는 꿈을 꿨어요", GOOD_RESULT))
+                .willReturn(Optional.of("signed-token"));
+
+        // when, then
+        mockMvc.perform(classifyRequest("문이 열리는 꿈을 꿨어요").header(RequestHeaders.MEMBER_ID, "7"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keptDreamId").value(42))
+                .andExpect(jsonPath("$.classificationToken").value("signed-token"));
+    }
+
+    @Test
+    @DisplayName("비회원은 보관 여부를 찾지 않는다")
+    void guestDoesNotLookUpKeptDream() throws Exception {
+        // given
+        given(dreamClassificationService.classify(anyString(), any(), anyString()))
+                .willReturn(GOOD_RESULT);
+
+        // when
+        mockMvc.perform(classifyRequest("문이 열리는 꿈을 꿨어요").cookie(new Cookie(CookieNames.GUEST_ID, GUEST_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keptDreamId").value(nullValue()));
+
+        // then
+        verify(dreamService, never()).findKeptDreamId(anyLong(), anyString());
     }
 }

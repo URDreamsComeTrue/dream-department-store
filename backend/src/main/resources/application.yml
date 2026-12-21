@@ -14,6 +14,8 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true
     default-enum-type-handler: org.apache.ibatis.type.EnumTypeHandler
+  # 이 패키지의 TypeHandler(예: 기운 태그를 한국어 이름으로 저장)를 자동 등록한다.
+  type-handlers-package: com.mongsang.dream.mapper
 
 # 꿈 분류 AI(Claude, SSAFY GMS 경유) 설정.
 # 키는 환경 변수 MONGSANG_AI_API_KEY로만 넣고 커밋하지 않는다. 키가 비어 있으면 분류 API가 503을 돌려준다.
@@ -23,3 +25,7 @@ mongsang:
     api-key: ${MONGSANG_AI_API_KEY:}
     model: ${MONGSANG_AI_MODEL:claude-haiku-5-5}
     timeout: 15s
+  # 분류 결과 표(classificationToken)에 서명하는 비밀 키. 비워 두면 앱이 뜰 때마다 무작위 키를 쓴다(재시작하면 이전 표 무효).
+  # 운영과 서버 여러 대에서는 환경 변수로 같은 긴 무작위 문자열을 넣는다. 커밋하지 않는다.
+  dream:
+    token-secret: ${MONGSANG_DREAM_TOKEN_SECRET:}

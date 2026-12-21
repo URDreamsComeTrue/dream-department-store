@@ -10,11 +10,18 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "C001", "입력값이 올바르지 않습니다."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "C002", "서버 내부 오류가 발생했습니다."),
+    LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, "C003", "로그인이 필요합니다."),
 
     // 오늘의 꿈 분류
     CLASSIFICATION_ALREADY_USED_TODAY(HttpStatus.TOO_MANY_REQUESTS, "D001", "오늘의 꿈은 하루에 한 번만 풀이할 수 있어요. 내일 다시 들러 주세요."),
     CLASSIFICATION_CLOSED_TODAY(HttpStatus.TOO_MANY_REQUESTS, "D002", "오늘은 접수가 마감됐어요. 내일 다시 들러 주세요."),
-    CLASSIFICATION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "D003", "꿈을 풀이하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+    CLASSIFICATION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "D003", "꿈을 풀이하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+
+    // 꿈 보관함
+    DREAM_NOT_FOUND(HttpStatus.NOT_FOUND, "D004", "꿈을 찾을 수 없어요."),
+    DREAM_NOT_KEPT(HttpStatus.CONFLICT, "D005", "보관 중인 꿈만 지울 수 있어요."),
+    BAD_DREAM_NOT_KEEPABLE(HttpStatus.UNPROCESSABLE_CONTENT, "D006", "흉몽은 보관할 수 없어요. 벽난로에서 태워 주세요."),
+    INVALID_CLASSIFICATION_TOKEN(HttpStatus.BAD_REQUEST, "D007", "풀이 결과를 확인할 수 없어요. 꿈을 다시 풀이해 주세요.");
 
     private final HttpStatus status;
     private final String code;
