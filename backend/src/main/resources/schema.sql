@@ -37,6 +37,20 @@ CREATE TABLE IF NOT EXISTS email_verification (
     UNIQUE KEY uk_email_verification_token (token_hash)
 );
 
+-- 소셜 로그인 연결. 제공자(GOOGLE, KAKAO, NAVER)의 회원 번호 하나는 우리 회원 하나에만 이어진다(UNIQUE).
+-- 처음 로그인하는 요청 두 개가 동시에 와도 UNIQUE 덕분에 회원이 둘 생기지 않는다.
+CREATE TABLE IF NOT EXISTS social_account (
+    id               BIGINT       NOT NULL AUTO_INCREMENT,
+    member_id        BIGINT       NOT NULL,
+    provider         VARCHAR(10)  NOT NULL COMMENT 'GOOGLE, KAKAO, NAVER',
+    provider_user_id VARCHAR(100) NOT NULL COMMENT '제공자가 주는 회원 번호',
+    created_at       DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_social_account_provider_user (provider, provider_user_id),
+    KEY idx_social_account_member (member_id),
+    CONSTRAINT fk_social_account_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);
+
 -- 별빛 지갑. 잔액은 자주 바뀌므로 member와 다른 행으로 둔다.
 -- balance >= 0 은 CHECK로 DB가 마지막으로 막는다. (코드는 조건부 UPDATE로 먼저 막는다)
 CREATE TABLE IF NOT EXISTS wallet (

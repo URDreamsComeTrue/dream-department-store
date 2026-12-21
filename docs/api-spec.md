@@ -56,7 +56,8 @@
 | `GET /auth/me` | O | 없음 | `200 { "id", "loginId", "nickname", "hasPassword", "balance", "checkedInToday", "hasSellerNews", "profile", "flask" }` (구현됨). 헤더를 그리는 데 필요한 값을 한 번에. `profile`은 `GET /me/profile`과 같은 모양, `flask`는 꿈병에 쌓인 방울 기운 이름(데려온 순서, 오래된 것부터, 프론트 요청으로 추가). `hasSellerNews`는 마지막으로 소식을 읽은 뒤 내 방울이 데려가졌거나 고마운 마음을 받았으면 true |
 | `POST /auth/recover-id` | X | `{ "verificationToken" }` (RECOVER 표) | `200 { "loginId" }` (구현됨). 아이디가 없는 소셜 회원이면 `404 A005` |
 | `POST /auth/password-reset` | X | `{ "loginId", "newPassword", "verificationToken" }` (RECOVER 표) | `204` (구현됨). 표의 이메일과 아이디가 같은 회원이 아니면 `422 A006`(표는 되살아남) |
-| `GET /auth/oauth2/{provider}/start` | X | `google` \| `kakao` \| `naver` | 제공자 로그인 화면으로 이동. 돌아오면 세션 발급, 처음이면 계정과 지갑 생성 |
+| `GET /auth/oauth2/{provider}/start` | X | `google` \| `kakao` \| `naver` (화면은 브라우저를 이 주소로 이동시키기만 함) | `302` 제공자 로그인 화면으로 (구현됨). 무작위 `state`를 세션에 저장. 제공자 설정(client-id/secret)이 없으면 `{base-url}/?socialError=unavailable`로 |
+| `GET /auth/oauth2/{provider}/callback` | X | 제공자가 붙여 주는 `code`, `state` | `302` (구현됨). `state`가 세션 값과 같아야 진행(CSRF 방지, 한 번만). 성공하면 새 세션 발급 후 `{base-url}/`로, 실패하면 `?socialError=cancelled\|state\|failed\|unavailable`. 처음이면 회원(아이디, 비밀번호 없음), 지갑, 가입 선물 100 생성. 제공자가 확인한 이메일이 기존 회원과 같으면 그 회원에 연결(구글, 카카오. 네이버는 확인 여부를 알려 주지 않아 연결하지 않음). `social_account` UNIQUE(provider, provider_user_id)로 동시에 처음 로그인해도 회원은 하나 |
 | `PATCH /me/nickname` | O | `{ "nickname" }` | `200 { "nickname" }` (구현됨). 앞뒤 공백을 빼고 2~16자 |
 | `DELETE /me/account` | O | `{ "password"? }` | `204`. 아이디/비밀번호 회원은 비밀번호 확인(틀리면 `422`), 소셜 회원은 생략. 한 트랜잭션으로 아래 "회원 탈퇴 처리"를 하고 세션을 끊음 |
 
