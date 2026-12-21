@@ -5,11 +5,16 @@ import org.springframework.http.HttpStatus;
 /**
  * 서비스에서 발생하는 비즈니스 오류 목록. 새 오류는 여기에 추가한다.
  *
- * <p>공통 오류는 C, 도메인 오류는 도메인별 접두어를 쓴다. (예: 지갑 W001, 꿈 방울 B001)
+ * <p>공통 오류는 C, 도메인 오류는 도메인별 접두어를 쓴다. (예: 꿈 D001, 지갑 W001, 꿈 방울 B001)
  */
 public enum ErrorCode {
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "C001", "입력값이 올바르지 않습니다."),
-    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "C002", "서버 내부 오류가 발생했습니다.");
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "C002", "서버 내부 오류가 발생했습니다."),
+
+    // 오늘의 꿈 분류
+    CLASSIFICATION_ALREADY_USED_TODAY(HttpStatus.TOO_MANY_REQUESTS, "D001", "오늘의 꿈은 하루에 한 번만 풀이할 수 있어요. 내일 다시 들러 주세요."),
+    CLASSIFICATION_CLOSED_TODAY(HttpStatus.TOO_MANY_REQUESTS, "D002", "오늘은 접수가 마감됐어요. 내일 다시 들러 주세요."),
+    CLASSIFICATION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "D003", "꿈을 풀이하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
 
     private final HttpStatus status;
     private final String code;

@@ -14,3 +14,12 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true
     default-enum-type-handler: org.apache.ibatis.type.EnumTypeHandler
+
+# 꿈 분류 AI(Claude, SSAFY GMS 경유) 설정.
+# 키는 환경 변수 MONGSANG_AI_API_KEY로만 넣고 커밋하지 않는다. 키가 비어 있으면 분류 API가 503을 돌려준다.
+mongsang:
+  ai:
+    base-url: ${MONGSANG_AI_BASE_URL:https://gms.ssafy.io/gmsapi/api.anthropic.com}
+    api-key: ${MONGSANG_AI_API_KEY:}
+    model: ${MONGSANG_AI_MODEL:claude-haiku-5-5}
+    timeout: 15s
