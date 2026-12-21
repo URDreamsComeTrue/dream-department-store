@@ -80,7 +80,7 @@
 
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
-| `POST /dreams/classifications` | X | `{ "content" }` | `200 { "fortune", "tag", "mood", "reading", "keptDreamId", "classificationToken" }`. 5~600자. AI로 분류하고 꿈은 저장하지 않음. 서울 날짜 하루 1번(회원은 계정, 비회원은 쿠키), IP당과 서비스 전체 하루 상한, 넘으면 `429`. 횟수는 `UNIQUE(날짜, 회원 또는 쿠키 ID)` 기록으로 세고 AI 실패 시 기록을 지움 AI 실패, 시간 초과는 `503`. 로그인 상태에서 같은 내용을 이미 보관했으면 `keptDreamId`를 채움. 길몽, 잔잔한 꿈이면 보관할 때 쓰는 `classificationToken`을 줌(흉몽은 `null`) |
+| `POST /dreams/classifications` | X | `{ "content" }` | `200 { "fortune", "tag", "mood", "reading", "keptDreamId", "classificationToken", "remainingToday" }`. 5~600자. AI로 분류하고 꿈은 저장하지 않음. 서울 날짜 한 사람 하루 3번(회원은 계정, 비회원은 쿠키), 넘으면 `429 D001`. IP당과 서비스 전체 하루 상한, 넘으면 `429 D002`. `remainingToday`는 오늘 남은 횟수(0이면 화면 잠금). 횟수는 `UNIQUE(날짜, 회원 또는 쿠키 ID, 칸 1~3)` 기록으로 세고 AI 실패 시 기록을 지움. AI 실패, 시간 초과는 `503`. 로그인 상태에서 같은 내용을 이미 보관했으면 `keptDreamId`를 채움. 길몽, 잔잔한 꿈이면 보관할 때 쓰는 `classificationToken`을 줌(흉몽은 `null`) |
 | `POST /me/dreams` | O | `{ "content", "classificationToken" }` | `201 Dream`. AI를 다시 부르지 않고, 분류 때 받은 표의 서명을 확인해 그 결과 그대로 저장. 표가 위조됐거나, 내용이 다르거나, 24시간이 지났으면 `400`(다시 분류). `GOOD`, `CALM`만 저장. 같은 회원의 같은 내용이 있으면 기존 꿈을 `200`으로 반환(`UNIQUE(member_id, content_hash)`) |
 | `GET /me/dreams?filter=ALL\|KEPT\|LISTED\|GIVEN&page=0&size=20` | O | 필터, 페이지 | `200 { "dreams": [Dream], "page", "size", "hasNext", "counts": { "ALL", "KEPT", "LISTED", "GIVEN" } }` 최신순 (구현됨). 각 카드에 `bubble`(진열 중이거나 데려간 지금 방울: `id, status, wish, messageToBuyer, createdAt`, 없으면 생략), `news`(데려간 분 소식: `takenAt, price, buyerNote, review: { reactions, message, createdAt }`, 없으면 생략), `isNew`(읽은 뒤 데려가졌거나 고마운 마음을 받았으면 true) |
 | `DELETE /me/dreams/{dreamId}` | O | 없음 | `204`. `KEPT`만. DB에서 실제 삭제 (진열 취소된 예전 방울 기록도 함께) |

@@ -18,6 +18,7 @@ import com.mongsang.common.exception.BusinessException;
 import com.mongsang.common.exception.ErrorCode;
 import com.mongsang.common.web.CookieNames;
 import com.mongsang.dream.classifier.DreamClassification;
+import com.mongsang.dream.domain.ClassificationOutcome;
 import com.mongsang.dream.domain.ClassificationSubject;
 import com.mongsang.dream.domain.DreamTag;
 import com.mongsang.dream.domain.Fortune;
@@ -59,7 +60,7 @@ class DreamClassificationControllerTest {
     void classifyGood() throws Exception {
         // given
         given(dreamClassificationService.classify(anyString(), any(), anyString()))
-                .willReturn(GOOD_RESULT);
+                .willReturn(new ClassificationOutcome(GOOD_RESULT, 2));
 
         // when, then
         mockMvc.perform(classifyRequest("문이 열리는 꿈을 꿨어요").cookie(new Cookie(CookieNames.GUEST_ID, GUEST_ID)))
@@ -69,6 +70,7 @@ class DreamClassificationControllerTest {
                 .andExpect(jsonPath("$.mood").value("설렘"))
                 .andExpect(jsonPath("$.reading").value("좋은 꿈이에요."))
                 .andExpect(jsonPath("$.keptDreamId").value(nullValue()))
+                .andExpect(jsonPath("$.remainingToday").value(2))
                 .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
         verify(dreamClassificationService)
                 .classify(eq("문이 열리는 꿈을 꿨어요"), eq(ClassificationSubject.guest(GUEST_ID)), anyString());
@@ -79,14 +81,16 @@ class DreamClassificationControllerTest {
     void classifyBad() throws Exception {
         // given
         given(dreamClassificationService.classify(anyString(), any(), anyString()))
-                .willReturn(new DreamClassification(Fortune.BAD, null, null, "무거운 꿈이었네요.", "m"));
+                .willReturn(new ClassificationOutcome(
+                        new DreamClassification(Fortune.BAD, null, null, "무거운 꿈이었네요.", "m"), 0));
 
         // when, then
         mockMvc.perform(classifyRequest("쫓기는 꿈을 꿨어요").with(TestLogin.member(1L)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fortune").value("BAD"))
                 .andExpect(jsonPath("$.tag").value(nullValue()))
-                .andExpect(jsonPath("$.mood").value(nullValue()));
+                .andExpect(jsonPath("$.mood").value(nullValue()))
+                .andExpect(jsonPath("$.remainingToday").value(0));
     }
 
     @Test
@@ -94,7 +98,7 @@ class DreamClassificationControllerTest {
     void issueGuestCookie() throws Exception {
         // given
         given(dreamClassificationService.classify(anyString(), any(), anyString()))
-                .willReturn(GOOD_RESULT);
+                .willReturn(new ClassificationOutcome(GOOD_RESULT, 2));
 
         // when, then
         mockMvc.perform(classifyRequest("문이 열리는 꿈"))
@@ -108,7 +112,7 @@ class DreamClassificationControllerTest {
     void replaceInvalidGuestCookie() throws Exception {
         // given
         given(dreamClassificationService.classify(anyString(), any(), anyString()))
-                .willReturn(GOOD_RESULT);
+                .willReturn(new ClassificationOutcome(GOOD_RESULT, 2));
 
         // when, then
         mockMvc.perform(classifyRequest("문이 열리는 꿈").cookie(new Cookie(CookieNames.GUEST_ID, "not-a-uuid")))
@@ -123,7 +127,7 @@ class DreamClassificationControllerTest {
     void memberHeader() throws Exception {
         // given
         given(dreamClassificationService.classify(anyString(), any(), anyString()))
-                .willReturn(GOOD_RESULT);
+                .willReturn(new ClassificationOutcome(GOOD_RESULT, 2));
 
         // when, then
         mockMvc.perform(classifyRequest("문이 열리는 꿈").with(TestLogin.member(42L)))
@@ -153,7 +157,7 @@ class DreamClassificationControllerTest {
     @DisplayName("예전 개발용 X-Member-Id 헤더는 로그인으로 보지 않고 비회원으로 센다")
     void memberHeaderIsIgnored() throws Exception {
         given(dreamClassificationService.classify(anyString(), any(), anyString()))
-                .willReturn(GOOD_RESULT);
+                .willReturn(new ClassificationOutcome(GOOD_RESULT, 2));
 
         mockMvc.perform(classifyRequest("문이 열리는 꿈").header("X-Member-Id", "1"))
                 .andExpect(status().isOk())
@@ -198,7 +202,7 @@ class DreamClassificationControllerTest {
     void classifyWithKeptDreamAndToken() throws Exception {
         // given
         given(dreamClassificationService.classify(anyString(), any(), anyString()))
-                .willReturn(GOOD_RESULT);
+                .willReturn(new ClassificationOutcome(GOOD_RESULT, 2));
         given(dreamService.findKeptDreamId(7L, "문이 열리는 꿈을 꿨어요")).willReturn(Optional.of(42L));
         given(dreamService.issueClassificationToken("문이 열리는 꿈을 꿨어요", GOOD_RESULT))
                 .willReturn(Optional.of("signed-token"));
@@ -215,7 +219,7 @@ class DreamClassificationControllerTest {
     void guestDoesNotLookUpKeptDream() throws Exception {
         // given
         given(dreamClassificationService.classify(anyString(), any(), anyString()))
-                .willReturn(GOOD_RESULT);
+                .willReturn(new ClassificationOutcome(GOOD_RESULT, 2));
 
         // when
         mockMvc.perform(classifyRequest("문이 열리는 꿈을 꿨어요").cookie(new Cookie(CookieNames.GUEST_ID, GUEST_ID)))

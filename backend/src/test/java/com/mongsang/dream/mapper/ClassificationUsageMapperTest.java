@@ -56,7 +56,7 @@ class ClassificationUsageMapperTest {
     }
 
     @Test
-    @DisplayName("같은 날 같은 사람의 두 번째 기록은 DB가 거절한다")
+    @DisplayName("같은 날 같은 사람의 같은 칸(slot) 기록은 DB가 거절한다")
     void duplicateSameDay() {
         // given
         classificationUsageMapper.insert(usage(DAY, ClassificationSubject.guest("g-1"), "10.0.0.1"));
@@ -65,6 +65,22 @@ class ClassificationUsageMapperTest {
         assertThatThrownBy(() ->
                         classificationUsageMapper.insert(usage(DAY, ClassificationSubject.guest("g-1"), "10.0.0.9")))
                 .isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @Test
+    @DisplayName("같은 날 같은 사람이라도 다른 칸이면 들어가고, 사람별로 셀 수 있다")
+    void otherSlotSameDay() {
+        // given
+        ClassificationSubject guest = ClassificationSubject.guest("g-1");
+
+        // when
+        classificationUsageMapper.insert(new ClassificationUsage(DAY, guest, 1, "10.0.0.1", NOW));
+        classificationUsageMapper.insert(new ClassificationUsage(DAY, guest, 2, "10.0.0.1", NOW));
+        classificationUsageMapper.insert(usage(DAY, ClassificationSubject.guest("g-2"), "10.0.0.1"));
+
+        // then
+        assertThat(classificationUsageMapper.countByDateAndSubject(DAY, guest.key()))
+                .isEqualTo(2);
     }
 
     @Test
@@ -95,6 +111,6 @@ class ClassificationUsageMapperTest {
     }
 
     private static ClassificationUsage usage(LocalDate day, ClassificationSubject subject, String ip) {
-        return new ClassificationUsage(day, subject, ip, NOW);
+        return new ClassificationUsage(day, subject, 1, ip, NOW);
     }
 }

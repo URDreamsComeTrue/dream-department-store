@@ -122,16 +122,18 @@ CREATE TABLE IF NOT EXISTS star_catcher_play (
     CONSTRAINT fk_star_catcher_play_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 );
 
--- 오늘의 꿈 분류 사용 기록. 하루 1번 제한을 DB가 보장한다. 꿈 내용은 저장하지 않는다.
+-- 오늘의 꿈 분류 사용 기록. 한 사람의 하루 횟수(DreamPolicy.DAILY_CLASSIFICATION_LIMIT_PER_SUBJECT)를 DB가 보장한다.
+-- 같은 날 같은 사람은 slot(1, 2, 3)마다 한 행만 들어갈 수 있다. 꿈 내용은 저장하지 않는다.
 CREATE TABLE IF NOT EXISTS classification_usage (
     id          BIGINT      NOT NULL AUTO_INCREMENT,
     usage_date  DATE        NOT NULL COMMENT '서울 날짜',
     subject_key VARCHAR(64) NOT NULL COMMENT 'member:{id} 또는 guest:{쿠키 UUID}',
+    slot        TINYINT     NOT NULL COMMENT '그날 몇 번째 칸인지 (1부터 하루 횟수까지)',
     member_id   BIGINT      NULL     COMMENT '비회원이면 NULL',
     client_ip   VARCHAR(45) NOT NULL COMMENT 'IP당 하루 상한 계산용 (IPv6 최대 45자)',
     created_at  DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_classification_usage_date_subject (usage_date, subject_key),
+    UNIQUE KEY uk_classification_usage_date_subject_slot (usage_date, subject_key, slot),
     KEY idx_classification_usage_date_ip (usage_date, client_ip),
     CONSTRAINT fk_classification_usage_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 );

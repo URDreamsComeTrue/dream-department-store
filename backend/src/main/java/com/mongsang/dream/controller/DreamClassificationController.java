@@ -3,6 +3,7 @@ package com.mongsang.dream.controller;
 import com.mongsang.common.web.CookieNames;
 import com.mongsang.common.web.LoginMember;
 import com.mongsang.dream.classifier.DreamClassification;
+import com.mongsang.dream.domain.ClassificationOutcome;
 import com.mongsang.dream.domain.ClassificationSubject;
 import com.mongsang.dream.dto.DreamClassificationRequest;
 import com.mongsang.dream.dto.DreamClassificationResponse;
@@ -54,15 +55,16 @@ public class DreamClassificationController {
                 ? ClassificationSubject.member(memberId)
                 : ClassificationSubject.guest(ensureGuestId(guestId, httpResponse));
 
-        DreamClassification classification =
+        ClassificationOutcome outcome =
                 dreamClassificationService.classify(request.content(), subject, httpRequest.getRemoteAddr());
+        DreamClassification classification = outcome.classification();
         Long keptDreamId = memberId == null
                 ? null
                 : dreamService.findKeptDreamId(memberId, request.content()).orElse(null);
         String token = dreamService
                 .issueClassificationToken(request.content(), classification)
                 .orElse(null);
-        return DreamClassificationResponse.of(classification, keptDreamId, token);
+        return DreamClassificationResponse.of(classification, keptDreamId, token, outcome.remainingToday());
     }
 
     private static String ensureGuestId(String guestId, HttpServletResponse httpResponse) {
