@@ -55,4 +55,36 @@ public final class TestDreams {
                 keyHolder);
         return Objects.requireNonNull(keyHolder.getKey()).longValue();
     }
+
+    /**
+     * 판매자가 맡긴 꿈을 구매자가 데려간 상태를 만든다. (별빛은 움직이지 않는다)
+     *
+     * @param status purchase 상태 (KEPT, APPLIED, STAR)
+     * @return purchase id
+     */
+    public static long insertPurchase(
+            JdbcTemplate jdbcTemplate, long buyerId, long sellerId, String content, boolean opened, String status) {
+        long bubbleId = insertOnSaleBubble(jdbcTemplate, sellerId, content);
+        jdbcTemplate.update(
+                "UPDATE bubble SET status = 'SOLD', buyer_id = ?, sold_at = NOW(6) WHERE id = ?", buyerId, bubbleId);
+        jdbcTemplate.update(
+                "UPDATE dream SET status = 'GIVEN' WHERE id = (SELECT dream_id FROM bubble WHERE id = ?)", bubbleId);
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcTemplate.update(
+                connection -> {
+                    PreparedStatement ps = connection.prepareStatement(
+                            "INSERT INTO purchase (bubble_id, buyer_id, seller_id, paid_amount, buyer_note, status,"
+                                    + " purchased_at, opened_at) VALUES (?, ?, ?, 30, '면접', ?, NOW(6), "
+                                    + (opened ? "NOW(6)" : "NULL")
+                                    + ")",
+                            Statement.RETURN_GENERATED_KEYS);
+                    ps.setLong(1, bubbleId);
+                    ps.setLong(2, buyerId);
+                    ps.setLong(3, sellerId);
+                    ps.setString(4, status);
+                    return ps;
+                },
+                keyHolder);
+        return Objects.requireNonNull(keyHolder.getKey()).longValue();
+    }
 }

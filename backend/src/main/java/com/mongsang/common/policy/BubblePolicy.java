@@ -1,6 +1,7 @@
 package com.mongsang.common.policy;
 
 import com.mongsang.dream.domain.DreamTag;
+import java.time.Duration;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -16,6 +17,9 @@ public final class BubblePolicy {
 
     /** 데려올 때 남기는 "앞둔 날" 사연 최대 글자 수 */
     public static final int BUYER_NOTE_MAX_LENGTH = 60;
+
+    /** 데려온 꿈을 적용했을 때 기운이 머무는 시간. 지나면 조회할 때 별이 된다 */
+    public static final Duration EFFECT_DURATION = Duration.ofHours(24);
 
     /** 진열장 한 페이지 기본 개수 */
     public static final int PAGE_DEFAULT_SIZE = 20;

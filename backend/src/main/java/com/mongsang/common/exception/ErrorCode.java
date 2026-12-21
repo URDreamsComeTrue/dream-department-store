@@ -36,6 +36,13 @@ public enum ErrorCode {
     BUBBLE_ALREADY_TAKEN(HttpStatus.CONFLICT, "B006", "앗, 방금 다른 분이 데려간 꿈이에요."),
     BUBBLE_TAKEN_NOT_WITHDRAWABLE(HttpStatus.CONFLICT, "B007", "방금 누군가 데려가서 진열을 취소할 수 없어요."),
 
+    // 데려온 꿈
+    PURCHASE_NOT_FOUND(HttpStatus.NOT_FOUND, "P001", "데려온 꿈을 찾을 수 없어요."),
+    PURCHASE_NOT_OPENED(HttpStatus.UNPROCESSABLE_CONTENT, "P002", "먼저 봉인을 열어 꿈 이야기를 읽어 주세요."),
+    EFFECT_ALREADY_USED(HttpStatus.CONFLICT, "P003", "이미 기운을 쓴 꿈이에요."),
+    OTHER_EFFECT_ACTIVE(HttpStatus.CONFLICT, "P004", "다른 꿈의 기운이 적용 중이에요. 먼저 별로 놓아주세요."),
+    EFFECT_NOT_ACTIVE(HttpStatus.CONFLICT, "P005", "기운이 적용 중인 꿈만 별로 놓아줄 수 있어요."),
+
     // 출석, 별빛 잡기
     ALREADY_CHECKED_IN(HttpStatus.CONFLICT, "W001", "오늘은 이미 출석했어요."),
     STAR_CATCHER_DAILY_LIMIT(HttpStatus.CONFLICT, "W002", "오늘 게임은 모두 했어요. 내일 다시 만나요.");

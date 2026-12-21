@@ -135,11 +135,11 @@
 | `GET /bubbles?tag=인연&page=0&size=20` | X | 필터(`전체`나 생략이면 모두, 모르는 기운은 `400`), 페이지 | `{ "bubbles": [{ id, tag, mood, wish, price, status, mine, takenByMe, createdAt }], "page", "size", "hasNext" }` 최신순 (구현됨). 진열 중인 방울과, 로그인했으면 내가 데려간 방울도 보임. **꿈 이야기, 풀이, 남긴 말 필드 없음** |
 | `POST /bubbles/{bubbleId}/purchase` | O | `{ "buyerNote"? }` (60자, 본문 생략 가능) | `201 { "purchaseId", "bubbleId", "price", "balance" }` (구현됨). 한 트랜잭션: 방울 `ON_SALE -> SOLD` 조건부 UPDATE(0행이면 `409 B006`), purchase 생성, 두 지갑을 작은 member_id부터 잠근 뒤 구매자 차감(부족하면 `422 B002`, 전체 되돌림), 판매자 +30, 꿈 `GIVEN`, 별빛 내역 2줄. 자기 방울이면 `422 B005`, 없거나 취소된 방울은 `404 B001` |
 | `POST /bubbles/{bubbleId}/withdraw` | O | 없음 | `200 { "bubbleId", "status": "WITHDRAWN" }` (구현됨). 판매자만, `ON_SALE -> WITHDRAWN` 조건부 UPDATE, 꿈 `SEALED -> KEPT`. 그사이 팔렸으면 `409 B007`, 남의 방울이나 없는 방울은 `404 B001` |
-| `GET /me/purchases` | O | 페이지 | 데려온 꿈 목록: `{ id, tag, mood, wish, status, opened, effectUntil, reviewed }`. `status`는 `KEPT`(데려옴), `APPLIED`(효과 중), `STAR`(별이 됨) |
-| `GET /me/purchases/{purchaseId}` | O | 없음 | 구매자만. 꿈 이야기, 풀이, 맡긴 분이 남긴 말, 내가 남긴 사연 |
-| `POST /me/purchases/{purchaseId}/open` | O | 없음 | `204`. 봉인 연 시각 기록 (처음 한 번만) |
-| `POST /me/purchases/{purchaseId}/effect` | O | 없음 | `200 { "effectUntil" }`. 열어 본 꿈만(`422`), 다른 효과가 적용 중이면 `409` |
-| `POST /me/purchases/{purchaseId}/release` | O | 없음 | `200 { "starId", "tag", "starCount", "needed", "completed" }`. 효과 중인 꿈을 별로. 24시간이 지난 꿈은 조회할 때 서버가 자동으로 별로 바꿈 |
+| `GET /me/purchases` | O | 없음 | `{ "purchases": [{ id, bubbleId, tag, mood, wish, status, opened, effectUntil, reviewed, createdAt }] }` 최신순 (구현됨, 모두 돌려줌). `status`는 `KEPT`(데려옴), `APPLIED`(효과 중), `STAR`(별이 됨). `effectUntil`은 효과 중일 때만. 볼 때 효과 24시간이 지난 꿈은 서버가 먼저 별로 바꿈 |
+| `GET /me/purchases/{purchaseId}` | O | 없음 | 구매자만(남의 것이면 `404 P001`). 목록 필드 + `content`(꿈 이야기), `reading`(풀이), `messageToBuyer`(맡긴 분이 남긴 말), `buyerNote`(내가 남긴 사연) (구현됨) |
+| `POST /me/purchases/{purchaseId}/open` | O | 없음 | `204` (구현됨). 봉인 연 시각 기록 (처음 한 번만, 다시 불러도 `204`) |
+| `POST /me/purchases/{purchaseId}/effect` | O | 없음 | `200 { "effectUntil" }` (구현됨). 열어 본 꿈만(`422 P002`), 이미 쓴 꿈은 `409 P003`, 다른 효과가 적용 중이면 `409 P004`. 같은 회원 요청은 지갑 행 잠금으로 한 줄로 세워 효과가 둘 걸리지 않음 |
+| `POST /me/purchases/{purchaseId}/release` | O | 없음 | `200 { "starId", "tag", "starCount", "needed", "completed" }` (구현됨). 효과 중인 꿈만(`409 P005`). `APPLIED -> STAR` 조건부 UPDATE + `constellation_star.purchase_id` UNIQUE로 별은 하나만. 24시간이 지난 꿈은 조회할 때 서버가 자동으로 별로 바꿈 |
 | `POST /me/purchases/{purchaseId}/review` | O | `{ "reactions": ["LIKED", "HELPED"], "message"? }` (80자) | `201`. 별이 된 꿈만(`422`), 한 번만(`review.purchase_id` UNIQUE, 중복이면 `409`). 구매자 +10, 판매자 +10을 같은 트랜잭션으로. 보낸 뒤 수정, 삭제 API는 없음 |
 
 반응 코드: `LIKED`(마음에 들었어요), `HELPED`(힘이 됐어요), `GOOD_THING`(좋은 일이 있었어요), `CALMED`(마음이 편해졌어요). 반응은 0개 이상 고를 수 있습니다.

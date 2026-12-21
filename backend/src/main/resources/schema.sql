@@ -166,3 +166,18 @@ CREATE TABLE IF NOT EXISTS purchase (
     CONSTRAINT fk_purchase_buyer FOREIGN KEY (buyer_id) REFERENCES member (id),
     CONSTRAINT fk_purchase_seller FOREIGN KEY (seller_id) REFERENCES member (id)
 );
+
+-- 별자리의 별. 데려온 꿈 하나가 별 하나가 된다(UNIQUE purchase_id). 같은 기운의 별을 다 모으면 별자리가 완성된다.
+CREATE TABLE IF NOT EXISTS constellation_star (
+    id          BIGINT      NOT NULL AUTO_INCREMENT,
+    member_id   BIGINT      NOT NULL,
+    purchase_id BIGINT      NOT NULL,
+    tag         VARCHAR(20) NOT NULL COMMENT '기운 (한국어 이름)',
+    mood        VARCHAR(20) NOT NULL,
+    created_at  DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_constellation_star_purchase (purchase_id),
+    KEY idx_constellation_star_member_tag (member_id, tag),
+    CONSTRAINT fk_constellation_star_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT fk_constellation_star_purchase FOREIGN KEY (purchase_id) REFERENCES purchase (id)
+);

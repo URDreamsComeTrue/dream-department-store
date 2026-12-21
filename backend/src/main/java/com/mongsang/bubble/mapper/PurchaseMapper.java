@@ -1,11 +1,38 @@
 package com.mongsang.bubble.mapper;
 
 import com.mongsang.bubble.domain.Purchase;
+import com.mongsang.bubble.domain.PurchaseView;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 @Mapper
 public interface PurchaseMapper {
 
     /** 방울 하나에 한 번만 들어간다(UNIQUE bubble_id). 성공하면 purchase의 id가 채워진다 */
     void insert(Purchase purchase);
+
+    /** 내가 데려온 꿈들 (최신순) */
+    List<PurchaseView> findViewsByBuyerId(@Param("buyerId") long buyerId);
+
+    /** 내가 데려온 꿈 하나. 남의 것이면 빈 값 */
+    Optional<PurchaseView> findViewByIdAndBuyerId(@Param("id") long id, @Param("buyerId") long buyerId);
+
+    /** 효과 시간이 끝났는데 아직 별이 되지 않은 내 꿈들의 id */
+    List<Long> findExpiredEffectIds(@Param("buyerId") long buyerId, @Param("now") LocalDateTime now);
+
+    /** 지금 효과가 적용 중인 내 꿈 (있으면 하나) */
+    Optional<PurchaseView> findActiveEffect(@Param("buyerId") long buyerId, @Param("now") LocalDateTime now);
+
+    /** 처음 열 때만 연 시각을 남긴다. @return 바뀐 행 수 (이미 열었으면 0) */
+    int markOpened(@Param("id") long id, @Param("buyerId") long buyerId, @Param("now") LocalDateTime now);
+
+    /** 열어 본 KEPT 꿈만 효과 중으로 바꾼다. @return 바뀐 행 수 */
+    int applyEffect(
+            @Param("id") long id, @Param("buyerId") long buyerId, @Param("effectUntil") LocalDateTime effectUntil);
+
+    /** 효과 중인 꿈만 별로 바꾼다. 동시에 두 번 와도 한 번만 1행이다. @return 바뀐 행 수 */
+    int markStar(@Param("id") long id, @Param("buyerId") long buyerId, @Param("now") LocalDateTime now);
 }
