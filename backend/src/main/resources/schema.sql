@@ -2,6 +2,38 @@
 -- 개발 초기용: 앱이 뜰 때마다 실행되므로 CREATE TABLE IF NOT EXISTS 로 작성한다.
 -- 기능을 개발하면서 필요한 테이블을 여기에 추가한다. 다른 테이블을 참조(FK)하는 테이블은 참조 대상보다 아래에 둔다.
 
--- Spring은 SQL 문이 하나도 없는 schema.sql을 실행하면 오류를 내고 앱이 뜨지 않는다.
--- 그래서 아무 일도 하지 않는 문장을 하나 넣어 두었다. 첫 테이블을 추가하면 이 줄은 지운다.
-SELECT 1;
+-- 오늘의 꿈 분류 사용 기록. 하루 1번 제한을 DB가 보장한다. 꿈 내용은 저장하지 않는다.
+-- member 테이블이 생기면 member_id에 FK(ON DELETE CASCADE)를 추가한다.
+CREATE TABLE IF NOT EXISTS classification_usage (
+    id          BIGINT      NOT NULL AUTO_INCREMENT,
+    usage_date  DATE        NOT NULL COMMENT '서울 날짜',
+    subject_key VARCHAR(64) NOT NULL COMMENT 'member:{id} 또는 guest:{쿠키 UUID}',
+    member_id   BIGINT      NULL     COMMENT '비회원이면 NULL',
+    client_ip   VARCHAR(45) NOT NULL COMMENT 'IP당 하루 상한 계산용 (IPv6 최대 45자)',
+    created_at  DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_classification_usage_date_subject (usage_date, subject_key),
+    KEY idx_classification_usage_date_ip (usage_date, client_ip)
+);
+
+-- 내 꿈 보관함의 꿈. 길몽(GOOD)과 잔잔한 꿈(CALM)만 저장한다. 흉몽은 저장하지 않는다.
+-- content는 TEXT라서 UNIQUE 키를 바로 걸 수 없다. 앞뒤 공백을 뺀 내용의 SHA-256 값(content_hash)으로
+-- "같은 회원의 같은 내용은 한 번만 보관"을 DB가 보장한다.
+-- member 테이블이 생기면 member_id에 FK를 추가한다. (탈퇴 처리 규칙은 docs/api-spec.md "회원 탈퇴 처리")
+CREATE TABLE IF NOT EXISTS dream (
+    id           BIGINT       NOT NULL AUTO_INCREMENT,
+    member_id    BIGINT       NULL     COMMENT '탈퇴한 판매자의 GIVEN 꿈이면 NULL',
+    content      TEXT         NOT NULL COMMENT '꿈 이야기 5~600자',
+    content_hash CHAR(64)     NOT NULL COMMENT '앞뒤 공백을 뺀 content의 SHA-256 (16진수)',
+    fortune      VARCHAR(10)  NOT NULL COMMENT 'GOOD, CALM',
+    tag          VARCHAR(20)  NULL     COMMENT '기운 태그 한국어 이름 (예: 합격 응원)',
+    mood         VARCHAR(20)  NOT NULL COMMENT '분위기 한 단어',
+    reading      VARCHAR(400) NOT NULL COMMENT 'AI 풀이',
+    ai_model     VARCHAR(64)  NOT NULL COMMENT '분류에 쓴 AI 모델',
+    status       VARCHAR(10)  NOT NULL COMMENT 'KEPT 보관 중, SEALED 진열 중, GIVEN 데려감',
+    created_at   DATETIME(6)  NOT NULL,
+    updated_at   DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_dream_member_content (member_id, content_hash),
+    KEY idx_dream_member_status (member_id, status, id)
+);
