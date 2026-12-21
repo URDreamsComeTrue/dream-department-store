@@ -104,7 +104,7 @@ class AccountDeletionIntegrationTest {
         assertThat(TestMembers.balanceOf(jdbcTemplate, BUYER)).isEqualTo(100);
     }
 
-    @RepeatedTest(3)
+    @RepeatedTest(10)
     @DisplayName("탈퇴와 내 방울 구매가 동시에 와도 둘 중 하나만 반영되고, 구매가 실패하면 구매자 별빛은 그대로다")
     void withdrawWhilePurchasing() throws InterruptedException {
         long bubbleId = TestDreams.insertOnSaleBubble(jdbcTemplate, ME, "진열 중인 꿈");

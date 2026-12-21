@@ -52,12 +52,12 @@
           AND status = 'ON_SALE'
     </update>
 
-    <update id="withdrawAllBySeller">
-        UPDATE bubble
-        SET status = 'WITHDRAWN'
+    <select id="findIdsBySeller" resultType="long">
+        SELECT id
+        FROM bubble
         WHERE seller_id = #{sellerId}
-          AND status = 'ON_SALE'
-    </update>
+        ORDER BY id
+    </select>
 
     <update id="detachSeller">
         UPDATE bubble
