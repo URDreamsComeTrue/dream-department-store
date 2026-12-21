@@ -158,9 +158,16 @@ public class BubbleService {
      * 탈퇴: 진열 중인 방울을 거두고, 남은 방울과 구매 기록에서 이 회원 연결을 끊는다. 탈퇴 트랜잭션 안에서 꿈을 지우기 전에 부른다.
      *
      * <p>거두기는 "진열 중일 때만" 조건부 UPDATE라서, 같은 순간 누가 데려가는 중이면 그 구매가 끝난 뒤 판매된 방울로 남는다.
+     *
+     * <p>잠금 순서: 내 방울을 id 작은 순서로 기본 키(id) 조건 UPDATE로 하나씩 잠근 뒤 나머지를 바꾼다. 예전처럼 {@code WHERE
+     * seller_id = ? AND status = 'ON_SALE'} 한 번으로 거두면 MySQL이 인덱스 범위와 그 옆 빈틈(gap)까지 잠글 수 있어서, 같은 순간
+     * 방울을 'SOLD'로 바꾸던 구매와 서로를 기다리는 데드락이 났다. 구매도 방울 기본 키 한 행만 먼저 잠그므로 이제 둘 중 먼저 온
+     * 쪽이 끝날 때까지 다른 쪽이 기다리기만 한다.
      */
     public void detachForWithdrawal(long memberId) {
-        bubbleMapper.withdrawAllBySeller(memberId);
+        for (long bubbleId : bubbleMapper.findIdsBySeller(memberId)) {
+            bubbleMapper.withdraw(bubbleId, memberId);
+        }
         bubbleMapper.detachSeller(memberId);
         bubbleMapper.detachBuyer(memberId);
         purchaseMapper.detachSeller(memberId);
