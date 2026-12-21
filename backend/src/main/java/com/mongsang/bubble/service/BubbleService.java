@@ -153,4 +153,17 @@ public class BubbleService {
                 .isPresent();
         return new BusinessException(sold ? ErrorCode.BUBBLE_TAKEN_NOT_WITHDRAWABLE : ErrorCode.BUBBLE_NOT_FOUND);
     }
+
+    /**
+     * 탈퇴: 진열 중인 방울을 거두고, 남은 방울과 구매 기록에서 이 회원 연결을 끊는다. 탈퇴 트랜잭션 안에서 꿈을 지우기 전에 부른다.
+     *
+     * <p>거두기는 "진열 중일 때만" 조건부 UPDATE라서, 같은 순간 누가 데려가는 중이면 그 구매가 끝난 뒤 판매된 방울로 남는다.
+     */
+    public void detachForWithdrawal(long memberId) {
+        bubbleMapper.withdrawAllBySeller(memberId);
+        bubbleMapper.detachSeller(memberId);
+        bubbleMapper.detachBuyer(memberId);
+        purchaseMapper.detachSeller(memberId);
+        purchaseMapper.detachBuyer(memberId);
+    }
 }

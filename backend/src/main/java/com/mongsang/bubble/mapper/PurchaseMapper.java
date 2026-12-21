@@ -39,4 +39,10 @@ public interface PurchaseMapper {
 
     /** 내가 데려온 꿈들의 기운 (오래된 순). 꿈병에 쌓이는 방울이다 */
     List<DreamTag> findTagsByBuyerId(@Param("buyerId") long buyerId);
+
+    /** 탈퇴: 판매자 연결을 끊는다. 구매자는 계속 꿈을 읽을 수 있다 */
+    int detachSeller(@Param("sellerId") long sellerId);
+
+    /** 탈퇴: 구매자 연결을 끊는다. 판매자가 받은 사연과 고마운 마음은 남는다 */
+    int detachBuyer(@Param("buyerId") long buyerId);
 }

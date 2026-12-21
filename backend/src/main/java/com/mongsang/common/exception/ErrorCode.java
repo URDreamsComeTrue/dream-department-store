@@ -21,6 +21,7 @@ public enum ErrorCode {
     ACCOUNT_EMAIL_MISMATCH(HttpStatus.UNPROCESSABLE_CONTENT, "A006", "아이디와 이메일이 일치하지 않아요."),
     VERIFICATION_TOO_SOON(HttpStatus.TOO_MANY_REQUESTS, "A007", "인증번호를 방금 보냈어요. 1분 뒤에 다시 요청해 주세요."),
     MAIL_SEND_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "A008", "메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요."),
+    WRONG_PASSWORD(HttpStatus.UNPROCESSABLE_CONTENT, "A009", "비밀번호가 맞지 않아요."),
 
     // 회원, 프로필
     CONSTELLATION_NOT_COMPLETED(HttpStatus.UNPROCESSABLE_CONTENT, "S001", "완성한 별자리만 배경으로 고를 수 있어요."),

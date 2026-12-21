@@ -56,4 +56,7 @@ public interface EmailVerificationMapper {
 
     /** 표를 쓰고 행을 지운다. 동시에 두 번 써도 한 번만 1행이다 */
     int deleteByIdAndToken(@Param("id") long id, @Param("tokenHash") String tokenHash);
+
+    /** 탈퇴: 그 이메일로 진행 중이던 인증을 지운다 */
+    int deleteByEmail(@Param("email") String email);
 }

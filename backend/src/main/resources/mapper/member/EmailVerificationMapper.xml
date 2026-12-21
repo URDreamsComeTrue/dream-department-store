@@ -63,4 +63,9 @@
         WHERE id = #{id}
           AND token_hash = #{tokenHash}
     </delete>
+
+    <delete id="deleteByEmail">
+        DELETE FROM email_verification
+        WHERE email = #{email}
+    </delete>
 </mapper>

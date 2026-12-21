@@ -138,6 +138,13 @@ public class EmailVerificationService {
         return verification.email();
     }
 
+    /** 탈퇴: 그 이메일로 진행 중이던 인증을 지운다 */
+    public void deleteAll(String email) {
+        if (email != null) {
+            emailVerificationMapper.deleteByEmail(email);
+        }
+    }
+
     private String newToken() {
         byte[] bytes = new byte[TOKEN_BYTES];
         random.nextBytes(bytes);

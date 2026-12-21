@@ -1,9 +1,12 @@
 package com.mongsang.member.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -20,6 +23,7 @@ import com.mongsang.member.domain.Constellation;
 import com.mongsang.member.domain.ConstellationBoard;
 import com.mongsang.member.domain.MemberProfile;
 import com.mongsang.member.domain.ProfileChange;
+import com.mongsang.member.service.AccountDeletionService;
 import com.mongsang.member.service.MemberProfileService;
 import com.mongsang.member.service.MemberService;
 import com.mongsang.support.TestLogin;
@@ -33,6 +37,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 @WebMvcTest(ProfileController.class)
 class ProfileControllerTest {
@@ -47,6 +52,9 @@ class ProfileControllerTest {
 
     @MockitoBean
     private MemberService memberService;
+
+    @MockitoBean
+    private AccountDeletionService accountDeletionService;
 
     @Test
     @DisplayName("프로필은 꾸미기 값과 지금 꿈 효과를 준다. 효과가 없으면 effect는 null")
@@ -143,5 +151,34 @@ class ProfileControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nickname\":\"별지기\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("탈퇴하면 204이고 세션이 끊긴다. 비밀번호가 틀리면 422(A009)이고 세션은 남는다")
+    void withdraw() throws Exception {
+        willThrow(new BusinessException(ErrorCode.WRONG_PASSWORD))
+                .given(accountDeletionService)
+                .withdraw(2L, "wrong");
+
+        MvcResult done = mockMvc.perform(delete("/api/me/account")
+                        .with(TestLogin.member(1L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"password1\"}"))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        verify(accountDeletionService).withdraw(1L, "password1");
+        assertThat(done.getRequest().getSession(false)).isNull();
+
+        MvcResult failed = mockMvc.perform(delete("/api/me/account")
+                        .with(TestLogin.member(2L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"wrong\"}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("A009"))
+                .andReturn();
+        assertThat(failed.getRequest().getSession(false)).isNotNull();
+
+        mockMvc.perform(delete("/api/me/account").with(TestLogin.member(3L))).andExpect(status().isNoContent());
+        verify(accountDeletionService).withdraw(3L, null);
     }
 }

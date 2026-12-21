@@ -171,4 +171,10 @@ public class DreamService {
         boolean exists = dreamMapper.findByIdAndMemberId(dreamId, memberId).isPresent();
         return new BusinessException(exists ? ErrorCode.DREAM_NOT_KEPT : ErrorCode.DREAM_NOT_FOUND);
     }
+
+    /** 탈퇴: 데려가지 않은 꿈은 지우고, 다른 분이 데려간 꿈은 남기되 회원 연결만 끊는다. 탈퇴 트랜잭션 안에서 부른다 */
+    public void removeForWithdrawal(long memberId) {
+        dreamMapper.deleteNotGivenByMemberId(memberId);
+        dreamMapper.detachMember(memberId);
+    }
 }
