@@ -1,28 +1,47 @@
 # ERD 초안
 
-> 정책 검토용 초안입니다. `purchase` 테이블은 아직 `backend/src/main/resources/schema.sql`에 반영되지 않았습니다. 합의 후 스키마와 구현을 함께 고칩니다.
-> 캐릭터 꾸미기, 별자리, 특별관(경매)은 규칙이 확정된 뒤 추가합니다.
+> 기준 화면: `꿈백화점_1221.html`(2026-12-21). 정책 검토용 초안이며, 아직 `backend/src/main/resources/schema.sql`에는 테이블이 없습니다. 기능을 만들 때 필요한 테이블부터 스키마에 옮깁니다.
+> 특별관(경매)은 넣을지 정해지지 않아 테이블에서 뺐습니다. 넣기로 하면 `auction`, `bid`를 추가하고 `purchase`에 낙찰 연결 컬럼을 더합니다.
 
 ```mermaid
 erDiagram
     member ||--|| wallet : "has"
+    member ||--|| member_profile : "has"
     member ||--o{ starlight_history : "earns/spends"
     member ||--o{ attendance : "checks in"
-    member ||--o{ dream : "writes"
-    dream ||--o| bubble : "sealed as"
+    member ||--o{ star_catcher_play : "plays"
+    member ||--o{ dream : "keeps"
+    member ||--o{ nightmare_note : "folds"
+    member ||--o{ classification_usage : "classifies"
+    dream ||--o{ bubble : "listed as"
     member ||--o{ bubble : "sells"
-    member ||--o{ bubble : "buys"
     bubble ||--o| purchase : "purchased as"
-    member ||--o{ purchase : "purchases"
-    bubble ||--o| review : "reviewed by buyer"
+    member ||--o{ purchase : "buys"
+    purchase ||--o| review : "thanked by"
+    review ||--o{ review_reaction : "has"
+    purchase ||--o| constellation_star : "becomes"
 
     member {
         BIGINT id PK
+        VARCHAR login_id UK "영문 소문자, 숫자, 밑줄 4~16자"
         VARCHAR email UK
         VARCHAR password_hash
-        VARCHAR nickname UK
-        VARCHAR guide_npc
+        VARCHAR nickname "2~16자"
         DATETIME created_at
+    }
+    member_profile {
+        BIGINT member_id PK,FK
+        VARCHAR avatar "GIRL, BOY"
+        VARCHAR hair
+        VARCHAR hair_color
+        VARCHAR skin_tone
+        VARCHAR eye_color
+        VARCHAR outfit
+        VARCHAR outfit_detail
+        VARCHAR accessory
+        VARCHAR guide_npc "LUNA, CAT, RABBIT, OWL"
+        VARCHAR selected_constellation "완성한 별자리 태그, NULL 가능"
+        DATETIME seller_news_seen_at "판매자 소식 읽은 시각"
     }
     wallet {
         BIGINT member_id PK,FK
@@ -33,61 +52,111 @@ erDiagram
         BIGINT id PK
         BIGINT member_id FK
         INT amount "+ 지급, - 차감"
-        VARCHAR reason "ATTENDANCE, PURCHASE, SALE, REVIEW"
-        BIGINT reference_id "관련 bubble/review id"
+        VARCHAR reason "SIGNUP_GIFT, ATTENDANCE, STAR_CATCHER, PURCHASE, SALE, REVIEW"
+        BIGINT reference_id "관련 purchase/review id"
         DATETIME created_at
     }
     attendance {
         BIGINT id PK
         BIGINT member_id FK
-        DATE attend_date "UK(member_id, attend_date)"
+        DATE attend_date "UK(member_id, attend_date), 서울 날짜"
+        INT reward "10 + 연속 보너스"
+        DATETIME created_at
+    }
+    star_catcher_play {
+        BIGINT id PK
+        BIGINT member_id FK
+        DATE play_date "서울 날짜, 하루 3판"
+        INT caught_stars
+        INT reward "최대 20"
         DATETIME created_at
     }
     dream {
         BIGINT id PK
+        BIGINT member_id FK "탈퇴한 판매자의 GIVEN 꿈이면 NULL"
+        TEXT content "5~600자"
+        CHAR content_hash "UK(member_id, content_hash): 앞뒤 공백 뺀 내용의 SHA-256"
+        VARCHAR fortune "GOOD, CALM"
+        VARCHAR tag "6종, CALM은 NULL 가능"
+        VARCHAR mood
+        VARCHAR reading
+        VARCHAR ai_model "분류에 쓴 AI 모델"
+        VARCHAR status "KEPT, SEALED, GIVEN"
+        DATETIME created_at
+        DATETIME updated_at
+    }
+    classification_usage {
+        BIGINT id PK
+        DATE usage_date "서울 날짜"
+        VARCHAR subject_key "UK(usage_date, subject_key): member:{id} 또는 guest:{쿠키 ID}"
+        BIGINT member_id FK "비회원이면 NULL"
+        VARCHAR client_ip "IP당 하루 상한 계산용"
+        DATETIME created_at
+    }
+    nightmare_note {
+        BIGINT id PK
         BIGINT member_id FK
-        TEXT content
-        VARCHAR fortune "GOOD, BAD"
-        VARCHAR status "KEPT, SEALED, BURNED"
+        VARCHAR content "2~300자, 불에 던지면 행 삭제"
         DATETIME created_at
     }
     bubble {
         BIGINT id PK
-        BIGINT dream_id FK,UK
-        BIGINT seller_id FK
+        BIGINT dream_id FK
+        BIGINT seller_id FK "판매자 탈퇴 시 NULL"
         BIGINT buyer_id FK "NULL이면 아직 안 팔림"
         VARCHAR tag
-        VARCHAR color
+        VARCHAR mood
         INT price "30"
-        VARCHAR message_to_buyer
-        VARCHAR status "ON_SALE, SOLD"
+        VARCHAR message_to_buyer "80자"
+        VARCHAR status "ON_SALE, SOLD, WITHDRAWN"
         DATETIME created_at
         DATETIME sold_at
     }
-    review {
-        BIGINT id PK
-        BIGINT bubble_id FK,UK
-        BIGINT buyer_id FK
-        VARCHAR content
-        DATETIME created_at
-    }
     purchase {
         BIGINT id PK
-        BIGINT bubble_id FK,UK "방울당 구매 기록 1개"
-        BIGINT buyer_id FK
-        BIGINT seller_id FK
-        INT paid_amount "구매 확정 시 가격"
+        BIGINT bubble_id FK,UK "방울당 구매 1번"
+        BIGINT buyer_id FK "구매자 탈퇴 시 NULL"
+        BIGINT seller_id FK "판매자 탈퇴 시 NULL"
+        INT paid_amount
+        VARCHAR buyer_note "앞둔 날 사연 60자"
         DATETIME purchased_at
+        DATETIME opened_at "봉인 연 시각"
+        DATETIME effect_until "꿈 효과 끝나는 시각"
+        DATETIME starred_at "별이 된 시각"
+    }
+    review {
+        BIGINT id PK
+        BIGINT purchase_id FK,UK "데려온 꿈당 1번"
+        VARCHAR message "감사 한마디 80자"
+        DATETIME created_at
+    }
+    review_reaction {
+        BIGINT review_id PK,FK
+        VARCHAR reaction PK "LIKED, HELPED, GOOD_THING, CALMED"
+    }
+    constellation_star {
+        BIGINT id PK
+        BIGINT member_id FK
+        BIGINT purchase_id FK,UK
+        VARCHAR tag
+        DATETIME created_at
     }
 ```
 
 ## 설계 이유 (입문자용 설명)
 
 - **wallet을 member와 분리**: 잔액은 동시에 자주 바뀌는 값이라, 회원 정보 수정과 같은 행을 잠그지 않도록 따로 둡니다.
+- **member_profile 분리**: 캐릭터 꾸미기, 안내 NPC처럼 화면 취향 정보는 로그인 정보와 성격이 달라 따로 둡니다.
 - **starlight_history (원장)**: 잔액만 저장하면 "왜 이 금액인지" 추적할 수 없습니다. 모든 지급/차감을 한 줄씩 남겨 나중에 잔액을 다시 계산하거나 버그를 찾을 수 있게 합니다.
 - **attendance의 UNIQUE(member_id, attend_date)**: 같은 사람이 같은 날 두 번 출석 버튼을 눌러도 DB가 두 번째 INSERT를 거절합니다. 코드로 "이미 출석했나?"를 먼저 SELECT 하는 방식은 두 요청이 동시에 들어오면 둘 다 통과할 수 있어서 위험합니다.
-- **bubble.dream_id UNIQUE**: 꿈 하나는 방울 하나로만 진열됩니다.
-- **bubble.status + 조건부 UPDATE**: "한 방울은 한 사람만" 규칙을 `WHERE status = 'ON_SALE'` 조건으로 보장합니다. 동시에 두 명이 사도 DB가 한 명의 UPDATE만 성공시킵니다.
-- **purchase.bubble_id UNIQUE (제안)**: 판매 완료된 방울마다 별도 구매 ID를 하나만 발급합니다. 방울 판매 완료·구매 기록·두 지갑의 별빛 이동은 같은 트랜잭션입니다. 기존 별빛 원장의 구매/판매 `reference_id`는 계속 `bubble.id`를 가리킵니다.
-- **review.bubble_id UNIQUE**: 방울당 후기는 하나라서 후기 보상(+10, +10)이 두 번 나가지 않습니다.
+- **흉몽은 dream에 없음**: 시안에서 흉몽은 "어디에도 보관하지 않는" 꿈입니다. 그래서 `dream.fortune`에는 `GOOD`, `CALM`만 들어가고, 벽난로 쪽지는 별도 `nightmare_note`에 둡니다. 쪽지는 불에 던지면 행을 바로 지웁니다.
+- **classification_usage의 UNIQUE(usage_date, subject_key)**: 꿈 분류 한 사람의 하루 횟수를 DB가 보장합니다(하루 3번으로 바뀌어 구현 PR에서 칸(slot) 컬럼을 더함). 같은 사람이 동시에 두 번 보내도 두 번째 INSERT가 거절됩니다. AI 호출이 실패하면 이 행을 지워 횟수를 돌려줍니다. 꿈 내용은 여기 저장하지 않습니다.
+- **dream의 UNIQUE(member_id, content_hash)**: 같은 꿈을 두 번 보관해도 1건만 남게 DB가 막습니다. MySQL은 TEXT 컬럼 전체에 UNIQUE를 걸 수 없어서, 내용을 SHA-256으로 바꾼 64자 값에 겁니다.
+- **보관 꿈 삭제는 실제 삭제**: 지울 수 있는 꿈은 `KEPT`(한 번도 팔린 적 없음)뿐이라 거래 기록과 엮이지 않습니다. 진열 취소된 예전 `bubble` 행이 있으면 함께 지웁니다.
+- **dream과 bubble은 1:N**: 진열을 취소하면 꿈이 보관함으로 돌아가 다시 맡길 수 있어서, 한 꿈에 방울 기록이 여러 개 생길 수 있습니다. 대신 "지금 진열 중인 방울은 하나"라는 규칙은 `dream.status`를 `KEPT -> SEALED`로 바꾸는 조건부 UPDATE로 지킵니다.
+- **bubble.status + 조건부 UPDATE**: "한 방울은 한 사람만" 규칙을 `WHERE status = 'ON_SALE'` 조건으로 보장합니다. 동시에 두 명이 사도 DB가 한 명의 UPDATE만 성공시킵니다. 진열 취소도 같은 조건을 써서, 취소와 구매가 동시에 와도 하나만 성공합니다.
+- **purchase 하나로 데려온 꿈 관리**: 데려온 꿈 한 건이 purchase 한 행입니다. 봉인 열기, 24시간 효과, 별 되기, 고마운 마음이 모두 이 행에 이어집니다.
+- **review.purchase_id UNIQUE**: 데려온 꿈 하나에 고마운 마음은 한 번이라서 보상(+10, +10)이 두 번 나가지 않습니다.
+- **constellation_star.purchase_id UNIQUE**: 꿈 하나가 별 두 개가 되지 않게 막습니다.
+- **탈퇴 시 NULL이 되는 FK**: 탈퇴하면 그 회원의 데이터는 지우지만, 다른 사람에게 건넨 꿈은 구매자가 계속 읽어야 하고, 판매자가 받은 사연과 고마운 마음도 남아야 합니다. 그래서 거래로 이어진 행은 지우지 않고 탈퇴한 쪽 회원 ID만 NULL로 끊습니다.
 - **wallet.balance CHECK >= 0**: 코드 실수로 잔액이 음수가 되는 것을 DB가 마지막으로 막습니다.

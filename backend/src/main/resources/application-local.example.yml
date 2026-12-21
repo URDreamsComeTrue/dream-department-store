@@ -5,3 +5,9 @@ spring:
     url: jdbc:mysql://localhost:3306/mongsang?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
     username: mongsang
     password: change-me
+
+# 꿈 분류 AI 키 (SSAFY GMS KEY). 환경 변수 MONGSANG_AI_API_KEY로 넣어도 된다.
+# 비워 두면 앱은 뜨지만 꿈 분류 API가 503을 돌려준다.
+mongsang:
+  ai:
+    api-key:
