@@ -96,4 +96,34 @@ describe('DreamReceptionView', () => {
     expect(state().dreams.some((dream) => dream.content === BAD_DREAM)).toBe(false)
     wrapper.unmount()
   })
+
+  it('길몽을 진열장에 맡기면 봉인해서 올리고 진열장으로 안내한다', async () => {
+    const { server, state } = useTestServer()
+    await loginAs(server, 'test_buyer')
+    const { wrapper, router } = await mountWithPlugins(DreamReceptionView, { path: '/dream' })
+    await useSessionStore().load()
+    await classify(wrapper, GOOD_DREAM)
+    const push = vi.spyOn(router, 'push').mockResolvedValue()
+
+    await buttonByText(wrapper, '진열장에 맡기기').trigger('click')
+    await settle()
+    await wrapper.get('.seal-btn').trigger('click')
+    await settle()
+
+    const dream = state().dreams.find((item) => item.content === GOOD_DREAM)
+    expect(dream.status).toBe('SEALED')
+    expect(state().bubbles.some((bubble) => bubble.dreamId === dream.id)).toBe(true)
+    expect(push).toHaveBeenCalledWith({ name: 'bubble-showcase' })
+    wrapper.unmount()
+  })
+
+  it('잔잔한 꿈과 흉몽에는 진열장에 맡기기 버튼이 없다', async () => {
+    useTestServer()
+    const { wrapper } = await mountWithPlugins(DreamReceptionView, { path: '/dream' })
+
+    await classify(wrapper, BAD_DREAM)
+
+    expect(buttonByText(wrapper, '진열장에 맡기기')).toBeUndefined()
+    wrapper.unmount()
+  })
 })

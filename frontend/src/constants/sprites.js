@@ -121,3 +121,41 @@ export const FIRE_PALETTE = Object.freeze({
   Y: '#FFE9A8',
   D: '#B8452A',
 })
+
+// 꿈 방울. c(본색), l(밝은 면), d(그늘), w(반짝임)는 utils/dropPalette.js가 태그 색으로 채웁니다.
+export const DROP_SPRITE = Object.freeze([
+  '....K....',
+  '...KcK...',
+  '...KcK...',
+  '..KlccK..',
+  '..KlccK..',
+  '.KlwccdK.',
+  '.KlwccdK.',
+  'KlwcccddK',
+  'KlccccddK',
+  'KcccccddK',
+  '.KcccddK.',
+  '..KKKKK..',
+])
+
+// 꿈병. _ 칸에 데려온 방울 색이 아래부터 한 줄씩 쌓입니다. (utils/flaskSprite.js)
+export const FLASK_SPRITE = Object.freeze([
+  '....KbbbbbbK....',
+  '....KbbbbbbK....',
+  '.....K____K.....',
+  '.....K____K.....',
+  '.....K____K.....',
+  '....K______K....',
+  '...K________K...',
+  '..K__________K..',
+  '.K____________K.',
+  'K______________K',
+  'K______________K',
+  'K______________K',
+  'K______________K',
+  'K______________K',
+  'K______________K',
+  '.K____________K.',
+  '..K__________K..',
+  '...KKKKKKKKKK...',
+])

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import * as dreamApi from '@/api/dreamApi'
 import { ApiError, errorMessage } from '@/api/ApiError'
 import BubbleTag from '@/components/BubbleTag.vue'
+import EntrustDialog from '@/components/EntrustDialog.vue'
 import PageGuide from '@/components/PageGuide.vue'
 import PixelSprite from '@/components/PixelSprite.vue'
 import { useGuideNpc } from '@/composables/useGuideNpc'
@@ -14,7 +15,7 @@ import { useFireplaceStore } from '@/stores/fireplace'
 import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
 
-// 오늘의 꿈 접수처 (S03, F09 분류, F10 결과별 다음 선택, F11 보관)
+// 오늘의 꿈 접수처 (S03, F09 분류, F10 결과별 다음 선택, F11 보관, F14 진열장에 맡기기)
 // 꿈은 하루 한 번만 풀이하므로, 결과가 나오면 입력과 버튼을 잠급니다. (꿈백화점_1221 시안)
 const WELCOME_LINE = '어서 오세요! 오늘 꾼 꿈을 들려주시면 다음 방을 안내할게요.'
 const RESULT_TITLES = {
@@ -43,6 +44,8 @@ const result = ref(null)
 const keeping = ref(false)
 /** 로그인 창을 닫고 돌아오면 이어서 할 일 */
 const afterLogin = ref('')
+/** 진열장에 맡기기 창에 넘길 꿈 */
+const entrustSource = ref(null)
 
 const locked = computed(() => result.value !== null || closedToday.value)
 const mcLine = computed(() => {
@@ -123,6 +126,22 @@ function burnNow() {
   router.push({ name: 'fireplace' })
 }
 
+/** 길몽을 진열장에 맡깁니다. 이미 보관했으면 그 꿈을, 아니면 분류 표와 함께 바로 맡깁니다. */
+function sell() {
+  if (!result.value || result.value.fortune !== 'GOOD') return
+  if (requireLogin('sell', '로그인하면 꿈을 진열장에 맡길 수 있어요')) return
+  const { keptDreamId, content: text, classificationToken, tag } = result.value
+  entrustSource.value = keptDreamId
+    ? { dreamId: keptDreamId, content: text, tag }
+    : { content: text, classificationToken, tag }
+}
+
+function onSealed() {
+  entrustSource.value = null
+  toast.show('봉인된 방울이 진열장에 올라갔어요')
+  router.push({ name: 'bubble-showcase' })
+}
+
 function goMyDreams() {
   router.push({ name: 'my-page' })
 }
@@ -134,6 +153,7 @@ watch(
     const action = afterLogin.value
     afterLogin.value = ''
     if (loggedIn && action === 'keep') keep()
+    if (loggedIn && action === 'sell') sell()
   },
 )
 watch(
@@ -214,6 +234,14 @@ watch(
             </template>
             <template v-else>
               <button
+                v-if="result.fortune === 'GOOD'"
+                class="pbtn sell-btn"
+                type="button"
+                @click="sell"
+              >
+                진열장에 맡기기
+              </button>
+              <button
                 v-if="result.keptDreamId"
                 class="pbtn ghost"
                 type="button"
@@ -244,6 +272,7 @@ watch(
         </div>
       </div>
     </div>
+    <EntrustDialog :source="entrustSource" @close="entrustSource = null" @sealed="onSealed" />
   </section>
 </template>
 
