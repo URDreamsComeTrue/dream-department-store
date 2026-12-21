@@ -17,7 +17,7 @@ export const routes = [
   {
     path: '/shop',
     name: 'bubble-showcase',
-    component: ComingSoonView,
+    component: () => import('@/views/BubbleShowcaseView.vue'),
     meta: { title: '방울 진열장' },
   },
   {

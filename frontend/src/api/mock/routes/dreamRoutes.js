@@ -23,7 +23,7 @@ function contentHash(content) {
   return mockPasswordHash(content, 'content')
 }
 
-function verifyToken(token, content, now) {
+export function verifyClassificationToken(token, content, now) {
   const text = String(token ?? '')
   const prefix = text.slice(0, text.indexOf('.'))
   const body = text.slice(text.indexOf('.') + 1, text.lastIndexOf('.'))
@@ -160,7 +160,7 @@ export const dreamRoutes = [
         DREAM_MAX_LENGTH,
         DREAM_MESSAGE,
       )
-      const classified = verifyToken(ctx.body.classificationToken, content, ctx.now)
+      const classified = verifyClassificationToken(ctx.body.classificationToken, content, ctx.now)
       const { dream } = keepDream(ctx, member.id, content, classified)
       return dreamResponse(ctx.state, dream, member.sellerNewsSeenAt)
     },
