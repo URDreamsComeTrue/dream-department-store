@@ -42,8 +42,12 @@ public interface BubbleMapper {
      */
     int withdraw(@Param("id") long id, @Param("sellerId") long sellerId);
 
-    /** 탈퇴: 판매자의 진열 중인 방울을 모두 거둔다. 그사이 팔린 방울은 그대로 둔다. @return 거둔 수 */
-    int withdrawAllBySeller(@Param("sellerId") long sellerId);
+    /**
+     * 탈퇴: 판매자의 방울 id를 작은 순서로 돌려준다. 잠그지 않는 일반 조회다.
+     *
+     * <p>탈퇴는 이 id들을 하나씩 기본 키로 거둔다. 구매도 기본 키 한 행만 잠그므로 둘이 같은 방식으로 잠가 데드락이 나지 않는다.
+     */
+    List<Long> findIdsBySeller(@Param("sellerId") long sellerId);
 
     /** 탈퇴: 남은 방울(데려가진 것)에서 판매자 연결을 끊는다 */
     int detachSeller(@Param("sellerId") long sellerId);

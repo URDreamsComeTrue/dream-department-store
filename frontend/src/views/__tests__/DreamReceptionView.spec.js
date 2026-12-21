@@ -26,13 +26,37 @@ describe('DreamReceptionView', () => {
 
   afterEach(resetTransport)
 
-  it('분류하면 결과를 보여 주고 입력과 버튼을 "오늘의 꿈 접수 완료"로 잠근다', async () => {
+  it('분류하면 결과를 보여 주고 입력을 잠그며, 남은 횟수가 있으면 다시 알아보기를 보여 준다', async () => {
     useTestServer()
     const { wrapper } = await mountWithPlugins(DreamReceptionView, { path: '/dream' })
 
     await classify(wrapper, GOOD_DREAM)
 
     expect(wrapper.get('.result-card h3').text()).toContain('길몽')
+    const button = wrapper.get('.classify-btn')
+    expect(button.text()).toBe('다시 알아보기 · 오늘 2번 남음')
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('#today-dream').attributes('readonly')).toBeDefined()
+    wrapper.unmount()
+  })
+
+  it('다시 알아보기를 누르면 입력을 비우고, 하루 세 번을 다 쓰면 "오늘의 꿈 접수 완료"로 잠근다', async () => {
+    useTestServer()
+    const { wrapper } = await mountWithPlugins(DreamReceptionView, { path: '/dream' })
+
+    await classify(wrapper, GOOD_DREAM)
+    await wrapper.get('.classify-btn').trigger('click')
+    await settle()
+    expect(wrapper.find('.result-card').exists()).toBe(false)
+    expect(wrapper.get('#today-dream').element.value).toBe('')
+    expect(wrapper.get('#today-dream').attributes('readonly')).toBeUndefined()
+
+    await classify(wrapper, BAD_DREAM)
+    expect(wrapper.get('.classify-btn').text()).toBe('다시 알아보기 · 오늘 1번 남음')
+    await wrapper.get('.classify-btn').trigger('click')
+    await settle()
+    await classify(wrapper, GOOD_DREAM)
+
     const button = wrapper.get('.classify-btn')
     expect(button.text()).toBe('✓ 오늘의 꿈 접수 완료')
     expect(button.attributes('disabled')).toBeDefined()
@@ -51,9 +75,11 @@ describe('DreamReceptionView', () => {
     wrapper.unmount()
   })
 
-  it('오늘 이미 분류했으면 접수 마감으로 잠근다', async () => {
+  it('오늘 세 번을 이미 썼으면 접수 마감으로 잠근다', async () => {
     const { server } = useTestServer()
-    await server.handle('POST', '/dreams/classifications', { body: { content: BAD_DREAM } })
+    for (let i = 0; i < 3; i += 1) {
+      await server.handle('POST', '/dreams/classifications', { body: { content: BAD_DREAM } })
+    }
     const { wrapper } = await mountWithPlugins(DreamReceptionView, { path: '/dream' })
 
     await classify(wrapper, GOOD_DREAM)

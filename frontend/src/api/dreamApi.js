@@ -2,7 +2,7 @@ import { request } from '@/api/client'
 
 // 오늘의 꿈과 내 꿈 보관함 API (docs/api-spec.md 4장)
 
-/** 꿈을 분류합니다. 저장은 하지 않습니다. 하루 1번, 넘으면 429. @param {string} content */
+/** 꿈을 분류합니다. 저장은 하지 않습니다. 하루 3번, 넘으면 429. 응답의 remainingToday는 오늘 남은 횟수. @param {string} content */
 export function classifyDream(content) {
   return request('POST', '/dreams/classifications', { body: { content } })
 }
