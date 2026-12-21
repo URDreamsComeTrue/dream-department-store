@@ -31,3 +31,25 @@ describe('flaskPixels', () => {
     expect(rects.some((pixel) => pixel.fill === '#000001')).toBe(false)
   })
 })
+
+describe('flaskPixels 차오름', () => {
+  it('rising이면 액체를 따로 돌려주고 그 자리는 빈 병 색으로 깐다', () => {
+    const plain = flaskPixels(['#ff0000'])
+    const rising = flaskPixels(['#ff0000'], { rising: true })
+    expect(rising.liquidRects.length).toBeGreaterThan(0)
+    expect(rising.rects).toHaveLength(plain.rects.length)
+    expect(rising.rects.some((pixel) => pixel.fill === '#ff0000')).toBe(false)
+  })
+
+  it('riseFrom만큼은 이미 차 있고 나머지만 가려 둔다', () => {
+    expect(flaskPixels(['#111111', '#222222'], { rising: true, riseFrom: 0 }).riseFromPercent).toBe(
+      100,
+    )
+    expect(flaskPixels(['#111111', '#222222'], { rising: true, riseFrom: 1 }).riseFromPercent).toBe(
+      50,
+    )
+    expect(flaskPixels(['#111111', '#222222'], { rising: true, riseFrom: 2 }).riseFromPercent).toBe(
+      0,
+    )
+  })
+})
