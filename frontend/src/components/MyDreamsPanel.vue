@@ -1,0 +1,455 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import * as bubbleApi from '@/api/bubbleApi'
+import * as dreamApi from '@/api/dreamApi'
+import * as purchaseApi from '@/api/purchaseApi'
+import { ApiError, errorMessage } from '@/api/ApiError'
+import DreamFlask from '@/components/DreamFlask.vue'
+import EntrustDialog from '@/components/EntrustDialog.vue'
+import KeptDreamCard from '@/components/KeptDreamCard.vue'
+import PurchaseReadDialog from '@/components/PurchaseReadDialog.vue'
+import { tagColor } from '@/constants/bubbleTags'
+import { EFFECT_HOURS } from '@/constants/policy'
+import { useSessionStore } from '@/stores/session'
+import { useToastStore } from '@/stores/toast'
+import { leftText } from '@/utils/seoulDate'
+
+/*
+ * 마이페이지 · 내 꿈 탭
+ * 위: 데려온 꿈(꿈병, 봉인 열기, 꿈 적용, 별로 놓아주기, 고마운 마음)
+ * 아래: 내 꿈 보관함(보관 중, 진열 중, 데려감) + 판매자 소식
+ */
+const props = defineProps({
+  /** 지금 화면 시각(ms). 남은 시간 표시용으로 부모가 1분마다 바꿉니다. */
+  now: { type: Number, required: true },
+})
+const emit = defineEmits(['effect-changed', 'star', 'thank'])
+
+const FILTERS = [
+  ['ALL', '전체'],
+  ['KEPT', '보관 중'],
+  ['LISTED', '진열 중'],
+  ['GIVEN', '데려감'],
+]
+
+const session = useSessionStore()
+const toast = useToastStore()
+
+const purchases = ref(null)
+const dreams = ref(null)
+const counts = ref({})
+const filter = ref('ALL')
+const busyId = ref(null)
+const reading = ref(null)
+const entrustSource = ref(null)
+const hadNews = ref(false)
+
+const flaskTags = computed(() => (purchases.value ?? []).map((item) => item.tag).reverse())
+const tally = computed(() => {
+  const total = flaskTags.value.length
+  const byTag = {}
+  flaskTags.value.forEach((tag) => {
+    byTag[tag] = (byTag[tag] ?? 0) + 1
+  })
+  return Object.entries(byTag)
+    .sort((a, b) => b[1] - a[1])
+    .map(([tag, count]) => ({ tag, count, width: `${(count / total) * 100}%` }))
+})
+const effectActive = computed(() =>
+  (purchases.value ?? []).some((item) => item.status === 'APPLIED'),
+)
+
+async function loadPurchases() {
+  try {
+    const result = await purchaseApi.fetchPurchases()
+    purchases.value = result.purchases
+  } catch (error) {
+    purchases.value = purchases.value ?? []
+    toast.show(errorMessage(error))
+  }
+}
+
+async function loadDreams() {
+  try {
+    const result = await dreamApi.fetchMyDreams({ filter: filter.value, size: 100 })
+    dreams.value = result.dreams
+    counts.value = result.counts
+    if (result.dreams.some((dream) => dream.isNew) || session.me?.hasSellerNews) {
+      hadNews.value = hadNews.value || result.dreams.some((dream) => dream.isNew)
+      await dreamApi.markSellerNewsSeen()
+      session.patch({ hasSellerNews: false })
+    }
+  } catch (error) {
+    dreams.value = dreams.value ?? []
+    toast.show(errorMessage(error))
+  }
+}
+
+function chooseFilter(name) {
+  filter.value = name
+  loadDreams()
+}
+
+function statusText(item) {
+  if (item.status === 'APPLIED') {
+    return `기운 적용 중 · ${leftText(Date.parse(item.effectUntil), props.now)} 남음`
+  }
+  if (item.status === 'STAR') return '별이 되었어요'
+  return item.opened ? '보관 중' : '아직 봉인되어 있어요'
+}
+
+async function apply(item) {
+  if (busyId.value) return
+  if (!item.opened) {
+    toast.show('먼저 봉인을 열어 꿈 이야기를 읽어 주세요')
+    reading.value = item
+    return
+  }
+  busyId.value = item.id
+  try {
+    await purchaseApi.applyEffect(item.id)
+    toast.show(`데려온 꿈의 기운이 ${EFFECT_HOURS}시간 적용됐어요`)
+    await loadPurchases()
+    emit('effect-changed')
+  } catch (error) {
+    toast.show(errorMessage(error))
+    if (error instanceof ApiError && error.status === 409) await loadPurchases()
+  } finally {
+    busyId.value = null
+  }
+}
+
+async function release(item) {
+  if (busyId.value) return
+  busyId.value = item.id
+  try {
+    const result = await purchaseApi.releaseToStar(item.id)
+    await loadPurchases()
+    emit('effect-changed')
+    emit('star', { ...result, purchaseId: item.id, reviewed: item.reviewed })
+  } catch (error) {
+    toast.show(errorMessage(error))
+    await loadPurchases()
+  } finally {
+    busyId.value = null
+  }
+}
+
+function onOpened(purchaseId) {
+  purchases.value = purchases.value.map((item) =>
+    item.id === purchaseId ? { ...item, opened: true } : item,
+  )
+}
+
+async function withdraw(dream) {
+  busyId.value = `d${dream.id}`
+  try {
+    await bubbleApi.withdrawBubble(dream.bubble.id)
+    toast.show('진열을 취소했어요. 꿈은 보관함에 그대로 있어요')
+  } catch (error) {
+    toast.show(errorMessage(error))
+  } finally {
+    busyId.value = null
+    loadDreams()
+  }
+}
+
+async function remove(dream) {
+  busyId.value = `d${dream.id}`
+  try {
+    await dreamApi.deleteMyDream(dream.id)
+    toast.show('꿈을 보관함에서 삭제했어요')
+  } catch (error) {
+    toast.show(errorMessage(error))
+  } finally {
+    busyId.value = null
+    loadDreams()
+  }
+}
+
+function onSealed() {
+  entrustSource.value = null
+  toast.show('봉인된 방울이 진열장에 올라갔어요')
+  loadDreams()
+}
+
+/** 별로 놓아준 뒤 부모가 다시 그리게 하거나, 후기를 보낸 뒤 목록을 새로 받습니다. */
+defineExpose({ reload: loadPurchases })
+
+onMounted(() => {
+  loadPurchases()
+  loadDreams()
+})
+</script>
+
+<template>
+  <div>
+    <h3>데려온 꿈</h3>
+    <div class="flask-row">
+      <div class="flask-box"><DreamFlask :tags="flaskTags" :scale="6" /></div>
+      <div class="flask-info">
+        <p v-if="!flaskTags.length" class="hint flask-lead">
+          아직 데려온 꿈이 없어요. 진열장에서 첫 방울을 데려오면 꿈병이 한 칸씩 물들어요.
+        </p>
+        <template v-else>
+          <p class="hint flask-lead">
+            꿈병에 모인 꿈 <span class="ink">{{ flaskTags.length }}방울</span> · 가장 많이 스며든
+            기운은
+            <span :style="{ color: tagColor(tally[0].tag) }">{{ tally[0].tag }}</span>
+          </p>
+          <div class="tally">
+            <div v-for="row in tally" :key="row.tag" class="tally-row">
+              <span>{{ row.tag }}</span>
+              <div class="tally-bar">
+                <i :style="{ width: row.width, background: tagColor(row.tag) }"></i>
+              </div>
+              <span class="tally-count">{{ row.count }}방울</span>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+    <p class="hint">
+      봉인을 열어 꿈 이야기를 읽은 뒤 꿈을 적용하면, {{ EFFECT_HOURS }}시간 동안 캐릭터에 기운이
+      나타나요. 기운을 다 쓰거나 놓아주면 그 꿈은 별이 돼요.
+    </p>
+    <div class="saved-dreams" data-testid="purchased-list">
+      <p v-if="purchases && !purchases.length" class="hint">
+        진열장에서 꿈을 데려오면 이곳에 나타나요.
+      </p>
+      <div
+        v-for="item in purchases ?? []"
+        :key="item.id"
+        class="saved-dream"
+        :class="{ locked: item.status === 'STAR' }"
+      >
+        <span>
+          <b class="dream-title"
+            >{{ item.status === 'STAR' ? '★' : '✦' }} {{ item.tag }} · {{ item.wish }}</b
+          >
+          <em class="dream-status">{{ statusText(item) }}</em>
+        </span>
+        <div class="dream-actions">
+          <button class="pbtn ghost read" type="button" @click="reading = item">
+            {{ item.opened ? '다시 읽기' : '봉인 열기' }}
+          </button>
+          <button
+            v-if="item.status === 'APPLIED'"
+            class="pbtn release"
+            type="button"
+            :disabled="busyId === item.id"
+            @click="release(item)"
+          >
+            별로 놓아주기
+          </button>
+          <button
+            v-else-if="item.status === 'STAR' && !item.reviewed"
+            class="pbtn thank"
+            type="button"
+            @click="emit('thank', item)"
+          >
+            고마운 마음 전하기
+          </button>
+          <button
+            v-else-if="item.status === 'KEPT'"
+            class="pbtn apply"
+            :class="{ ghost: effectActive }"
+            type="button"
+            :disabled="effectActive || busyId === item.id"
+            :title="effectActive ? '다른 꿈의 기운이 적용 중이에요' : undefined"
+            @click="apply(item)"
+          >
+            꿈 적용
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub-h">
+      내 꿈 보관함 <i v-if="hadNews" class="inline-dot" aria-label="새 소식"></i>
+    </h3>
+    <p class="hint">
+      오늘의 꿈에서 보관한 꿈과 진열장에 맡긴 꿈이 모두 여기 모여요. 누가 데려가면 사연과 고마운
+      마음이 그 꿈 카드로 도착해요. 데려간 분과 맡긴 분은 서로 누구인지 알 수 없어요.
+    </p>
+    <div class="chips my-filter" role="group" aria-label="보관함 상태별 보기">
+      <button
+        v-for="[key, label] in FILTERS"
+        :key="key"
+        type="button"
+        class="chip"
+        :aria-pressed="filter === key"
+        @click="chooseFilter(key)"
+      >
+        {{ label }} <b>{{ counts[key] ?? 0 }}</b>
+      </button>
+    </div>
+    <div class="seller-news">
+      <p v-if="dreams && !dreams.length" class="hint">
+        {{
+          counts.ALL ? '이 상태의 꿈이 없어요.' : '오늘의 꿈에서 꿈을 적고 보관하면 이곳에 모여요.'
+        }}
+      </p>
+      <KeptDreamCard
+        v-for="dream in dreams ?? []"
+        :key="dream.id"
+        :dream="dream"
+        :busy="busyId === `d${dream.id}`"
+        @sell="entrustSource = { dreamId: dream.id, content: dream.content, tag: dream.tag }"
+        @withdraw="withdraw(dream)"
+        @delete="remove(dream)"
+      />
+    </div>
+
+    <PurchaseReadDialog :purchase="reading" @close="reading = null" @opened="onOpened" />
+    <EntrustDialog :source="entrustSource" @close="entrustSource = null" @sealed="onSealed" />
+  </div>
+</template>
+
+<style scoped>
+h3 {
+  color: var(--gold);
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+
+h3.sub-h {
+  margin-top: 28px;
+}
+
+.flask-row {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin: 10px 0 12px;
+}
+
+.flask-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.flask-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.flask-lead {
+  margin: 0;
+}
+
+.ink {
+  color: var(--ink);
+}
+
+.tally {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.tally-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 56px;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.tally-bar {
+  height: 12px;
+  background: #120e26;
+  border: 2px solid var(--edge);
+}
+
+.tally-bar i {
+  display: block;
+  height: 100%;
+}
+
+.tally-count {
+  color: var(--muted);
+  text-align: right;
+}
+
+.saved-dreams {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.saved-dream {
+  padding: 10px;
+  background: #17122f;
+  border: 2px solid var(--box-hi);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.saved-dream.locked {
+  opacity: 0.85;
+  border-style: dashed;
+}
+
+.saved-dream > span {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.dream-title {
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.dream-status {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  color: var(--gold);
+  font-size: 12px;
+}
+
+.dream-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.dream-actions .pbtn {
+  padding: 5px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.my-filter {
+  margin: 4px 0 12px;
+}
+
+.my-filter b {
+  font-weight: 400;
+  color: var(--gold);
+  margin-left: 2px;
+}
+
+.my-filter .chip[aria-pressed='true'] b {
+  color: inherit;
+}
+
+.seller-news {
+  display: grid;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .flask-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+</style>

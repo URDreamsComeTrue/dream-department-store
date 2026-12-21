@@ -1,14 +1,7 @@
 // 첫 화면 안내 NPC 메뉴. 상황(Occasion)을 고르면 어울리는 방울 태그(tag)를 안내합니다.
-// 태그 이름과 색은 기획이 바뀔 수 있으므로 이 파일 한 곳에서만 관리합니다.
+// 태그 이름과 색은 constants/bubbleTags.js에서 관리합니다.
 
-export const BUBBLE_TAG_COLORS = Object.freeze({
-  '합격 응원': '#F2C85B',
-  새출발: '#6FC8DD',
-  인연: '#EE91B6',
-  풍요: '#EC9A4E',
-  건강: '#7FCB8C',
-  태몽: '#A98BE6',
-})
+export { BUBBLE_TAG_COLORS } from '@/constants/bubbleTags'
 
 export const OCCASIONS = Object.freeze([
   {
