@@ -17,7 +17,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.mongsang.common.exception.BusinessException;
 import com.mongsang.common.exception.ErrorCode;
 import com.mongsang.common.web.CookieNames;
-import com.mongsang.common.web.RequestHeaders;
 import com.mongsang.dream.classifier.DreamClassification;
 import com.mongsang.dream.domain.ClassificationSubject;
 import com.mongsang.dream.domain.DreamTag;
@@ -120,7 +119,7 @@ class DreamClassificationControllerTest {
     }
 
     @Test
-    @DisplayName("X-Member-Id가 있으면 회원으로 세고 비회원 쿠키를 발급하지 않는다")
+    @DisplayName("로그인했으면 회원으로 세고 비회원 쿠키를 발급하지 않는다")
     void memberHeader() throws Exception {
         // given
         given(dreamClassificationService.classify(anyString(), any(), anyString()))
@@ -151,12 +150,12 @@ class DreamClassificationControllerTest {
     }
 
     @Test
-    @DisplayName("X-Member-Id가 숫자가 아니면 로그인하지 않은 것으로 보고 비회원으로 센다")
-    void invalidMemberHeader() throws Exception {
+    @DisplayName("예전 개발용 X-Member-Id 헤더는 로그인으로 보지 않고 비회원으로 센다")
+    void memberHeaderIsIgnored() throws Exception {
         given(dreamClassificationService.classify(anyString(), any(), anyString()))
                 .willReturn(GOOD_RESULT);
 
-        mockMvc.perform(classifyRequest("문이 열리는 꿈").header(RequestHeaders.MEMBER_ID, "abc"))
+        mockMvc.perform(classifyRequest("문이 열리는 꿈").header("X-Member-Id", "1"))
                 .andExpect(status().isOk())
                 .andExpect(header().exists(HttpHeaders.SET_COOKIE));
         verify(dreamClassificationService, never())

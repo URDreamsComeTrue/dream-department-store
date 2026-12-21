@@ -13,8 +13,8 @@ import java.lang.annotation.Target;
  * public X classify(&#64;LoginMember(required = false) Long memberId) { ... } // 비회원이면 null
  * </pre>
  *
- * <p>회원을 어떻게 알아내는지는 {@link LoginMemberArgumentResolver} 한 곳에만 적혀 있다. 지금은 임시로 X-Member-Id 헤더를
- * 읽고, 로그인 기능이 생기면 그 클래스만 세션을 읽도록 바꾼다. Controller 코드는 바꿀 필요가 없다.
+ * <p>회원을 어떻게 알아내는지는 {@link LoginMemberArgumentResolver} 한 곳에만 적혀 있다. 로그인 세션({@link LoginSession})에서
+ * 읽으며, 방식이 바뀌어도 Controller 코드는 바꿀 필요가 없다.
  */
 @Target(ElementType.PARAMETER)
 @Retention(RetentionPolicy.RUNTIME)

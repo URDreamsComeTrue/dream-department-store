@@ -20,6 +20,23 @@ CREATE TABLE IF NOT EXISTS member (
     UNIQUE KEY uk_member_email (email)
 );
 
+-- 이메일 인증. 이메일+까닭(SIGNUP, RECOVER)마다 한 행이고, 다시 보내면 같은 행을 새 번호로 바꾼다.
+-- 인증번호와 표는 SHA-256 해시만 저장한다. 표를 쓰면(가입, 계정 찾기) 행을 지운다. 가입 전이라 member를 참조하지 않는다.
+CREATE TABLE IF NOT EXISTS email_verification (
+    id               BIGINT       NOT NULL AUTO_INCREMENT,
+    email            VARCHAR(254) NOT NULL COMMENT '소문자',
+    purpose          VARCHAR(10)  NOT NULL COMMENT 'SIGNUP 가입, RECOVER 아이디 찾기와 비밀번호 재설정',
+    code_hash        CHAR(64)     NULL     COMMENT '인증번호 해시. 맞히면 NULL',
+    attempts         INT          NOT NULL COMMENT '인증번호 확인 횟수 (최대 5)',
+    code_expires_at  DATETIME(6)  NULL,
+    token_hash       CHAR(64)     NULL     COMMENT '맞힌 뒤 발급한 표의 해시',
+    token_expires_at DATETIME(6)  NULL,
+    sent_at          DATETIME(6)  NOT NULL COMMENT '마지막으로 메일을 보낸 시각 (다시 보내기 대기용)',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_email_verification (email, purpose),
+    UNIQUE KEY uk_email_verification_token (token_hash)
+);
+
 -- 별빛 지갑. 잔액은 자주 바뀌므로 member와 다른 행으로 둔다.
 -- balance >= 0 은 CHECK로 DB가 마지막으로 막는다. (코드는 조건부 UPDATE로 먼저 막는다)
 CREATE TABLE IF NOT EXISTS wallet (

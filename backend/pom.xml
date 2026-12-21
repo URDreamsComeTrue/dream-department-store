@@ -48,6 +48,16 @@
             <artifactId>anthropic-java</artifactId>
             <version>${anthropic-java.version}</version>
         </dependency>
+        <!-- 비밀번호 BCrypt 해시만 쓴다. (Spring Security 전체가 아니라 암호화 모듈 하나) -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+        <!-- 이메일 인증번호 메일 발송 (SMTP) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.member.mapper.EmailVerificationMapper">
+
+    <sql id="columns">
+        id, email, purpose, code_hash, attempts, code_expires_at, token_hash, token_expires_at, sent_at
+    </sql>
+
+    <insert id="insert">
+        INSERT INTO email_verification (email, purpose, code_hash, attempts, code_expires_at, token_hash,
+                                        token_expires_at, sent_at)
+        VALUES (#{email}, #{purpose}, #{codeHash}, 0, #{codeExpiresAt}, NULL, NULL, #{now})
+    </insert>
+
+    <update id="renewCode">
+        UPDATE email_verification
+        SET code_hash = #{codeHash},
+            attempts = 0,
+            code_expires_at = #{codeExpiresAt},
+            token_hash = NULL,
+            token_expires_at = NULL,
+            sent_at = #{now}
+        WHERE email = #{email}
+          AND purpose = #{purpose}
+          AND sent_at &lt;= #{resendAfter}
+    </update>
+
+    <select id="findByEmailAndPurpose" resultType="com.mongsang.member.domain.EmailVerification">
+        SELECT <include refid="columns"/>
+        FROM email_verification
+        WHERE email = #{email}
+          AND purpose = #{purpose}
+    </select>
+
+    <update id="countAttempt">
+        UPDATE email_verification
+        SET attempts = attempts + 1
+        WHERE id = #{id}
+          AND code_hash IS NOT NULL
+          AND code_expires_at &gt; #{now}
+          AND attempts &lt; #{maxAttempts}
+    </update>
+
+    <update id="issueToken">
+        UPDATE email_verification
+        SET code_hash = NULL,
+            token_hash = #{tokenHash},
+            token_expires_at = #{tokenExpiresAt}
+        WHERE id = #{id}
+          AND code_hash = #{codeHash}
+    </update>
+
+    <select id="findByToken" resultType="com.mongsang.member.domain.EmailVerification">
+        SELECT <include refid="columns"/>
+        FROM email_verification
+        WHERE token_hash = #{tokenHash}
+          AND purpose = #{purpose}
+          AND token_expires_at &gt; #{now}
+    </select>
+
+    <delete id="deleteByIdAndToken">
+        DELETE FROM email_verification
+        WHERE id = #{id}
+          AND token_hash = #{tokenHash}
+    </delete>
+</mapper>

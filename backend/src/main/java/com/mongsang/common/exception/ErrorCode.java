@@ -12,6 +12,16 @@ public enum ErrorCode {
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "C002", "서버 내부 오류가 발생했습니다."),
     LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, "C003", "로그인이 필요합니다."),
 
+    // 인증, 회원
+    DUPLICATE_ACCOUNT(HttpStatus.CONFLICT, "A001", "이미 사용 중인 아이디 또는 이메일이에요."),
+    LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "A002", "아이디 또는 비밀번호를 확인해 주세요."),
+    VERIFICATION_CODE_MISMATCH(HttpStatus.BAD_REQUEST, "A003", "인증번호를 다시 확인해 주세요."),
+    VERIFICATION_REQUIRED(HttpStatus.BAD_REQUEST, "A004", "이메일 인증을 먼저 완료해 주세요."),
+    ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "A005", "가입된 계정을 찾을 수 없어요."),
+    ACCOUNT_EMAIL_MISMATCH(HttpStatus.UNPROCESSABLE_CONTENT, "A006", "아이디와 이메일이 일치하지 않아요."),
+    VERIFICATION_TOO_SOON(HttpStatus.TOO_MANY_REQUESTS, "A007", "인증번호를 방금 보냈어요. 1분 뒤에 다시 요청해 주세요."),
+    MAIL_SEND_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "A008", "메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요."),
+
     // 회원, 프로필
     CONSTELLATION_NOT_COMPLETED(HttpStatus.UNPROCESSABLE_CONTENT, "S001", "완성한 별자리만 배경으로 고를 수 있어요."),
 

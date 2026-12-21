@@ -35,7 +35,7 @@ com.mongsang
 - Service는 Controller를 모릅니다. 다른 도메인이 필요하면 그 도메인의 **Service**를 호출합니다. 남의 Mapper를 직접 부르지 않습니다.
 - `@Transactional`은 Service에만 붙입니다.
 - Controller는 도메인 객체를 그대로 반환하지 않고 `dto`의 Response로 바꿔서 반환합니다.
-- 요청한 회원은 `@LoginMember long memberId`(비회원도 되는 API는 `@LoginMember(required = false) Long memberId`)로 받습니다. 헤더나 세션을 Controller에서 직접 읽지 않습니다. 회원을 알아내는 방법은 `common.web.LoginMemberArgumentResolver` 한 곳에서만 바꿉니다. Controller 테스트는 `support.TestLogin.member(id)`로 로그인한 요청을 만듭니다.
+- 요청한 회원은 `@LoginMember long memberId`(비회원도 되는 API는 `@LoginMember(required = false) Long memberId`)로 받습니다. 헤더나 세션을 Controller에서 직접 읽지 않습니다. 회원을 알아내는 방법은 `common.web.LoginMemberArgumentResolver` 한 곳에서만 바꿉니다. 세션을 만들고 지우는 일(로그인, 로그아웃, 탈퇴)은 `common.web.LoginSession`으로만 합니다. Controller 테스트는 `support.TestLogin.member(id)`로 로그인한 요청을 만듭니다.
 
 ## DTO와 도메인 분리
 

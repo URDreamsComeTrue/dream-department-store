@@ -2,6 +2,7 @@ package com.mongsang.common.web;
 
 import com.mongsang.common.exception.BusinessException;
 import com.mongsang.common.exception.ErrorCode;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.MethodParameter;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -11,10 +12,9 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 /**
  * {@link LoginMember}가 붙은 파라미터에 회원 ID를 넣는다. "누가 요청했는지"를 알아내는 코드는 이 클래스 하나에만 둔다.
  *
- * <p>지금은 로그인 기능이 없어서 개발용 X-Member-Id 헤더를 읽는다. 로그인(세션)이 생기면 {@link #findMemberId}만 세션에서
- * 읽도록 바꾸면 된다.
+ * <p>로그인 세션({@link LoginSession})에 든 회원 id를 읽는다. 아이디/비밀번호 로그인과 소셜 로그인이 같은 세션을 쓴다.
  *
- * <p>헤더가 없거나 숫자가 아니면 "로그인하지 않음"으로 본다. 필수인 곳에서는 401(C003)이 된다.
+ * <p>세션이 없거나 로그인하지 않았으면 "로그인하지 않음"으로 본다. 필수인 곳에서는 401(C003)이 된다.
  */
 public class LoginMemberArgumentResolver implements HandlerMethodArgumentResolver {
 
@@ -41,15 +41,7 @@ public class LoginMemberArgumentResolver implements HandlerMethodArgumentResolve
 
     /** 요청에서 회원 ID를 꺼낸다. 로그인하지 않았으면 null. */
     private static Long findMemberId(NativeWebRequest webRequest) {
-        String header = webRequest.getHeader(RequestHeaders.MEMBER_ID);
-        if (header == null || header.isBlank()) {
-            return null;
-        }
-        try {
-            long memberId = Long.parseLong(header.strip());
-            return memberId > 0 ? memberId : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        HttpServletRequest request = webRequest.getNativeRequest(HttpServletRequest.class);
+        return request == null ? null : LoginSession.findMemberId(request);
     }
 }
