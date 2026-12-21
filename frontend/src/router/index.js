@@ -20,7 +20,12 @@ export const routes = [
     component: ComingSoonView,
     meta: { title: '방울 진열장' },
   },
-  { path: '/fire', name: 'fireplace', component: ComingSoonView, meta: { title: '꿈 벽난로' } },
+  {
+    path: '/fire',
+    name: 'fireplace',
+    component: () => import('@/views/FireplaceView.vue'),
+    meta: { title: '꿈 벽난로' },
+  },
   { path: '/special', name: 'auction', component: ComingSoonView, meta: { title: '특별관' } },
   {
     path: '/my',

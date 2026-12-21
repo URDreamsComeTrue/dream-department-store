@@ -99,3 +99,25 @@ export const OWL_SPRITE = Object.freeze([
 ])
 
 export const STAR_SPRITE = Object.freeze(['..K..', '.KYK.', 'KYYYK', '.KYK.', '..K..'])
+
+export const FLAME_SPRITE = Object.freeze([
+  '....R.....',
+  '....RR....',
+  '...RORR...',
+  '..RROOR.R.',
+  '..ROOOORR.',
+  '.RROYYORR.',
+  '.ROYYYYOR.',
+  'RROYYYYORR',
+  'ROOYYYYYOR',
+  'ROYYYYYYOR',
+  '.ROYYYYOR.',
+  '..RRRRRR..',
+])
+
+export const FIRE_PALETTE = Object.freeze({
+  R: '#F08A4B',
+  O: '#F6B45C',
+  Y: '#FFE9A8',
+  D: '#B8452A',
+})
