@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.dream.mapper.ClassificationUsageMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO classification_usage (usage_date, subject_key, member_id, client_ip, created_at)
+        VALUES (#{usageDate}, #{subjectKey}, #{memberId}, #{clientIp}, #{createdAt})
+    </insert>
+
+    <select id="countByDateAndClientIp" resultType="int">
+        SELECT COUNT(*)
+        FROM classification_usage
+        WHERE usage_date = #{usageDate}
+          AND client_ip = #{clientIp}
+    </select>
+
+    <select id="countByDate" resultType="int">
+        SELECT COUNT(*)
+        FROM classification_usage
+        WHERE usage_date = #{usageDate}
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM classification_usage
+        WHERE id = #{id}
+    </delete>
+</mapper>
