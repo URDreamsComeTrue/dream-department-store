@@ -65,6 +65,14 @@ export function checkedInToday(state, memberId, now) {
   return state.attendances.some((item) => item.memberId === memberId && item.date === today)
 }
 
+/** 꿈병에 쌓인 방울 기운 (오래된 것부터). 헤더의 작은 꿈병과 마이페이지 꿈병이 씁니다. */
+export function flaskTags(state, memberId) {
+  return state.purchases
+    .filter((item) => item.buyerId === memberId)
+    .sort((a, b) => a.createdAt - b.createdAt || a.id - b.id)
+    .map((item) => state.bubbles.find((bubble) => bubble.id === item.bubbleId)?.tag ?? '')
+}
+
 /** GET /auth/me 응답. 헤더를 그리는 데 필요한 값을 한 번에 돌려줍니다. */
 export function meResponse(ctx, member) {
   return {
@@ -76,6 +84,7 @@ export function meResponse(ctx, member) {
     checkedInToday: checkedInToday(ctx.state, member.id, ctx.now),
     hasSellerNews: hasSellerNews(ctx.state, member),
     profile: profileOf(ctx.state, member.id),
+    flask: flaskTags(ctx.state, member.id),
   }
 }
 

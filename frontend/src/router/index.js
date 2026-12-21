@@ -30,7 +30,7 @@ export const routes = [
   {
     path: '/my',
     name: 'my-page',
-    component: ComingSoonView,
+    component: () => import('@/views/MyPageView.vue'),
     meta: { title: '마이페이지', requiresAuth: true },
   },
   {
