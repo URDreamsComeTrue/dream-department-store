@@ -31,7 +31,7 @@ erDiagram
     }
     member_profile {
         BIGINT member_id PK,FK
-        VARCHAR avatar "GIRL, BOY"
+        VARCHAR avatar "girl, boy (프론트 constants와 같은 소문자 값)"
         VARCHAR hair
         VARCHAR hair_color
         VARCHAR skin_tone
@@ -39,9 +39,10 @@ erDiagram
         VARCHAR outfit
         VARCHAR outfit_detail
         VARCHAR accessory
-        VARCHAR guide_npc "LUNA, CAT, RABBIT, OWL"
-        VARCHAR selected_constellation "완성한 별자리 태그, NULL 가능"
-        DATETIME seller_news_seen_at "판매자 소식 읽은 시각"
+        VARCHAR guide_npc "luna, cat, rabbit, owl"
+        VARCHAR selected_constellation "완성한 별자리의 기운 이름, 없으면 빈 문자열"
+        DATETIME seller_news_seen_at "판매자 소식 읽은 시각, NULL 가능"
+        DATETIME updated_at
     }
     wallet {
         BIGINT member_id PK,FK

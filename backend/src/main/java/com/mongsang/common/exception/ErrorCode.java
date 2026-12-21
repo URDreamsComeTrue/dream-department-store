@@ -12,6 +12,9 @@ public enum ErrorCode {
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "C002", "서버 내부 오류가 발생했습니다."),
     LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, "C003", "로그인이 필요합니다."),
 
+    // 회원, 프로필
+    CONSTELLATION_NOT_COMPLETED(HttpStatus.UNPROCESSABLE_CONTENT, "S001", "완성한 별자리만 배경으로 고를 수 있어요."),
+
     // 오늘의 꿈 분류
     CLASSIFICATION_ALREADY_USED_TODAY(HttpStatus.TOO_MANY_REQUESTS, "D001", "오늘의 꿈은 하루에 한 번만 풀이할 수 있어요. 내일 다시 들러 주세요."),
     CLASSIFICATION_CLOSED_TODAY(HttpStatus.TOO_MANY_REQUESTS, "D002", "오늘은 접수가 마감됐어요. 내일 다시 들러 주세요."),

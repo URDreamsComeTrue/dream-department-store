@@ -1,0 +1,55 @@
+package com.mongsang.member.controller;
+
+import com.mongsang.common.web.LoginMember;
+import com.mongsang.member.domain.MemberProfile;
+import com.mongsang.member.dto.ConstellationBoardResponse;
+import com.mongsang.member.dto.NicknameChangeRequest;
+import com.mongsang.member.dto.NicknameResponse;
+import com.mongsang.member.dto.ProfileResponse;
+import com.mongsang.member.dto.ProfileUpdateRequest;
+import com.mongsang.member.service.MemberProfileService;
+import com.mongsang.member.service.MemberService;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** 마이페이지: 캐릭터 꾸미기, 별자리, 닉네임 */
+@RestController
+@RequestMapping("/api/me")
+public class ProfileController {
+
+    private final MemberProfileService memberProfileService;
+    private final MemberService memberService;
+
+    public ProfileController(MemberProfileService memberProfileService, MemberService memberService) {
+        this.memberProfileService = memberProfileService;
+        this.memberService = memberService;
+    }
+
+    @GetMapping("/profile")
+    public ProfileResponse findProfile(@LoginMember long memberId) {
+        return ProfileResponse.of(
+                memberProfileService.getProfile(memberId), memberProfileService.findActiveEffect(memberId));
+    }
+
+    @PutMapping("/profile")
+    public ProfileResponse updateProfile(@LoginMember long memberId, @RequestBody ProfileUpdateRequest request) {
+        MemberProfile profile = memberProfileService.updateProfile(memberId, request.toChange());
+        return ProfileResponse.of(profile, memberProfileService.findActiveEffect(memberId));
+    }
+
+    @GetMapping("/constellations")
+    public ConstellationBoardResponse findConstellations(@LoginMember long memberId) {
+        return ConstellationBoardResponse.from(memberProfileService.findConstellations(memberId));
+    }
+
+    @PatchMapping("/nickname")
+    public NicknameResponse changeNickname(
+            @LoginMember long memberId, @Valid @RequestBody NicknameChangeRequest request) {
+        return new NicknameResponse(memberService.changeNickname(memberId, request.nickname()));
+    }
+}

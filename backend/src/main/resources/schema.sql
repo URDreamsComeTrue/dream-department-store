@@ -45,6 +45,25 @@ CREATE TABLE IF NOT EXISTS starlight_history (
     CONSTRAINT fk_starlight_history_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 );
 
+-- 캐릭터 꾸미기, 안내 NPC, 배경 별자리 같은 화면 취향. 행이 없으면 기본값으로 본다(처음 저장할 때 만든다).
+CREATE TABLE IF NOT EXISTS member_profile (
+    member_id              BIGINT      NOT NULL,
+    avatar                 VARCHAR(20) NOT NULL,
+    hair                   VARCHAR(20) NOT NULL,
+    hair_color             VARCHAR(20) NOT NULL,
+    skin_tone              VARCHAR(20) NOT NULL,
+    eye_color              VARCHAR(20) NOT NULL,
+    outfit                 VARCHAR(20) NOT NULL,
+    outfit_detail          VARCHAR(20) NOT NULL,
+    accessory              VARCHAR(20) NOT NULL,
+    guide_npc              VARCHAR(20) NOT NULL,
+    selected_constellation VARCHAR(20) NOT NULL COMMENT '완성한 별자리의 기운 이름, 없으면 빈 문자열',
+    seller_news_seen_at    DATETIME(6) NULL     COMMENT '판매자 소식을 마지막으로 읽은 시각',
+    updated_at             DATETIME(6) NOT NULL,
+    PRIMARY KEY (member_id),
+    CONSTRAINT fk_member_profile_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);
+
 -- 출석. 하루 한 번은 UNIQUE(member_id, attend_date)로 DB가 보장한다. (먼저 SELECT로 확인하면 동시 요청이 둘 다 통과할 수 있다)
 -- streak은 오늘을 포함한 연속 일수. 어제 행의 streak + 1 로 정해서, 오래된 기록을 다시 세지 않는다.
 CREATE TABLE IF NOT EXISTS attendance (

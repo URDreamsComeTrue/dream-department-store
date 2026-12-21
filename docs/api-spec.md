@@ -57,7 +57,7 @@
 | `POST /auth/recover-id` | X | `{ "verificationToken" }` | `200 { "loginId" }` |
 | `POST /auth/password-reset` | X | `{ "loginId", "newPassword", "verificationToken" }` | `204` |
 | `GET /auth/oauth2/{provider}/start` | X | `google` \| `kakao` \| `naver` | 제공자 로그인 화면으로 이동. 돌아오면 세션 발급, 처음이면 계정과 지갑 생성 |
-| `PATCH /me/nickname` | O | `{ "nickname" }` | `200 { "nickname" }` |
+| `PATCH /me/nickname` | O | `{ "nickname" }` | `200 { "nickname" }` (구현됨). 앞뒤 공백을 빼고 2~16자 |
 | `DELETE /me/account` | O | `{ "password"? }` | `204`. 아이디/비밀번호 회원은 비밀번호 확인(틀리면 `422`), 소셜 회원은 생략. 한 트랜잭션으로 아래 "회원 탈퇴 처리"를 하고 세션을 끊음 |
 
 ### 회원 탈퇴 처리 (F39)
@@ -148,9 +148,11 @@
 
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
-| `GET /me/constellations` | O | 없음 | 기운별 `{ tag, name, needed, stars: [{ id, mood, wish }], completed }`, 선택한 배경 |
-| `GET /me/profile` | O | 없음 | 캐릭터 꾸미기 값, 안내 NPC, 배경 별자리, 현재 효과(`tag`, `effectUntil`) |
-| `PUT /me/profile` | O | `{ "avatar", "hair", "hairColor", "skinTone", "eyeColor", "outfit", "outfitDetail", "accessory", "guideNpc", "selectedConstellation" }` | `200 Profile`. 값은 enum으로 검증. `selectedConstellation`은 완성한 별자리만(`422`) |
+| `GET /me/constellations` | O | 없음 | `200 { "constellations": [{ "tag", "name", "needed", "stars": [{ "id", "mood", "wish", "createdAt" }], "completed" }], "selectedConstellation" }` (구현됨). 기운 6종 고정 순서, 별은 오래된 순 |
+| `GET /me/profile` | O | 없음 | `200 { "avatar", "hair", "hairColor", "skinTone", "eyeColor", "outfit", "outfitDetail", "accessory", "guideNpc", "selectedConstellation", "effect"? }` (구현됨). 꾸민 적 없으면 기본값. `effect`는 효과 중일 때만 `{ "purchaseId", "tag", "effectUntil" }` |
+| `PUT /me/profile` | O | `{ "avatar"?, "hair"?, ..., "guideNpc"?, "selectedConstellation"? }` | `200 Profile` (구현됨). 보낸 항목만 바뀜. 값은 `MemberPolicy.PROFILE_CHOICES`(프론트 `constants/avatar.js`, `guideNpcs.js`와 같은 소문자 값)로 검증, 아니면 `400 C001`. `selectedConstellation`은 완성한 별자리의 기운 이름만(`422 S001`), `""`를 보내면 배경을 비움 |
+
+`PATCH /me/nickname`(3장)도 구현됨: 앞뒤 공백을 뺀 2~16자, 아니면 `400 C001`.
 
 ## 7. 꿈 벽난로 (F26·F27)
 

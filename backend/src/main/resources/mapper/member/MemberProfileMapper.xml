@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.member.mapper.MemberProfileMapper">
+
+    <select id="findByMemberId" resultType="com.mongsang.member.domain.MemberProfile">
+        SELECT member_id, avatar, hair, hair_color, skin_tone, eye_color, outfit, outfit_detail, accessory,
+               guide_npc, selected_constellation, seller_news_seen_at
+        FROM member_profile
+        WHERE member_id = #{memberId}
+    </select>
+
+    <insert id="upsert">
+        INSERT INTO member_profile (member_id, avatar, hair, hair_color, skin_tone, eye_color, outfit, outfit_detail,
+                                    accessory, guide_npc, selected_constellation, seller_news_seen_at, updated_at)
+        VALUES (#{profile.memberId}, #{profile.avatar}, #{profile.hair}, #{profile.hairColor}, #{profile.skinTone},
+                #{profile.eyeColor}, #{profile.outfit}, #{profile.outfitDetail}, #{profile.accessory},
+                #{profile.guideNpc}, #{profile.selectedConstellation}, NULL, #{now})
+        ON DUPLICATE KEY UPDATE
+            avatar = VALUES(avatar),
+            hair = VALUES(hair),
+            hair_color = VALUES(hair_color),
+            skin_tone = VALUES(skin_tone),
+            eye_color = VALUES(eye_color),
+            outfit = VALUES(outfit),
+            outfit_detail = VALUES(outfit_detail),
+            accessory = VALUES(accessory),
+            guide_npc = VALUES(guide_npc),
+            selected_constellation = VALUES(selected_constellation),
+            updated_at = VALUES(updated_at)
+    </insert>
+
+    <insert id="upsertSellerNewsSeenAt">
+        INSERT INTO member_profile (member_id, avatar, hair, hair_color, skin_tone, eye_color, outfit, outfit_detail,
+                                    accessory, guide_npc, selected_constellation, seller_news_seen_at, updated_at)
+        VALUES (#{defaults.memberId}, #{defaults.avatar}, #{defaults.hair}, #{defaults.hairColor},
+                #{defaults.skinTone}, #{defaults.eyeColor}, #{defaults.outfit}, #{defaults.outfitDetail},
+                #{defaults.accessory}, #{defaults.guideNpc}, '', #{now}, #{now})
+        ON DUPLICATE KEY UPDATE
+            seller_news_seen_at = VALUES(seller_news_seen_at)
+    </insert>
+</mapper>
