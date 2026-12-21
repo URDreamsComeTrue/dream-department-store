@@ -14,7 +14,7 @@ export const STAR_CATCHER_PLAYS_PER_DAY = 3
 export const STAR_CATCHER_MAX_REWARD = 20
 
 export const EFFECT_HOURS = 24
-export const CLASSIFICATIONS_PER_DAY = 1
+export const CLASSIFICATIONS_PER_DAY = 3
 export const STARLIGHT_HISTORY_SIZE = 30
 
 export const DREAM_MIN_LENGTH = 5

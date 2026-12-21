@@ -23,13 +23,20 @@ describe('목업 서버 오늘의 꿈 API', () => {
     expect(bad).toMatchObject({ fortune: 'BAD', tag: null, classificationToken: null })
   })
 
-  it('같은 날 두 번째 분류는 429로 막는다', async () => {
+  it('같은 날 세 번까지 분류하고 남은 횟수를 알려 주며, 네 번째는 429 D001로 막는다', async () => {
     const { server } = useTestServer()
-    await server.handle('POST', '/dreams/classifications', { body: { content: GOOD_DREAM } })
+    const remaining = []
+    for (let i = 0; i < 3; i += 1) {
+      const result = await server.handle('POST', '/dreams/classifications', {
+        body: { content: GOOD_DREAM },
+      })
+      remaining.push(result.remainingToday)
+    }
 
+    expect(remaining).toEqual([2, 1, 0])
     await expect(
       server.handle('POST', '/dreams/classifications', { body: { content: BAD_DREAM } }),
-    ).rejects.toMatchObject({ status: 429 })
+    ).rejects.toMatchObject({ status: 429, code: 'D001' })
   })
 
   it('4자 이하 꿈은 분류하지 않고 횟수도 쓰지 않는다', async () => {
