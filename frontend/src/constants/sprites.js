@@ -11,6 +11,12 @@ export const PIXEL_PALETTE = Object.freeze({
   R: '#3D6FB5',
   r: '#5B8FD6',
   W: '#FFFFFF',
+  C: '#F3E6C8',
+  c: '#D8C3A0',
+  P: '#F19AA8',
+  O: '#F6B45C',
+  D: '#B8452A',
+  b: '#8A6A44',
 })
 
 export const MOON_SPRITE = Object.freeze([
@@ -47,3 +53,49 @@ export const LUNA_SPRITE = Object.freeze([
   '...KRRRRRRRRRRK.',
   '....KKKKKKKKKK..',
 ])
+
+// 안내 NPC 별냥이 (방울 배달도 맡아요)
+export const CAT_SPRITE = Object.freeze([
+  '.K........K...',
+  'KCK......KCK..',
+  'KCCKKKKKKCCK..',
+  'KCCCCCCCCCCK..',
+  'KCECCCCCCECK..',
+  'KCPCCKKCCPCK..',
+  '.KCCCCCCCCK...',
+  '..KKKYYKKK....',
+  '.KCCCCCCCCK.KK',
+  '.KCCCCCCCCKKCK',
+  '.KcCCCCCCcKCK.',
+  '.KcKKcKKcKKK..',
+  '.KK.KK.KK.....',
+])
+
+export const RABBIT_SPRITE = Object.freeze([
+  '..K......K..',
+  '.KSK....KSK.',
+  'KSSK....KSSK',
+  'KSSKKKKKKSSK',
+  '.KSSSSSSSSK.',
+  '.KSESSSSESK.',
+  '.KSSSBSSSSK.',
+  '..KSSSSSSK..',
+  '..KRRWWRRK..',
+  '.KRRRRRRRRK.',
+  '..KK....KK..',
+])
+
+export const OWL_SPRITE = Object.freeze([
+  '...KK..KK...',
+  '..KCCKKCCK..',
+  '.KCCCCCCCCK.',
+  'KCCCECCCECCK',
+  'KCCCYCCCYCCK',
+  'KCCCCBCCCCCK',
+  '.KCCCCCCCCK.',
+  '..KRRWWRRK..',
+  '.KRRRRRRRRK.',
+  '..KKK..KKK..',
+])
+
+export const STAR_SPRITE = Object.freeze(['..K..', '.KYK.', 'KYYYK', '.KYK.', '..K..'])

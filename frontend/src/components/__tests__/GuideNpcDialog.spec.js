@@ -1,18 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
 import GuideNpcDialog from '@/components/GuideNpcDialog.vue'
 import { GUIDE_WELCOME_LINE, OCCASIONS } from '@/constants/occasions'
-import { createTestRouter } from '@/router/__tests__/testRouter'
+import { mountWithPlugins } from './testMount'
 
 // 타자기 효과는 35ms마다 한 글자, 끝나고 700ms 뒤에 다음 동작을 합니다.
 const CHAR_MS = 35
 const DONE_DELAY_MS = 700
 
-async function mountDialog() {
-  const router = createTestRouter()
-  await router.push('/')
-  const wrapper = mount(GuideNpcDialog, { global: { plugins: [router] } })
-  return { wrapper, router }
+function mountDialog() {
+  return mountWithPlugins(GuideNpcDialog)
 }
 
 describe('GuideNpcDialog', () => {
