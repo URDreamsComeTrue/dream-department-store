@@ -75,10 +75,12 @@ erDiagram
         BIGINT id PK
         BIGINT member_id FK "탈퇴한 판매자의 GIVEN 꿈이면 NULL"
         TEXT content "5~600자"
+        CHAR content_hash "UK(member_id, content_hash): 앞뒤 공백 뺀 내용의 SHA-256"
         VARCHAR fortune "GOOD, CALM"
         VARCHAR tag "6종, CALM은 NULL 가능"
         VARCHAR mood
         VARCHAR reading
+        VARCHAR ai_model "분류에 쓴 AI 모델"
         VARCHAR status "KEPT, SEALED, GIVEN"
         DATETIME created_at
         DATETIME updated_at
@@ -149,6 +151,7 @@ erDiagram
 - **attendance의 UNIQUE(member_id, attend_date)**: 같은 사람이 같은 날 두 번 출석 버튼을 눌러도 DB가 두 번째 INSERT를 거절합니다. 코드로 "이미 출석했나?"를 먼저 SELECT 하는 방식은 두 요청이 동시에 들어오면 둘 다 통과할 수 있어서 위험합니다.
 - **흉몽은 dream에 없음**: 시안에서 흉몽은 "어디에도 보관하지 않는" 꿈입니다. 그래서 `dream.fortune`에는 `GOOD`, `CALM`만 들어가고, 벽난로 쪽지는 별도 `nightmare_note`에 둡니다. 쪽지는 불에 던지면 행을 바로 지웁니다.
 - **classification_usage의 UNIQUE(usage_date, subject_key)**: 꿈 분류 하루 1번을 DB가 보장합니다. 같은 사람이 동시에 두 번 보내도 두 번째 INSERT가 거절됩니다. AI 호출이 실패하면 이 행을 지워 횟수를 돌려줍니다. 꿈 내용은 여기 저장하지 않습니다.
+- **dream의 UNIQUE(member_id, content_hash)**: 같은 꿈을 두 번 보관해도 1건만 남게 DB가 막습니다. MySQL은 TEXT 컬럼 전체에 UNIQUE를 걸 수 없어서, 내용을 SHA-256으로 바꾼 64자 값에 겁니다.
 - **보관 꿈 삭제는 실제 삭제**: 지울 수 있는 꿈은 `KEPT`(한 번도 팔린 적 없음)뿐이라 거래 기록과 엮이지 않습니다. 진열 취소된 예전 `bubble` 행이 있으면 함께 지웁니다.
 - **dream과 bubble은 1:N**: 진열을 취소하면 꿈이 보관함으로 돌아가 다시 맡길 수 있어서, 한 꿈에 방울 기록이 여러 개 생길 수 있습니다. 대신 "지금 진열 중인 방울은 하나"라는 규칙은 `dream.status`를 `KEPT -> SEALED`로 바꾸는 조건부 UPDATE로 지킵니다.
 - **bubble.status + 조건부 UPDATE**: "한 방울은 한 사람만" 규칙을 `WHERE status = 'ON_SALE'` 조건으로 보장합니다. 동시에 두 명이 사도 DB가 한 명의 UPDATE만 성공시킵니다. 진열 취소도 같은 조건을 써서, 취소와 구매가 동시에 와도 하나만 성공합니다.

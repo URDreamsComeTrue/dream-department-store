@@ -79,10 +79,9 @@
 
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
-| `POST /dreams/classifications` | X | `{ "content" }` | `200 { "fortune", "tag", "mood", "reading", "keptDreamId" }`. 5~600자. AI로 분류하고 꿈은 저장하지 않음. 서울 날짜 하루 1번(회원은 계정, 비회원은 쿠키), IP당과 서비스 전체 하루 상한, 넘으면 `429`. 횟수는 `UNIQUE(날짜, 회원 또는 쿠키 ID)` 기록으로 세고 AI 실패 시 기록을 지움 AI 실패, 시간 초과는 `503`. 로그인 상태에서 같은 내용을 이미 보관했으면 `keptDreamId`를 채움 |
-| `POST /me/dreams` | O | `{ "content" }` | `201 Dream`. 서버가 다시 분류해 `GOOD`, `CALM`만 저장, `BAD`면 `422`. 같은 회원의 같은 내용이 있으면 기존 꿈을 `200`으로 반환 |
-| `GET /me/dreams?filter=ALL\|KEPT\|LISTED\|GIVEN` | O | 필터, 페이지 | 보관함 카드 목록. 각 카드에 상태 배지, 현재 방울 요약, 판매자 소식(데려간 시각, 사연, 반응, 감사 한마디), NEW 여부 |
-| `PATCH /me/dreams/{dreamId}` | O | `{ "content"?, "tag"? }` | `200 Dream`. `KEPT`만. 내용이 바뀌면 풀이 다시 생성. `CALM`은 tag 없음 |
+| `POST /dreams/classifications` | X | `{ "content" }` | `200 { "fortune", "tag", "mood", "reading", "keptDreamId", "classificationToken" }`. 5~600자. AI로 분류하고 꿈은 저장하지 않음. 서울 날짜 하루 1번(회원은 계정, 비회원은 쿠키), IP당과 서비스 전체 하루 상한, 넘으면 `429`. 횟수는 `UNIQUE(날짜, 회원 또는 쿠키 ID)` 기록으로 세고 AI 실패 시 기록을 지움 AI 실패, 시간 초과는 `503`. 로그인 상태에서 같은 내용을 이미 보관했으면 `keptDreamId`를 채움. 길몽, 잔잔한 꿈이면 보관할 때 쓰는 `classificationToken`을 줌(흉몽은 `null`) |
+| `POST /me/dreams` | O | `{ "content", "classificationToken" }` | `201 Dream`. AI를 다시 부르지 않고, 분류 때 받은 표의 서명을 확인해 그 결과 그대로 저장. 표가 위조됐거나, 내용이 다르거나, 24시간이 지났으면 `400`(다시 분류). `GOOD`, `CALM`만 저장. 같은 회원의 같은 내용이 있으면 기존 꿈을 `200`으로 반환(`UNIQUE(member_id, content_hash)`) |
+| `GET /me/dreams?filter=ALL\|KEPT\|LISTED\|GIVEN&page=0&size=20` | O | 필터, 페이지 | `200 { "dreams": [Dream], "page", "size", "hasNext" }` 최신순. 맡기기 기능이 생기면 각 카드에 현재 방울 요약, 판매자 소식(데려간 시각, 사연, 반응, 감사 한마디), NEW 여부를 더함 |
 | `DELETE /me/dreams/{dreamId}` | O | 없음 | `204`. `KEPT`만. DB에서 실제 삭제 (진열 취소된 예전 방울 기록도 함께) |
 | `POST /me/seller-news/seen` | O | 없음 | `204`. 판매자 소식 읽음 처리 |
 
@@ -94,9 +93,37 @@
   "tag": "합격 응원",
   "mood": "설렘",
   "reading": "꿈에 나온 열리는 문은 막혀 있던 길이 열리는 상징으로 풀이되곤 해요. 전체적으로 합격 응원의 기운이 느껴지는 꿈이에요.",
-  "keptDreamId": null
+  "keptDreamId": null,
+  "classificationToken": "v1.MTc2NjI3...(생략).서명"
 }
 ```
+
+### 분류 결과 표 (classificationToken)
+
+분류 결과는 DB에 저장하지 않습니다(BR01). 그런데 보관할 때는 사용자가 본 결과 그대로 저장해야 합니다. AI를 다시 부르면 같은 꿈도 결과가 달라질 수 있어서, 분류 응답에 서버만 아는 비밀 키로 서명(HMAC-SHA256)한 표를 붙여 주고, 보관할 때 꿈 내용과 함께 돌려받습니다.
+
+- 표에는 발급 시각, 꿈 내용의 해시, 분류, 태그, 분위기, 풀이, 모델이 들어 있습니다. 꿈 내용 자체는 들어 있지 않습니다.
+- 브라우저가 표의 값을 하나라도 바꾸면 서명이 맞지 않아 거절됩니다. 그래서 프론트가 보낸 분류 결과를 믿지 않는다는 원칙은 그대로 지켜집니다.
+- 유효 시간은 24시간(`DreamPolicy.CLASSIFICATION_TOKEN_TTL`)입니다. 비회원이 분류한 뒤 로그인해서 보관해도 같은 표를 쓸 수 있습니다.
+- 비밀 키는 환경 변수 `MONGSANG_DREAM_TOKEN_SECRET`로 넣고 커밋하지 않습니다. 비워 두면 서버가 켜질 때마다 무작위 키를 써서, 재시작 전에 받은 표는 쓸 수 없습니다.
+
+`Dream` 응답:
+
+```json
+{
+  "id": 1,
+  "content": "문이 열리는 꿈을 꿨어요",
+  "fortune": "GOOD",
+  "tag": "합격 응원",
+  "mood": "설렘",
+  "reading": "...",
+  "status": "KEPT",
+  "createdAt": "2026-12-21T09:00:00",
+  "updatedAt": "2026-12-21T09:00:00"
+}
+```
+
+`status`는 `KEPT`(보관 중), `SEALED`(진열 중, 화면 필터 이름은 `LISTED`), `GIVEN`(데려감)입니다. 보관한 꿈은 이미 AI 판별이 끝난 꿈이라 고칠 수 없고(2026-12-21 결정), 보관 중일 때만 지울 수 있습니다.
 
 `fortune`이 `BAD`면 `tag`, `mood`는 `null`입니다. 분류는 AI가 합니다. AI는 SSAFY에서 제공하는 API 키를 씁니다(2026-12-21 결정). 서버 안에서는 `DreamClassifier` 인터페이스 뒤로 AI 호출을 숨겨, 테스트에서는 가짜 구현을 쓰고 제공자나 모델을 바꿔도 다른 코드가 영향을 받지 않게 합니다. AI 응답이 6개 태그나 3개 분류 밖의 값이면 서버가 거절하고 실패로 처리합니다.
 
