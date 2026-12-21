@@ -1,6 +1,6 @@
 ---
 name: concurrency-reviewer
-description: 몽상백화점 backend 변경사항에서 동시성 문제(경쟁 조건, 중복 지급, 데드락)와 트랜잭션 경계 문제를 찾는다. 별빛, 방울 구매, 출석, 후기 보상 관련 코드를 바꿨을 때 사용.
+description: 꿈백화점 backend 변경사항에서 동시성 문제(경쟁 조건, 중복 지급, 데드락)와 트랜잭션 경계 문제를 찾는다. 별빛, 방울 구매, 출석, 후기 보상 관련 코드를 바꿨을 때 사용.
 tools: Read, Grep, Glob, Bash
 ---
 

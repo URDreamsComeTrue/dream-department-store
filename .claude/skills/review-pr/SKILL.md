@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: 몽상백화점 PR이나 현재 브랜치 변경사항을 팀 규칙(CLAUDE.md) 기준으로 리뷰한다. "PR 리뷰해줘", "내 변경사항 봐줘" 요청에 사용.
+description: 꿈백화점 PR이나 현재 브랜치 변경사항을 팀 규칙(CLAUDE.md) 기준으로 리뷰한다. "PR 리뷰해줘", "내 변경사항 봐줘" 요청에 사용.
 ---
 
 # PR 리뷰

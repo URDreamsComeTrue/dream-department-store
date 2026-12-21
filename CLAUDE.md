@@ -1,4 +1,4 @@
-# 몽상백화점 (SSAFY 최종 프로젝트)
+# 꿈백화점 (SSAFY 최종 프로젝트)
 
 꿈을 기록하고, 길몽/흉몽으로 분류하고, 길몽을 "꿈 방울"로 사고파는 픽셀아트 웹 서비스입니다.
 기획 요약은 `docs/planning-summary.md`, 용어는 `docs/glossary.md`, 테이블 초안은 `docs/erd.md`를 먼저 읽으세요.
