@@ -1,6 +1,6 @@
 ---
 name: new-domain-api
-description: 몽상백화점 backend에 새 도메인 API(Controller, Service, Mapper, XML, DTO, 테스트)를 팀 규칙대로 만든다. "새 API 만들어줘", "OO 기능 백엔드 추가" 같은 요청에 사용.
+description: 꿈백화점 backend에 새 도메인 API(Controller, Service, Mapper, XML, DTO, 테스트)를 팀 규칙대로 만든다. "새 API 만들어줘", "OO 기능 백엔드 추가" 같은 요청에 사용.
 ---
 
 # 새 도메인 API 만들기

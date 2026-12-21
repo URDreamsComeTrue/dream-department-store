@@ -1,5 +1,5 @@
 {
-  "description": "몽상백화점 하네스 hook. Claude Code(.claude/settings.json)와 같은 스크립트를 쓴다.",
+  "description": "꿈백화점 하네스 hook. Claude Code(.claude/settings.json)와 같은 스크립트를 쓴다.",
   "hooks": {
     "PostToolUse": [
       {

@@ -15,7 +15,7 @@
     <artifactId>mongsang-backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>mongsang-backend</name>
-    <description>몽상백화점 API 서버</description>
+    <description>꿈백화점 API 서버</description>
 
     <properties>
         <java.version>21</java.version>
