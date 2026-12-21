@@ -24,7 +24,11 @@ public enum ErrorCode {
     INVALID_CLASSIFICATION_TOKEN(HttpStatus.BAD_REQUEST, "D007", "풀이 결과를 확인할 수 없어요. 꿈을 다시 풀이해 주세요."),
 
     // 별빛 지갑 (B002는 API 명세의 예시 코드를 그대로 쓴다)
-    INSUFFICIENT_STARLIGHT(HttpStatus.UNPROCESSABLE_CONTENT, "B002", "별빛이 부족해요.");
+    INSUFFICIENT_STARLIGHT(HttpStatus.UNPROCESSABLE_CONTENT, "B002", "별빛이 부족해요."),
+
+    // 출석, 별빛 잡기
+    ALREADY_CHECKED_IN(HttpStatus.CONFLICT, "W001", "오늘은 이미 출석했어요."),
+    STAR_CATCHER_DAILY_LIMIT(HttpStatus.CONFLICT, "W002", "오늘 게임은 모두 했어요. 내일 다시 만나요.");
 
     private final HttpStatus status;
     private final String code;

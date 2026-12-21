@@ -87,13 +87,29 @@ public class WalletService {
     /**
      * 여러 지갑을 member_id 작은 순서로 잠근다. 트랜잭션이 끝날 때까지 다른 트랜잭션은 이 지갑들을 바꾸지 못하고 기다린다.
      *
-     * <p>하나의 지갑만 잠글 때도 쓸 수 있다. (예: 하루 3판 게임처럼 "세어 보고 넣기"를 회원별로 한 줄로 세울 때)
+     * @throws IllegalStateException 없는 지갑이 섞여 있으면 (코드 실수)
      */
     @Transactional
     public void lockInOrder(long... memberIds) {
         List<Long> ids = Arrays.stream(memberIds).distinct().sorted().boxed().toList();
-        if (!ids.isEmpty()) {
-            walletMapper.lockInOrder(ids);
+        if (ids.isEmpty()) {
+            return;
+        }
+        List<Long> locked = walletMapper.lockInOrder(ids);
+        if (locked.size() != ids.size()) {
+            throw new IllegalStateException("wallet not found: requested=" + ids + ", locked=" + locked);
+        }
+    }
+
+    /**
+     * 내 지갑 한 줄만 잠근다. "오늘 몇 판 했는지 세고 한 판 넣기"처럼 세어 본 뒤 넣는 작업을 회원별로 한 줄로 세울 때 쓴다.
+     *
+     * <p>지갑이 없으면(없는 회원) 로그인이 필요하다고 본다.
+     */
+    @Transactional
+    public void lockMine(long memberId) {
+        if (walletMapper.lockInOrder(List.of(memberId)).isEmpty()) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
     }
 

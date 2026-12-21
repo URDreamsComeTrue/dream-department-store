@@ -61,6 +61,7 @@ erDiagram
         BIGINT id PK
         BIGINT member_id FK
         DATE attend_date "UK(member_id, attend_date), 서울 날짜"
+        INT streak "오늘을 포함한 연속 일수 (어제 행 + 1)"
         INT reward "10 + 연속 보너스"
         DATETIME created_at
     }

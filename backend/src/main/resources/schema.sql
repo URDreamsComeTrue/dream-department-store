@@ -45,6 +45,33 @@ CREATE TABLE IF NOT EXISTS starlight_history (
     CONSTRAINT fk_starlight_history_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 );
 
+-- 출석. 하루 한 번은 UNIQUE(member_id, attend_date)로 DB가 보장한다. (먼저 SELECT로 확인하면 동시 요청이 둘 다 통과할 수 있다)
+-- streak은 오늘을 포함한 연속 일수. 어제 행의 streak + 1 로 정해서, 오래된 기록을 다시 세지 않는다.
+CREATE TABLE IF NOT EXISTS attendance (
+    id          BIGINT      NOT NULL AUTO_INCREMENT,
+    member_id   BIGINT      NOT NULL,
+    attend_date DATE        NOT NULL COMMENT '서울 날짜',
+    streak      INT         NOT NULL COMMENT '오늘을 포함한 연속 출석 일수',
+    reward      INT         NOT NULL COMMENT '10 + 연속 보너스',
+    created_at  DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_attendance_member_date (member_id, attend_date),
+    CONSTRAINT fk_attendance_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);
+
+-- 별빛 잡기 미니게임. 끝까지 한 판만 기록한다(중간에 멈추면 보내지 않음). 하루 3판은 지갑 행을 잠근 뒤 세어서 지킨다.
+CREATE TABLE IF NOT EXISTS star_catcher_play (
+    id           BIGINT      NOT NULL AUTO_INCREMENT,
+    member_id    BIGINT      NOT NULL,
+    play_date    DATE        NOT NULL COMMENT '서울 날짜',
+    caught_stars INT         NOT NULL,
+    reward       INT         NOT NULL COMMENT '최대 20',
+    created_at   DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_star_catcher_play_member_date (member_id, play_date),
+    CONSTRAINT fk_star_catcher_play_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);
+
 -- 오늘의 꿈 분류 사용 기록. 하루 1번 제한을 DB가 보장한다. 꿈 내용은 저장하지 않는다.
 CREATE TABLE IF NOT EXISTS classification_usage (
     id          BIGINT      NOT NULL AUTO_INCREMENT,
