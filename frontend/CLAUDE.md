@@ -35,6 +35,7 @@ src/
 - 별빛 잔액, 방울 판매 여부 같은 값은 화면에서 계산하지 않고 서버 응답을 믿습니다. (중복 클릭으로 두 번 구매되지 않게 버튼은 요청 중 비활성화)
 - `setInterval`, `addEventListener`는 `onUnmounted`에서 정리합니다. (메모리 누수 방지)
 - 커밋 전에 `console.log`를 지웁니다.
+- 한국어 문장 줄바꿈: 템플릿에 직접 적은 문장은 빌드할 때 문맥 단위로 자동으로 묶입니다(`src/utils/phraseTemplateTransform.js`). `{{ }}`로 넣는 긴 문장은 `<PhraseText :text="..." />`로 감쌉니다.
 
 ## 명령
 

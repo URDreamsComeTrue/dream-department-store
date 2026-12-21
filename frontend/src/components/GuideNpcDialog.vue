@@ -2,12 +2,14 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PixelSprite from '@/components/PixelSprite.vue'
+import { useGuideNpc } from '@/composables/useGuideNpc'
 import { useTypewriter } from '@/composables/useTypewriter'
 import { BUBBLE_TAG_COLORS, GUIDE_WELCOME_LINE, OCCASIONS } from '@/constants/occasions'
-import { LUNA_SPRITE, PIXEL_PALETTE } from '@/constants/sprites'
+import { PIXEL_PALETTE } from '@/constants/sprites'
 
 // 첫 화면의 안내 NPC 대화창. 상황을 고르면 대사를 보여 준 뒤 방울 진열장으로 안내합니다.
 const router = useRouter()
+const npc = useGuideNpc()
 const { text, say } = useTypewriter()
 const selectedLabel = ref(null)
 
@@ -26,10 +28,10 @@ onMounted(() => {
 <template>
   <div class="scene">
     <div class="scene-top">
-      <PixelSprite class="keeper-sprite" :rows="LUNA_SPRITE" :palette="PIXEL_PALETTE" :scale="8" />
+      <PixelSprite class="keeper-sprite" :rows="npc.rows" :palette="PIXEL_PALETTE" :scale="8" />
     </div>
     <div class="dialog">
-      <div class="who">꿈 안내인 루나 · 꿈백화점 MC</div>
+      <div class="who">꿈 안내인 {{ npc.name }} · 꿈백화점 MC</div>
       <div class="line" aria-live="polite" data-testid="guide-line">{{ text }}</div>
       <div class="menu">
         <button

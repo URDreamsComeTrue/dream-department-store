@@ -1,0 +1,59 @@
+package com.mongsang.dream.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.mongsang.bubble.domain.SellerNews;
+import com.mongsang.common.time.SeoulTime;
+import com.mongsang.dream.domain.Dream;
+import com.mongsang.dream.domain.DreamStatus;
+import com.mongsang.dream.domain.Fortune;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+
+/**
+ * 보관함의 꿈 한 개.
+ *
+ * @param tag 기운의 한국어 이름 (예: "합격 응원")
+ * @param status KEPT 보관 중, SEALED 진열 중, GIVEN 데려감
+ * @param bubble 지금 방울 요약. 진열한 적 없거나 진열을 취소했으면 null
+ * @param news 판매자 소식. 아직 아무도 데려가지 않았으면 null
+ * @param isNew 마지막으로 소식을 읽은 뒤 데려가졌거나 고마운 마음을 받았으면 true (카드의 NEW)
+ */
+public record DreamResponse(
+        Long id,
+        String content,
+        Fortune fortune,
+        String tag,
+        String mood,
+        String reading,
+        DreamStatus status,
+        OffsetDateTime createdAt,
+        OffsetDateTime updatedAt,
+        DreamBubbleResponse bubble,
+        SellerNewsResponse news,
+        @JsonProperty("isNew") boolean isNew) {
+
+    /** 방울 정보 없이 (방금 보관한 꿈) */
+    public static DreamResponse from(Dream dream) {
+        return of(dream, null, null);
+    }
+
+    /**
+     * @param news 이 꿈의 방울과 소식. 없으면 null
+     * @param newsSeenAt 판매자 소식을 마지막으로 읽은 시각. 읽은 적 없으면 null
+     */
+    public static DreamResponse of(Dream dream, SellerNews news, LocalDateTime newsSeenAt) {
+        return new DreamResponse(
+                dream.getId(),
+                dream.getContent(),
+                dream.getFortune(),
+                dream.getTag() == null ? null : dream.getTag().getLabel(),
+                dream.getMood(),
+                dream.getReading(),
+                dream.getStatus(),
+                SeoulTime.toOffset(dream.getCreatedAt()),
+                SeoulTime.toOffset(dream.getUpdatedAt()),
+                news == null ? null : DreamBubbleResponse.from(news),
+                news == null ? null : news.taken().map(SellerNewsResponse::from).orElse(null),
+                news != null && news.isNewSince(newsSeenAt));
+    }
+}
