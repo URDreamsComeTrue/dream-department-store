@@ -36,7 +36,7 @@ export const routes = [
   {
     path: '/starlight',
     name: 'starlight-book',
-    component: ComingSoonView,
+    component: () => import('@/views/StarlightBookView.vue'),
     meta: { title: '별빛 수첩', requiresAuth: true },
   },
   { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
