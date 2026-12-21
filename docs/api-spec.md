@@ -25,7 +25,7 @@
 - 기본 경로 `/api`, JSON UTF-8, 금액 단위는 정수 별빛.
 - ID는 BIGINT 숫자. 시간은 ISO 8601에 서울 오프셋을 붙여 보냅니다(예: `2026-12-21T09:00:00+09:00`). 출석, 미니게임 날짜는 `Asia/Seoul` 기준.
 - 목록은 `page`(0부터), `size`(기본 20, 최대 100).
-- 로그인: Controller는 `@LoginMember long memberId` 파라미터로 요청한 회원을 받습니다. 회원을 알아내는 코드는 `common.web.LoginMemberArgumentResolver` 한 곳에만 있습니다. 로그인 기능을 만들기 전까지는 개발용 `X-Member-Id` 헤더를 읽고(없거나 숫자가 아니면 비로그인), 이후 HttpOnly 쿠키 세션으로 바꾸고, 소셜 로그인도 같은 세션을 발급합니다. 비로그인도 쓰는 API는 `@LoginMember(required = false) Long memberId`로 받습니다.
+- 로그인: Controller는 `@LoginMember long memberId` 파라미터로 요청한 회원을 받습니다. 회원을 알아내는 코드는 `common.web.LoginMemberArgumentResolver` 한 곳에만 있고, 로그인 세션(`common.web.LoginSession`, 쿠키 `MONGSANG_SESSION`, HttpOnly, SameSite=Lax)에서 회원 id를 읽습니다. 소셜 로그인도 같은 세션을 발급합니다. 비로그인도 쓰는 API는 `@LoginMember(required = false) Long memberId`로 받습니다. (예전 개발용 `X-Member-Id` 헤더는 없앴습니다) 프론트는 같은 출처(Vite 개발 서버 proxy `/api`)로 부르면 쿠키가 그대로 오갑니다.
 - 오류 응답은 현재 `GlobalExceptionHandler` 형식을 씁니다.
 
 ```json
@@ -48,14 +48,14 @@
 
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
-| `POST /auth/email-verifications` | X | `{ "email", "purpose": "SIGNUP" \| "RECOVER" }` | `202`. 인증번호 메일 발송 |
-| `POST /auth/email-verifications/confirm` | X | `{ "email", "purpose", "code" }` | `200 { "verificationToken" }` |
-| `POST /auth/signup` | X | `{ "nickname", "loginId", "email", "password", "verificationToken" }` | `201 { "member" }`. 아이디는 소문자로 바꿔 저장, `[a-z0-9_]{4,16}`. 닉네임 2~16자, 비밀번호 8자 이상. 지갑 생성과 가입 선물 100 별빛 지급을 같은 트랜잭션으로 |
-| `POST /auth/login` | X | `{ "loginIdOrEmail", "password" }` | `200 { "member" }` |
-| `POST /auth/logout` | O | 없음 | `204` |
-| `GET /auth/me` | O | 없음 | `200 { "id", "loginId", "nickname", "hasPassword", "balance", "checkedInToday", "hasSellerNews", "profile", "flask" }` (구현됨, 지금은 `X-Member-Id`로 회원 식별). 헤더를 그리는 데 필요한 값을 한 번에. `profile`은 `GET /me/profile`과 같은 모양, `flask`는 꿈병에 쌓인 방울 기운 이름(데려온 순서, 오래된 것부터, 프론트 요청으로 추가). `hasSellerNews`는 마지막으로 소식을 읽은 뒤 내 방울이 데려가졌거나 고마운 마음을 받았으면 true |
-| `POST /auth/recover-id` | X | `{ "verificationToken" }` | `200 { "loginId" }` |
-| `POST /auth/password-reset` | X | `{ "loginId", "newPassword", "verificationToken" }` | `204` |
+| `POST /auth/email-verifications` | X | `{ "email", "purpose": "SIGNUP" \| "RECOVER" }` | `202` (구현됨). 6자리 인증번호 메일 발송(응답에 번호 없음, 10분 유효). 같은 이메일+까닭은 1분에 한 번(`429 A007`). `RECOVER`는 가입된 이메일만(`404 A005`). 메일을 못 보내면 `503 A008` |
+| `POST /auth/email-verifications/confirm` | X | `{ "email", "purpose", "code" }` | `200 { "verificationToken" }` (구현됨, 30분 유효, 한 번 쓰면 사라짐). 틀리거나 시간이 지났거나 5번을 넘기면 `400 A003`(5번 넘기면 번호를 다시 받아야 함). 번호와 표는 DB에 SHA-256 해시로만 저장 |
+| `POST /auth/signup` | X | `{ "nickname", "loginId", "email", "password", "verificationToken" }` | `201 { "member" }` (구현됨, `member`는 `GET /auth/me`와 같은 모양, 세션 발급). 아이디는 소문자로 바꿔 저장, `[a-z0-9_]{4,16}`. 닉네임 2~16자, 비밀번호 8자 이상 72바이트 이하(BCrypt 해시로 저장). 형식이 틀리면 `400 C001`, 표가 없거나 다른 이메일이면 `400 A004`, 아이디나 이메일이 겹치면 `409 A001`(UNIQUE). 표 쓰기, 회원, 지갑, 가입 선물 100 별빛을 한 트랜잭션으로 |
+| `POST /auth/login` | X | `{ "loginIdOrEmail", "password" }` | `200 { "member" }` (구현됨). 예전 세션을 버리고 새 세션 발급(세션 고정 방지). 틀리면 어느 쪽이 틀렸는지 알리지 않고 `401 A002` |
+| `POST /auth/logout` | O | 없음 | `204` (구현됨). 세션 삭제 |
+| `GET /auth/me` | O | 없음 | `200 { "id", "loginId", "nickname", "hasPassword", "balance", "checkedInToday", "hasSellerNews", "profile", "flask" }` (구현됨). 헤더를 그리는 데 필요한 값을 한 번에. `profile`은 `GET /me/profile`과 같은 모양, `flask`는 꿈병에 쌓인 방울 기운 이름(데려온 순서, 오래된 것부터, 프론트 요청으로 추가). `hasSellerNews`는 마지막으로 소식을 읽은 뒤 내 방울이 데려가졌거나 고마운 마음을 받았으면 true |
+| `POST /auth/recover-id` | X | `{ "verificationToken" }` (RECOVER 표) | `200 { "loginId" }` (구현됨). 아이디가 없는 소셜 회원이면 `404 A005` |
+| `POST /auth/password-reset` | X | `{ "loginId", "newPassword", "verificationToken" }` (RECOVER 표) | `204` (구현됨). 표의 이메일과 아이디가 같은 회원이 아니면 `422 A006`(표는 되살아남) |
 | `GET /auth/oauth2/{provider}/start` | X | `google` \| `kakao` \| `naver` | 제공자 로그인 화면으로 이동. 돌아오면 세션 발급, 처음이면 계정과 지갑 생성 |
 | `PATCH /me/nickname` | O | `{ "nickname" }` | `200 { "nickname" }` (구현됨). 앞뒤 공백을 빼고 2~16자 |
 | `DELETE /me/account` | O | `{ "password"? }` | `204`. 아이디/비밀번호 회원은 비밀번호 확인(틀리면 `422`), 소셜 회원은 생략. 한 트랜잭션으로 아래 "회원 탈퇴 처리"를 하고 세션을 끊음 |

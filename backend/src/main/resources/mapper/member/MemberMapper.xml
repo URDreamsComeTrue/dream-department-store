@@ -6,11 +6,38 @@
         id, login_id, email, password_hash, nickname, created_at
     </sql>
 
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO member (login_id, email, password_hash, nickname, created_at)
+        VALUES (#{loginId}, #{email}, #{passwordHash}, #{nickname}, #{createdAt})
+    </insert>
+
     <select id="findById" resultType="com.mongsang.member.domain.Member">
         SELECT <include refid="memberColumns"/>
         FROM member
         WHERE id = #{id}
     </select>
+
+    <select id="findByEmail" resultType="com.mongsang.member.domain.Member">
+        SELECT <include refid="memberColumns"/>
+        FROM member
+        WHERE email = #{email}
+    </select>
+
+    <select id="findByLoginIdOrEmail" resultType="com.mongsang.member.domain.Member">
+        SELECT <include refid="memberColumns"/>
+        FROM member
+        WHERE login_id = #{key}
+           OR email = #{key}
+        ORDER BY id
+        LIMIT 1
+    </select>
+
+    <update id="updatePasswordHash">
+        UPDATE member
+        SET password_hash = #{passwordHash}
+        WHERE id = #{id}
+          AND password_hash IS NOT NULL
+    </update>
 
     <update id="updateNickname">
         UPDATE member

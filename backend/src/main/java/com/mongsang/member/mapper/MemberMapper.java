@@ -8,7 +8,19 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface MemberMapper {
 
+    /** 가입. 아이디, 이메일이 겹치면 UNIQUE에 걸린다. 성공하면 member의 id가 채워진다 */
+    void insert(Member member);
+
     Optional<Member> findById(@Param("id") long id);
+
+    /** 이메일(소문자)로 찾는다 */
+    Optional<Member> findByEmail(@Param("email") String email);
+
+    /** 로그인: 아이디나 이메일(둘 다 소문자)로 찾는다 */
+    Optional<Member> findByLoginIdOrEmail(@Param("key") String key);
+
+    /** 비밀번호 재설정. 아이디/비밀번호 회원만 바뀐다 */
+    int updatePasswordHash(@Param("id") long id, @Param("passwordHash") String passwordHash);
 
     int updateNickname(@Param("id") long id, @Param("nickname") String nickname);
 }

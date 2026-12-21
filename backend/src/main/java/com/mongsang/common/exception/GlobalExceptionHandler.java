@@ -1,6 +1,5 @@
 package com.mongsang.common.exception;
 
-import com.mongsang.common.web.RequestHeaders;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -44,13 +43,11 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of(ErrorCode.INVALID_INPUT));
     }
 
-    /** 필수 헤더가 없을 때. 로그인 전 임시 회원 헤더(X-Member-Id)가 없으면 로그인이 필요하다고 알려 준다. */
+    /** 필수 헤더가 없을 때 */
     @ExceptionHandler(MissingRequestHeaderException.class)
     public ResponseEntity<ErrorResponse> handleMissingHeader(MissingRequestHeaderException e) {
-        ErrorCode errorCode = RequestHeaders.MEMBER_ID.equalsIgnoreCase(e.getHeaderName())
-                ? ErrorCode.LOGIN_REQUIRED
-                : ErrorCode.INVALID_INPUT;
-        return ResponseEntity.status(errorCode.getStatus()).body(ErrorResponse.of(errorCode));
+        return ResponseEntity.status(ErrorCode.INVALID_INPUT.getStatus())
+                .body(ErrorResponse.of(ErrorCode.INVALID_INPUT));
     }
 
     @ExceptionHandler(Exception.class)
