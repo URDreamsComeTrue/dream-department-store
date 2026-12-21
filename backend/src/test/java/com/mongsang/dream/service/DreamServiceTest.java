@@ -18,6 +18,7 @@ import com.mongsang.dream.domain.DreamKeepResult;
 import com.mongsang.dream.domain.DreamListFilter;
 import com.mongsang.dream.domain.DreamSlice;
 import com.mongsang.dream.domain.DreamStatus;
+import com.mongsang.dream.domain.DreamStatusCount;
 import com.mongsang.dream.domain.DreamTag;
 import com.mongsang.dream.domain.Fortune;
 import com.mongsang.dream.mapper.DreamMapper;
@@ -220,5 +221,19 @@ class DreamServiceTest {
                 return kept.getContentHash();
             }
         };
+    }
+
+    @Test
+    @DisplayName("필터 칩 개수: ALL은 합계, LISTED는 진열 중(SEALED), 꿈이 없는 칩은 0")
+    void countMyDreams() {
+        given(dreamMapper.countByStatus(MEMBER_ID))
+                .willReturn(List.of(
+                        new DreamStatusCount(DreamStatus.KEPT, 2), new DreamStatusCount(DreamStatus.SEALED, 1)));
+
+        assertThat(dreamService.countMyDreams(MEMBER_ID))
+                .containsEntry(DreamListFilter.ALL, 3)
+                .containsEntry(DreamListFilter.KEPT, 2)
+                .containsEntry(DreamListFilter.LISTED, 1)
+                .containsEntry(DreamListFilter.GIVEN, 0);
     }
 }

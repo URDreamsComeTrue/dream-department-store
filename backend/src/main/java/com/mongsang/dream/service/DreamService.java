@@ -8,11 +8,14 @@ import com.mongsang.dream.domain.DreamKeepResult;
 import com.mongsang.dream.domain.DreamListFilter;
 import com.mongsang.dream.domain.DreamSlice;
 import com.mongsang.dream.domain.DreamStatus;
+import com.mongsang.dream.domain.DreamStatusCount;
 import com.mongsang.dream.domain.Fortune;
 import com.mongsang.dream.mapper.DreamMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -86,6 +89,23 @@ public class DreamService {
         List<Dream> dreams = dreamMapper.findByMemberId(memberId, filter.getStatus(), size + 1, offset);
         boolean hasNext = dreams.size() > size;
         return new DreamSlice(hasNext ? dreams.subList(0, size) : dreams, hasNext);
+    }
+
+    /** 보관함 필터 칩마다의 꿈 개수. ALL은 모든 상태의 합이고, 꿈이 없는 칩은 0 */
+    public Map<DreamListFilter, Integer> countMyDreams(long memberId) {
+        Map<DreamListFilter, Integer> counts = new EnumMap<>(DreamListFilter.class);
+        for (DreamListFilter filter : DreamListFilter.values()) {
+            counts.put(filter, 0);
+        }
+        for (DreamStatusCount row : dreamMapper.countByStatus(memberId)) {
+            counts.merge(DreamListFilter.ALL, row.count(), Integer::sum);
+            for (DreamListFilter filter : DreamListFilter.values()) {
+                if (filter.getStatus() == row.status()) {
+                    counts.put(filter, row.count());
+                }
+            }
+        }
+        return counts;
     }
 
     /** 보관 중인 꿈을 DB에서 실제로 지운다. 진열 중이거나 데려간 꿈은 지울 수 없다. */

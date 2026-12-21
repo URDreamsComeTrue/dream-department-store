@@ -187,7 +187,7 @@ class PurchaseServiceTest {
 
     private static PurchaseView view(long id, PurchaseStatus status, LocalDateTime effectUntil) {
         return new PurchaseView(
-                id, 5L, 10L, DreamTag.RELATIONSHIP, "설렘", "좋은 날", "면접", status, NOW, null, effectUntil, false);
+                id, 5L, 10L, DreamTag.RELATIONSHIP, "설렘", "좋은 날", "면접", status, NOW, null, effectUntil, false, 2L);
     }
 
     private static PurchaseView opened(PurchaseView view) {
@@ -203,6 +203,7 @@ class PurchaseServiceTest {
                 view.purchasedAt(),
                 NOW,
                 view.effectUntil(),
-                view.reviewed());
+                view.reviewed(),
+                view.sellerId());
     }
 }

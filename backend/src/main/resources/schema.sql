@@ -200,3 +200,22 @@ CREATE TABLE IF NOT EXISTS constellation_star (
     CONSTRAINT fk_constellation_star_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
     CONSTRAINT fk_constellation_star_purchase FOREIGN KEY (purchase_id) REFERENCES purchase (id)
 );
+
+-- 고마운 마음. 데려온 꿈 하나에 한 번(UNIQUE purchase_id)이라 보상(+10, +10)이 두 번 나가지 않는다. 보낸 뒤 고치거나 지울 수 없다.
+CREATE TABLE IF NOT EXISTS review (
+    id          BIGINT      NOT NULL AUTO_INCREMENT,
+    purchase_id BIGINT      NOT NULL,
+    message     VARCHAR(80) NOT NULL COMMENT '감사 한마디, 없으면 빈 문자열',
+    created_at  DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_review_purchase (purchase_id),
+    CONSTRAINT fk_review_purchase FOREIGN KEY (purchase_id) REFERENCES purchase (id)
+);
+
+-- 고마운 마음에 고른 반응 (0개 이상). 같은 반응은 한 번만.
+CREATE TABLE IF NOT EXISTS review_reaction (
+    review_id BIGINT      NOT NULL,
+    reaction  VARCHAR(20) NOT NULL COMMENT 'LIKED, HELPED, GOOD_THING, CALMED',
+    PRIMARY KEY (review_id, reaction),
+    CONSTRAINT fk_review_reaction_review FOREIGN KEY (review_id) REFERENCES review (id) ON DELETE CASCADE
+);

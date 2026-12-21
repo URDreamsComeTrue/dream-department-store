@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.mongsang.dream.classifier.DreamClassification;
 import com.mongsang.dream.domain.Dream;
 import com.mongsang.dream.domain.DreamStatus;
+import com.mongsang.dream.domain.DreamStatusCount;
 import com.mongsang.dream.domain.DreamTag;
 import com.mongsang.dream.domain.Fortune;
 import com.mongsang.support.MapperTest;
@@ -122,6 +123,19 @@ class DreamMapperTest {
         assertThat(dreamMapper.deleteIfKept(sealed.getId(), MEMBER_ID)).isZero();
         assertThat(dreamMapper.deleteIfKept(kept.getId(), MEMBER_ID)).isEqualTo(1);
         assertThat(dreamMapper.findByIdAndMemberId(kept.getId(), MEMBER_ID)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("상태별 내 꿈 개수를 센다. 꿈이 없는 상태는 빠진다")
+    void countByStatus() {
+        insert(MEMBER_ID, "보관한 꿈 하나예요", GOOD);
+        insert(MEMBER_ID, "보관한 꿈 둘이에요", GOOD);
+        setStatus(insert(MEMBER_ID, "진열 중인 꿈이에요", GOOD).getId(), DreamStatus.SEALED);
+        insert(OTHER_MEMBER_ID, "다른 회원의 꿈이에요", GOOD);
+
+        assertThat(dreamMapper.countByStatus(MEMBER_ID))
+                .containsExactlyInAnyOrder(
+                        new DreamStatusCount(DreamStatus.KEPT, 2), new DreamStatusCount(DreamStatus.SEALED, 1));
     }
 
     private Dream insert(long memberId, String content, DreamClassification classification) {

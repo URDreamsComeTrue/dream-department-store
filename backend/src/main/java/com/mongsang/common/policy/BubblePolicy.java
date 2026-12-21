@@ -21,6 +21,9 @@ public final class BubblePolicy {
     /** 데려온 꿈을 적용했을 때 기운이 머무는 시간. 지나면 조회할 때 별이 된다 */
     public static final Duration EFFECT_DURATION = Duration.ofHours(24);
 
+    /** 고마운 마음의 감사 한마디 최대 길이 */
+    public static final int REVIEW_MESSAGE_MAX_LENGTH = 80;
+
     /** 진열장 한 페이지 기본 개수 */
     public static final int PAGE_DEFAULT_SIZE = 20;
 
