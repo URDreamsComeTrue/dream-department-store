@@ -21,6 +21,7 @@
         <java.version>21</java.version>
         <mybatis-spring-boot.version>4.1.0</mybatis-spring-boot.version>
         <archunit.version>1.5.1</archunit.version>
+        <anthropic-java.version>3.25.0</anthropic-java.version>
         <spotless.version>3.12.0</spotless.version>
     </properties>
 
@@ -40,6 +41,22 @@
             <groupId>org.mybatis.spring.boot</groupId>
             <artifactId>mybatis-spring-boot-starter</artifactId>
             <version>${mybatis-spring-boot.version}</version>
+        </dependency>
+        <dependency>
+            <!-- 꿈 분류 AI(Claude) 호출용 공식 SDK. SSAFY GMS 주소로 base URL만 바꿔서 쓴다. -->
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java</artifactId>
+            <version>${anthropic-java.version}</version>
+        </dependency>
+        <!-- 비밀번호 BCrypt 해시만 쓴다. (Spring Security 전체가 아니라 암호화 모듈 하나) -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+        <!-- 이메일 인증번호 메일 발송 (SMTP) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mysql</groupId>

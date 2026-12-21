@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.bubble.mapper.SellerNewsMapper">
+
+    <!-- 한 꿈에 취소하지 않은 방울은 많아야 하나다(진열하려면 꿈이 KEPT여야 하고, 진열하면 SEALED가 된다) -->
+    <select id="findByDreamIds" resultType="com.mongsang.bubble.domain.SellerNewsRow">
+        SELECT b.dream_id, b.id AS bubble_id, b.status AS bubble_status, b.tag, b.message_to_buyer,
+               b.created_at AS listed_at,
+               p.purchased_at AS taken_at, p.paid_amount AS price, p.buyer_note,
+               r.id AS review_id, r.message AS review_message, r.created_at AS reviewed_at
+        FROM bubble b
+        LEFT JOIN purchase p ON p.bubble_id = b.id
+        LEFT JOIN review r ON r.purchase_id = p.id
+        WHERE b.seller_id = #{sellerId}
+          AND b.status &lt;&gt; 'WITHDRAWN'
+          AND b.dream_id IN
+        <foreach collection="dreamIds" item="dreamId" open="(" separator="," close=")">
+            #{dreamId}
+        </foreach>
+        ORDER BY b.id DESC
+    </select>
+
+    <select id="existsSince" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM purchase p
+            LEFT JOIN review r ON r.purchase_id = p.id
+            WHERE p.seller_id = #{sellerId}
+              AND (#{since} IS NULL OR p.purchased_at &gt; #{since} OR r.created_at &gt; #{since})
+        )
+    </select>
+</mapper>

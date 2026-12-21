@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.bubble.mapper.BubbleMapper">
+
+    <sql id="bubbleColumns">
+        id, dream_id, seller_id, buyer_id, tag, mood, price, message_to_buyer, status, created_at, sold_at
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bubble (dream_id, seller_id, buyer_id, tag, mood, price, message_to_buyer, status, created_at)
+        VALUES (#{dreamId}, #{sellerId}, NULL, #{tag}, #{mood}, #{price}, #{messageToBuyer}, #{status}, #{createdAt})
+    </insert>
+
+    <select id="findById" resultType="com.mongsang.bubble.domain.Bubble">
+        SELECT <include refid="bubbleColumns"/>
+        FROM bubble
+        WHERE id = #{id}
+    </select>
+
+    <!-- 꿈 이야기, 풀이는 dream 테이블에만 있고 여기서는 읽지 않는다. 진열장 응답에 꿈 내용이 섞일 길을 아예 막는다. -->
+    <select id="findVisible" resultType="com.mongsang.bubble.domain.Bubble">
+        SELECT <include refid="bubbleColumns"/>
+        FROM bubble
+        WHERE (status = 'ON_SALE'
+        <if test="memberId != null">
+               OR (status = 'SOLD' AND buyer_id = #{memberId})
+        </if>
+              )
+        <if test="tag != null">
+          AND tag = #{tag}
+        </if>
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 두 사람이 동시에 사도 status = 'ON_SALE' 조건 때문에 먼저 바꾼 한 명만 1행, 나머지는 0행이다. -->
+    <update id="markSold">
+        UPDATE bubble
+        SET status = 'SOLD',
+            buyer_id = #{buyerId},
+            sold_at = #{now}
+        WHERE id = #{id}
+          AND status = 'ON_SALE'
+          AND seller_id &lt;&gt; #{buyerId}
+    </update>
+
+    <update id="withdraw">
+        UPDATE bubble
+        SET status = 'WITHDRAWN'
+        WHERE id = #{id}
+          AND seller_id = #{sellerId}
+          AND status = 'ON_SALE'
+    </update>
+
+    <update id="withdrawAllBySeller">
+        UPDATE bubble
+        SET status = 'WITHDRAWN'
+        WHERE seller_id = #{sellerId}
+          AND status = 'ON_SALE'
+    </update>
+
+    <update id="detachSeller">
+        UPDATE bubble
+        SET seller_id = NULL
+        WHERE seller_id = #{sellerId}
+    </update>
+
+    <update id="detachBuyer">
+        UPDATE bubble
+        SET buyer_id = NULL
+        WHERE buyer_id = #{buyerId}
+    </update>
+</mapper>
