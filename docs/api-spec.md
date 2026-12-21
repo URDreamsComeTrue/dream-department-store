@@ -79,7 +79,7 @@
 
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
-| `POST /dreams/classifications` | X | `{ "content" }` | `200 { "fortune", "tag", "mood", "reading", "keptDreamId" }`. 5~600자. AI로 분류하고 꿈은 저장하지 않음. 서울 날짜 하루 1번(회원은 계정, 비회원은 쿠키), IP당과 서비스 전체 하루 상한, 넘으면 `429`. 횟수는 `UNIQUE(날짜, 회원 또는 쿠키 ID)` 기록으로 세고 AI 실패 시 기록을 지움 AI 실패, 시간 초과는 `503`. 로그인 상태에서 같은 내용을 이미 보관했으면 `keptDreamId`를 채움 |
+| `POST /dreams/classifications` | X | `{ "content" }` | `200 { "fortune", "tag", "mood", "reading", "keptDreamId" }`. 5~600자. AI로 분류하고 꿈은 저장하지 않음. 서울 날짜 한 사람 하루 3번(회원은 계정, 비회원은 쿠키), IP당과 서비스 전체 하루 상한, 넘으면 `429`. 횟수는 `UNIQUE(날짜, 회원 또는 쿠키 ID)` 기록으로 세고 AI 실패 시 기록을 지움 AI 실패, 시간 초과는 `503`. 로그인 상태에서 같은 내용을 이미 보관했으면 `keptDreamId`를 채움 |
 | `POST /me/dreams` | O | `{ "content" }` | `201 Dream`. 서버가 다시 분류해 `GOOD`, `CALM`만 저장, `BAD`면 `422`. 같은 회원의 같은 내용이 있으면 기존 꿈을 `200`으로 반환 |
 | `GET /me/dreams?filter=ALL\|KEPT\|LISTED\|GIVEN` | O | 필터, 페이지 | 보관함 카드 목록. 각 카드에 상태 배지, 현재 방울 요약, 판매자 소식(데려간 시각, 사연, 반응, 감사 한마디), NEW 여부 |
 | `PATCH /me/dreams/{dreamId}` | O | `{ "content"?, "tag"? }` | `200 Dream`. `KEPT`만. 내용이 바뀌면 풀이 다시 생성. `CALM`은 tag 없음 |
