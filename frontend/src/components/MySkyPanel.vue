@@ -203,8 +203,16 @@ h3 {
   cursor: pointer;
 }
 
+/* 기운을 다 쓴 꿈이 별이 되면, 그 별이 아래에서 자리로 한 번 떠오릅니다. */
 .new-star {
-  animation: blink 0.6s steps(2) infinite;
+  animation: star-rise 1.4s steps(14) both;
+}
+
+@keyframes star-rise {
+  from {
+    transform: translateY(60px);
+    opacity: 0.2;
+  }
 }
 
 .constellation-picker {

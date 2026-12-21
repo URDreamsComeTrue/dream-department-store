@@ -1,4 +1,5 @@
 <script setup>
+import PhraseText from '@/components/PhraseText.vue'
 import { computed, ref, watch } from 'vue'
 import * as bubbleApi from '@/api/bubbleApi'
 import { errorMessage } from '@/api/ApiError'
@@ -69,7 +70,7 @@ async function seal() {
       </p>
       <div class="sealed-preview">
         <div class="k">봉인될 꿈 이야기</div>
-        <p>{{ source.content }}</p>
+        <p><PhraseText :text="source.content" /></p>
       </div>
       <div class="sell-row">
         <div class="bob"><DropSprite :tag="tag" :scale="8" /></div>

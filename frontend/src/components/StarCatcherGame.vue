@@ -114,11 +114,16 @@ onMounted(loadRemaining)
         }"
         >{{ ITEM_MARKS[item.kind] }}</span
       >
+      <!-- 시안처럼 게임 전에도 바구니가 바닥 가운데에 놓여 있고, 판이 끝나면 마지막 자리에 남습니다. -->
       <div
-        v-if="game.running"
         class="game-basket"
+        :class="{ idle: !game.basketX }"
         aria-hidden="true"
-        :style="{ left: `${game.basketX - BASKET_WIDTH / 2}px`, width: `${BASKET_WIDTH}px` }"
+        :style="
+          game.basketX
+            ? { left: `${game.basketX - BASKET_WIDTH / 2}px`, width: `${BASKET_WIDTH}px` }
+            : { width: `${BASKET_WIDTH}px` }
+        "
       ></div>
     </div>
     <div class="game-controls">
@@ -213,6 +218,11 @@ h3 {
   height: 44px;
   pointer-events: none;
   filter: drop-shadow(2px 3px 0 #17122d);
+}
+
+.game-basket.idle {
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .game-basket::before {

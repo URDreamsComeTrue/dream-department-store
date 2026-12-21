@@ -1,4 +1,5 @@
 <script setup>
+import PhraseText from '@/components/PhraseText.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import * as profileApi from '@/api/profileApi'
@@ -149,7 +150,7 @@ onMounted(loadProfile)
     <div class="pbox panel profile-grid">
       <div class="profile-col">
         <ProfileStage v-if="profile" :profile="profile" :effect-tag="effectTag" />
-        <p class="hint center aura-status" aria-live="polite">{{ auraStatus }}</p>
+        <p class="hint center aura-status" aria-live="polite"><PhraseText :text="auraStatus" /></p>
       </div>
       <div
         :id="`my-panel-${tab}`"

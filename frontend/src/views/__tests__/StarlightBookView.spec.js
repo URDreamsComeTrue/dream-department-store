@@ -43,6 +43,15 @@ describe('StarlightBookView', () => {
     wrapper.unmount()
   })
 
+  it('게임을 시작하기 전에도 바구니가 바닥 가운데에 놓여 있다', async () => {
+    const { wrapper } = await mountBook()
+
+    expect(wrapper.get('.game-basket').classes()).toContain('idle')
+    await wrapper.get('.start-game').trigger('click')
+    expect(wrapper.get('.game-basket').classes()).not.toContain('idle')
+    wrapper.unmount()
+  })
+
   it('30초를 채우면 잡은 별빛만큼 받고 남은 횟수가 준다', async () => {
     const { wrapper, state } = await mountBook()
 
