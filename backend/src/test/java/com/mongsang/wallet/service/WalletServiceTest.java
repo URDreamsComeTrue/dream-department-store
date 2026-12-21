@@ -119,9 +119,30 @@ class WalletServiceTest {
     @Test
     @DisplayName("여러 지갑을 잠글 때는 중복을 빼고 member_id 작은 순서로 넘긴다")
     void lockInOrder() {
+        given(walletMapper.lockInOrder(List.of(3L, 7L))).willReturn(List.of(3L, 7L));
+
         walletService.lockInOrder(7L, 3L, 7L);
 
         verify(walletMapper).lockInOrder(List.of(3L, 7L));
+    }
+
+    @Test
+    @DisplayName("잠그려는 지갑 중 없는 것이 있으면 코드 실수로 본다")
+    void lockInOrderMissingWallet() {
+        given(walletMapper.lockInOrder(List.of(3L, 7L))).willReturn(List.of(3L));
+
+        assertThatThrownBy(() -> walletService.lockInOrder(3L, 7L)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("내 지갑을 잠글 때 지갑이 없으면 로그인이 필요하다고 본다")
+    void lockMineWithoutWallet() {
+        given(walletMapper.lockInOrder(List.of(9L))).willReturn(List.of());
+
+        assertThatThrownBy(() -> walletService.lockMine(9L))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.LOGIN_REQUIRED);
     }
 
     @Test

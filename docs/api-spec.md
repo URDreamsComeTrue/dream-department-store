@@ -169,9 +169,10 @@
 |---|---|---|---|
 | `GET /wallets/me` | O | 없음 | `{ "balance" }` (구현됨) |
 | `GET /me/starlight-history?size=30` | O | size 1~100 | `{ "history": [{ "id", "at", "amount", "type", "reason" }] }` 최신순 (구현됨). `type`은 이유 코드(`SIGNUP_GIFT`, `ATTENDANCE`, `STAR_CATCHER`, `PURCHASE`, `SALE`, `REVIEW_SENT`, `REVIEW_RECEIVED`), `reason`은 화면에 그대로 보여 줄 한 줄(예: `꿈값 · 인연 방울`) |
-| `GET /attendances?month=2026-12` | O | 연월 | `{ dates: [...], checkedInToday, streak }` |
-| `POST /attendances` | O | 없음 | `201 { "reward", "streak", "balance" }`. 10 + (연속 3일째 20, 연속 7의 배수 일째 50). `UNIQUE(member_id, attend_date)`로 중복 방지, 이미 했으면 `409` |
-| `POST /me/star-catcher/plays` | O | `{ "caughtStars" }` | `201 { "reward", "remainingPlays", "balance" }`. 보상 = min(20, caughtStars). 서울 날짜 하루 3판, 넘으면 `409` |
+| `GET /attendances?month=2026-12` | O | 연월 (없으면 이번 달, 형식이 틀리면 `400`) | `{ "month", "dates": ["2026-12-21"], "checkedInToday", "streak" }` (구현됨). `streak`은 오늘 출석 전이면 어제까지의 연속 일수 |
+| `POST /attendances` | O | 없음 | `201 { "reward", "streak", "balance" }` (구현됨). 10 + (연속 3일째 20, 연속 7의 배수 일째 50). `UNIQUE(member_id, attend_date)`로 중복 방지, 이미 했으면 `409 W001`. 연속 일수는 어제 출석 행의 `streak + 1`로 저장 |
+| `GET /me/star-catcher/today` | O | 없음 | `{ "remainingPlays" }` 오늘 남은 판 수 (구현됨, 프론트 요청으로 추가) |
+| `POST /me/star-catcher/plays` | O | `{ "caughtStars" }` (0~999) | `201 { "reward", "remainingPlays", "balance" }` (구현됨). 보상 = min(20, caughtStars), 0이면 내역을 남기지 않음. 서울 날짜 하루 3판, 넘으면 `409 W002`. 같은 회원의 동시 요청은 지갑 행을 먼저 잠가(`FOR UPDATE`) 한 줄로 세운 뒤 셈 |
 
 미니게임 점수는 브라우저에서 계산하므로 완전한 부정 방지는 어렵습니다. 한 판 상한 20과 하루 3판 제한을 서버에서 지키는 것으로 시작하고, 필요하면 게임 시작 시 세션을 발급해 30초가 지났는지 확인하는 방식을 추가합니다.
 
