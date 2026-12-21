@@ -1,9 +1,10 @@
 package com.mongsang.dream.dto;
 
+import com.mongsang.common.time.SeoulTime;
 import com.mongsang.dream.domain.Dream;
 import com.mongsang.dream.domain.DreamStatus;
 import com.mongsang.dream.domain.Fortune;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 /**
  * 보관함의 꿈 한 개.
@@ -19,8 +20,8 @@ public record DreamResponse(
         String mood,
         String reading,
         DreamStatus status,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+        OffsetDateTime createdAt,
+        OffsetDateTime updatedAt) {
 
     public static DreamResponse from(Dream dream) {
         return new DreamResponse(
@@ -31,7 +32,7 @@ public record DreamResponse(
                 dream.getMood(),
                 dream.getReading(),
                 dream.getStatus(),
-                dream.getCreatedAt(),
-                dream.getUpdatedAt());
+                SeoulTime.toOffset(dream.getCreatedAt()),
+                SeoulTime.toOffset(dream.getUpdatedAt()));
     }
 }

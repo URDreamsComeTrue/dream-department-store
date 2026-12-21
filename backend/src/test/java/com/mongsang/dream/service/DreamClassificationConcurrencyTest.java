@@ -17,6 +17,7 @@ import com.mongsang.support.ConcurrentExecutor;
 import com.mongsang.support.ConcurrentExecutor.Outcome;
 import com.mongsang.support.DatabaseCleaner;
 import com.mongsang.support.IntegrationTest;
+import com.mongsang.support.TestMembers;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +47,7 @@ class DreamClassificationConcurrencyTest {
     @BeforeEach
     void setUp() {
         new DatabaseCleaner(jdbcTemplate).clean();
+        TestMembers.insert(jdbcTemplate, 1L);
     }
 
     /** 커밋된 데이터가 다른 테스트에 영향을 주지 않도록 끝나고도 비운다. */

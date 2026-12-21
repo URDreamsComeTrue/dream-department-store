@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.wallet.mapper.WalletMapper">
+
+    <insert id="insert">
+        INSERT INTO wallet (member_id, balance, updated_at)
+        VALUES (#{memberId}, 0, #{now})
+    </insert>
+
+    <select id="findBalance" resultType="int">
+        SELECT balance
+        FROM wallet
+        WHERE member_id = #{memberId}
+    </select>
+
+    <!-- PK 순서(ORDER BY member_id)로 잠가서, 두 트랜잭션이 서로 반대 순서로 잠그는 일(데드락)을 막는다. -->
+    <select id="lockInOrder" resultType="long">
+        SELECT member_id
+        FROM wallet
+        WHERE member_id IN
+        <foreach collection="memberIds" item="memberId" open="(" separator="," close=")">
+            #{memberId}
+        </foreach>
+        ORDER BY member_id
+        FOR UPDATE
+    </select>
+
+    <update id="increase">
+        UPDATE wallet
+        SET balance = balance + #{amount},
+            updated_at = #{now}
+        WHERE member_id = #{memberId}
+    </update>
+
+    <!-- 잔액이 모자라면 WHERE에 걸려 0행이 바뀐다. 동시에 여러 번 써도 음수가 되지 않는다. -->
+    <update id="decreaseIfEnough">
+        UPDATE wallet
+        SET balance = balance - #{amount},
+            updated_at = #{now}
+        WHERE member_id = #{memberId}
+          AND balance >= #{amount}
+    </update>
+</mapper>

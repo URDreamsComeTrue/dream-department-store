@@ -9,8 +9,10 @@ import com.mongsang.dream.domain.DreamStatus;
 import com.mongsang.dream.domain.DreamTag;
 import com.mongsang.dream.domain.Fortune;
 import com.mongsang.support.MapperTest;
+import com.mongsang.support.TestMembers;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +35,11 @@ class DreamMapperTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    void setUp() {
+        TestMembers.insert(jdbcTemplate, MEMBER_ID, OTHER_MEMBER_ID);
+    }
 
     @Test
     @DisplayName("넣은 꿈을 그대로 읽고, 기운은 DB에 한국어 이름으로 저장된다")

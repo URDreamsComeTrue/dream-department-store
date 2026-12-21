@@ -29,3 +29,15 @@ mongsang:
   # 운영과 서버 여러 대에서는 환경 변수로 같은 긴 무작위 문자열을 넣는다. 커밋하지 않는다.
   dream:
     token-secret: ${MONGSANG_DREAM_TOKEN_SECRET:}
+
+---
+# 체험용 데이터(회원 test_buyer=1, test_seller=2)를 넣는 프로필. 로컬 확인용이며 운영에서는 켜지 않는다.
+#   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local,demo
+# 로그인 기능이 생기기 전까지는 요청 헤더 X-Member-Id: 1 처럼 회원을 고른다.
+spring:
+  config:
+    activate:
+      on-profile: demo
+  sql:
+    init:
+      data-locations: classpath:db/demo-seed.sql

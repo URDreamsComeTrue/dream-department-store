@@ -1,6 +1,6 @@
 # ERD 초안
 
-> 기준 화면: `꿈백화점_1221.html`(2026-12-21). 정책 검토용 초안이며, 아직 `backend/src/main/resources/schema.sql`에는 테이블이 없습니다. 기능을 만들 때 필요한 테이블부터 스키마에 옮깁니다.
+> 기준 화면: `꿈백화점_1221.html`(2026-12-21). 실제 테이블은 `backend/src/main/resources/schema.sql`이 기준이고, 기능을 만들 때마다 이 그림에서 스키마로 옮깁니다.
 > 특별관(경매)은 넣을지 정해지지 않아 테이블에서 뺐습니다. 넣기로 하면 `auction`, `bid`를 추가하고 `purchase`에 낙찰 연결 컬럼을 더합니다.
 
 ```mermaid
@@ -23,9 +23,9 @@ erDiagram
 
     member {
         BIGINT id PK
-        VARCHAR login_id UK "영문 소문자, 숫자, 밑줄 4~16자"
-        VARCHAR email UK
-        VARCHAR password_hash
+        VARCHAR login_id UK "영문 소문자, 숫자, 밑줄 4~16자, 소셜 회원은 NULL"
+        VARCHAR email UK "소셜 회원은 NULL 가능"
+        VARCHAR password_hash "BCrypt, 소셜 회원은 NULL"
         VARCHAR nickname "2~16자"
         DATETIME created_at
     }
@@ -52,7 +52,8 @@ erDiagram
         BIGINT id PK
         BIGINT member_id FK
         INT amount "+ 지급, - 차감"
-        VARCHAR reason "SIGNUP_GIFT, ATTENDANCE, STAR_CATCHER, PURCHASE, SALE, REVIEW"
+        VARCHAR reason "SIGNUP_GIFT, ATTENDANCE, STAR_CATCHER, PURCHASE, SALE, REVIEW_SENT, REVIEW_RECEIVED"
+        VARCHAR description "화면에 보여 줄 한 줄"
         BIGINT reference_id "관련 purchase/review id"
         DATETIME created_at
     }
@@ -160,3 +161,5 @@ erDiagram
 - **constellation_star.purchase_id UNIQUE**: 꿈 하나가 별 두 개가 되지 않게 막습니다.
 - **탈퇴 시 NULL이 되는 FK**: 탈퇴하면 그 회원의 데이터는 지우지만, 다른 사람에게 건넨 꿈은 구매자가 계속 읽어야 하고, 판매자가 받은 사연과 고마운 마음도 남아야 합니다. 그래서 거래로 이어진 행은 지우지 않고 탈퇴한 쪽 회원 ID만 NULL로 끊습니다.
 - **wallet.balance CHECK >= 0**: 코드 실수로 잔액이 음수가 되는 것을 DB가 마지막으로 막습니다.
+- **두 지갑을 같이 바꿀 때 잠그는 순서**: 구매(구매자 -30, 판매자 +30)와 고마운 마음(+10, +10)은 두 지갑을 같이 바꿉니다. A가 B의 방울을, B가 A의 방울을 동시에 사면 서로 상대가 잠근 행을 기다리는 데드락이 생길 수 있어서, 먼저 `SELECT ... FOR UPDATE ... ORDER BY member_id`로 작은 ID부터 잠급니다.
+- **회원 FK의 ON DELETE**: 지갑, 별빛 내역, 출석처럼 "내 것만" 담는 테이블은 `ON DELETE CASCADE`라 회원 행을 지우면 같이 지워집니다. 꿈, 방울, 구매처럼 다른 사람과 이어진 행은 탈퇴 처리 코드가 회원 ID를 NULL로 끊거나 지웁니다.
