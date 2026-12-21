@@ -6,4 +6,73 @@
         INSERT INTO purchase (bubble_id, buyer_id, seller_id, paid_amount, buyer_note, status, purchased_at)
         VALUES (#{bubbleId}, #{buyerId}, #{sellerId}, #{paidAmount}, #{buyerNote}, #{status}, #{purchasedAt})
     </insert>
+
+    <!-- reviewed는 고마운 마음 기능이 생기면 review 테이블에서 채운다. 그 전에는 항상 false -->
+    <sql id="viewColumns">
+        p.id, p.bubble_id, b.dream_id, b.tag, b.mood, b.message_to_buyer, p.buyer_note, p.status,
+        p.purchased_at, p.opened_at, p.effect_until, FALSE AS reviewed
+    </sql>
+
+    <select id="findViewsByBuyerId" resultType="com.mongsang.bubble.domain.PurchaseView">
+        SELECT <include refid="viewColumns"/>
+        FROM purchase p
+        JOIN bubble b ON b.id = p.bubble_id
+        WHERE p.buyer_id = #{buyerId}
+        ORDER BY p.id DESC
+    </select>
+
+    <select id="findViewByIdAndBuyerId" resultType="com.mongsang.bubble.domain.PurchaseView">
+        SELECT <include refid="viewColumns"/>
+        FROM purchase p
+        JOIN bubble b ON b.id = p.bubble_id
+        WHERE p.id = #{id}
+          AND p.buyer_id = #{buyerId}
+    </select>
+
+    <select id="findExpiredEffectIds" resultType="long">
+        SELECT id
+        FROM purchase
+        WHERE buyer_id = #{buyerId}
+          AND status = 'APPLIED'
+          AND effect_until &lt;= #{now}
+        ORDER BY id
+    </select>
+
+    <select id="findActiveEffect" resultType="com.mongsang.bubble.domain.PurchaseView">
+        SELECT <include refid="viewColumns"/>
+        FROM purchase p
+        JOIN bubble b ON b.id = p.bubble_id
+        WHERE p.buyer_id = #{buyerId}
+          AND p.status = 'APPLIED'
+          AND p.effect_until &gt; #{now}
+        ORDER BY p.id DESC
+        LIMIT 1
+    </select>
+
+    <update id="markOpened">
+        UPDATE purchase
+        SET opened_at = #{now}
+        WHERE id = #{id}
+          AND buyer_id = #{buyerId}
+          AND opened_at IS NULL
+    </update>
+
+    <update id="applyEffect">
+        UPDATE purchase
+        SET status = 'APPLIED',
+            effect_until = #{effectUntil}
+        WHERE id = #{id}
+          AND buyer_id = #{buyerId}
+          AND status = 'KEPT'
+          AND opened_at IS NOT NULL
+    </update>
+
+    <update id="markStar">
+        UPDATE purchase
+        SET status = 'STAR',
+            starred_at = #{now}
+        WHERE id = #{id}
+          AND buyer_id = #{buyerId}
+          AND status = 'APPLIED'
+    </update>
 </mapper>
