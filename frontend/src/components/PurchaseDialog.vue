@@ -90,6 +90,8 @@ async function pay() {
     return
   }
   session.setBalance(result.balance)
+  // 헤더의 꿈병도 서버 기준으로 다시 받아 옵니다. 실패해도 구매는 끝났으니 화면은 그대로 둡니다.
+  session.load().catch(() => {})
   emit('purchased', result)
   paying.value = false
   step.value = 'delivering'

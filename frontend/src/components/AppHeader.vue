@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import DreamFlask from '@/components/DreamFlask.vue'
 import PixelSprite from '@/components/PixelSprite.vue'
 import { MOON_SPRITE, PIXEL_PALETTE, STAR_SPRITE } from '@/constants/sprites'
 import { useAuthDialogStore } from '@/stores/authDialog'
@@ -90,6 +91,15 @@ onUnmounted(() => {
       </nav>
       <div class="hdr-tools">
         <template v-if="session.isLoggedIn">
+          <RouterLink
+            class="mini-flask"
+            :to="{ name: 'my-page' }"
+            :title="`내 꿈병 ${session.me.flask?.length ?? 0}방울 · 마이페이지에서 보기`"
+            :aria-label="`내 꿈병 ${session.me.flask?.length ?? 0}방울, 마이페이지로 이동`"
+            data-testid="mini-flask"
+          >
+            <DreamFlask :tags="session.me.flask ?? []" :scale="1.8" />
+          </RouterLink>
           <RouterLink
             class="wallet"
             :class="{ bump: walletBump }"
@@ -218,6 +228,12 @@ nav a.active {
 .login-btn {
   padding: 7px 14px;
   font-size: 13px;
+}
+
+.mini-flask {
+  display: flex;
+  align-items: center;
+  margin-right: 6px;
 }
 
 .wallet {
