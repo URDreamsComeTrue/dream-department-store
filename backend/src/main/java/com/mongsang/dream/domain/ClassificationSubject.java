@@ -3,7 +3,7 @@ package com.mongsang.dream.domain;
 import java.util.Objects;
 
 /**
- * "누가 꿈을 분류했는지"를 나타낸다. 하루 1번을 세는 기준이다.
+ * "누가 꿈을 분류했는지"를 나타낸다. 하루 분류 횟수를 세는 기준이다.
  *
  * <p>회원이면 회원 ID, 비회원이면 브라우저 쿠키에 담긴 무작위 ID로 구분한다.
  *

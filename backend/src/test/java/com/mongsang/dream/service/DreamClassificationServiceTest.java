@@ -9,6 +9,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willAnswer;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.mongsang.common.config.ClockConfig;
@@ -18,6 +19,7 @@ import com.mongsang.common.policy.DreamPolicy;
 import com.mongsang.dream.classifier.DreamClassification;
 import com.mongsang.dream.classifier.DreamClassifier;
 import com.mongsang.dream.classifier.DreamClassifierException;
+import com.mongsang.dream.domain.ClassificationOutcome;
 import com.mongsang.dream.domain.ClassificationSubject;
 import com.mongsang.dream.domain.ClassificationUsage;
 import com.mongsang.dream.domain.DreamTag;
@@ -62,27 +64,58 @@ class DreamClassificationServiceTest {
     }
 
     @Test
-    @DisplayName("성공하면 AI 결과를 돌려주고, 서울 날짜로 사용 기록을 남긴다")
+    @DisplayName("성공하면 AI 결과와 오늘 남은 횟수를 돌려주고, 서울 날짜 1번 칸으로 사용 기록을 남긴다")
     void classifySuccess() {
         // given
         givenInsertAssignsId();
         given(dreamClassifier.classify("문이 열리는 꿈")).willReturn(GOOD_RESULT);
+        given(classificationUsageMapper.countByDateAndSubject(SEOUL_TODAY, "guest:guest-1"))
+                .willReturn(1);
 
         // when
-        DreamClassification result = service.classify("  문이 열리는 꿈  ", ClassificationSubject.guest("guest-1"), IP);
+        ClassificationOutcome result = service.classify("  문이 열리는 꿈  ", ClassificationSubject.guest("guest-1"), IP);
 
         // then
-        assertThat(result).isEqualTo(GOOD_RESULT);
+        assertThat(result.classification()).isEqualTo(GOOD_RESULT);
+        assertThat(result.remainingToday()).isEqualTo(DreamPolicy.DAILY_CLASSIFICATION_LIMIT_PER_SUBJECT - 1);
         ArgumentCaptor<ClassificationUsage> captor = ArgumentCaptor.forClass(ClassificationUsage.class);
         verify(classificationUsageMapper).insert(captor.capture());
         assertThat(captor.getValue().getUsageDate()).isEqualTo(SEOUL_TODAY);
         assertThat(captor.getValue().getSubjectKey()).isEqualTo("guest:guest-1");
+        assertThat(captor.getValue().getSlot()).isEqualTo(1);
         assertThat(captor.getValue().getMemberId()).isNull();
         verify(classificationUsageMapper, never()).deleteById(anyLong());
     }
 
     @Test
-    @DisplayName("오늘 이미 분류했으면 D001이고 AI를 부르지 않는다")
+    @DisplayName("앞 칸이 차 있으면 다음 빈 칸에 기록한다")
+    void nextFreeSlot() {
+        // given
+        willThrow(new DuplicateKeyException("slot 1"))
+                .willAnswer(invocation -> {
+                    assignId(invocation.getArgument(0));
+                    return null;
+                })
+                .given(classificationUsageMapper)
+                .insert(any());
+        given(dreamClassifier.classify(anyString())).willReturn(GOOD_RESULT);
+        given(classificationUsageMapper.countByDateAndSubject(SEOUL_TODAY, "member:1"))
+                .willReturn(2);
+
+        // when
+        ClassificationOutcome result = service.classify("꿈 이야기", ClassificationSubject.member(1L), IP);
+
+        // then
+        ArgumentCaptor<ClassificationUsage> captor = ArgumentCaptor.forClass(ClassificationUsage.class);
+        verify(classificationUsageMapper, times(2)).insert(captor.capture());
+        assertThat(captor.getAllValues())
+                .extracting(ClassificationUsage::getSlot)
+                .containsExactly(1, 2);
+        assertThat(result.remainingToday()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("오늘 칸을 다 썼으면 D001이고 AI를 부르지 않는다")
     void alreadyUsedToday() {
         // given
         willThrow(new DuplicateKeyException("duplicate"))
@@ -94,6 +127,8 @@ class DreamClassificationServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.CLASSIFICATION_ALREADY_USED_TODAY);
+        verify(classificationUsageMapper, times(DreamPolicy.DAILY_CLASSIFICATION_LIMIT_PER_SUBJECT))
+                .insert(any());
         verify(dreamClassifier, never()).classify(anyString());
     }
 
@@ -143,10 +178,10 @@ class DreamClassificationServiceTest {
         given(dreamClassifier.classify(anyString())).willReturn(GOOD_RESULT);
 
         // when
-        DreamClassification result = service.classify("꿈 이야기", ClassificationSubject.guest("g"), IP);
+        ClassificationOutcome result = service.classify("꿈 이야기", ClassificationSubject.guest("g"), IP);
 
         // then
-        assertThat(result).isEqualTo(GOOD_RESULT);
+        assertThat(result.classification()).isEqualTo(GOOD_RESULT);
     }
 
     @Test
@@ -180,13 +215,16 @@ class DreamClassificationServiceTest {
     /** 실제 MyBatis처럼 INSERT 후 id를 채워 준다. */
     private void givenInsertAssignsId() {
         willAnswer(invocation -> {
-                    ClassificationUsage usage = invocation.getArgument(0);
-                    Field id = ClassificationUsage.class.getDeclaredField("id");
-                    id.setAccessible(true);
-                    id.set(usage, USAGE_ID);
+                    assignId(invocation.getArgument(0));
                     return null;
                 })
                 .given(classificationUsageMapper)
                 .insert(any());
+    }
+
+    private static void assignId(ClassificationUsage usage) throws ReflectiveOperationException {
+        Field id = ClassificationUsage.class.getDeclaredField("id");
+        id.setAccessible(true);
+        id.set(usage, USAGE_ID);
     }
 }

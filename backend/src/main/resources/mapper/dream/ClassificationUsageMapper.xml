@@ -3,8 +3,8 @@
 <mapper namespace="com.mongsang.dream.mapper.ClassificationUsageMapper">
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO classification_usage (usage_date, subject_key, member_id, client_ip, created_at)
-        VALUES (#{usageDate}, #{subjectKey}, #{memberId}, #{clientIp}, #{createdAt})
+        INSERT INTO classification_usage (usage_date, subject_key, slot, member_id, client_ip, created_at)
+        VALUES (#{usageDate}, #{subjectKey}, #{slot}, #{memberId}, #{clientIp}, #{createdAt})
     </insert>
 
     <select id="countByDateAndClientIp" resultType="int">
@@ -12,6 +12,13 @@
         FROM classification_usage
         WHERE usage_date = #{usageDate}
           AND client_ip = #{clientIp}
+    </select>
+
+    <select id="countByDateAndSubject" resultType="int">
+        SELECT COUNT(*)
+        FROM classification_usage
+        WHERE usage_date = #{usageDate}
+          AND subject_key = #{subjectKey}
     </select>
 
     <select id="countByDate" resultType="int">
