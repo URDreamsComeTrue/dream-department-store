@@ -2,6 +2,7 @@ package com.mongsang.dream.mapper;
 
 import com.mongsang.dream.domain.Dream;
 import com.mongsang.dream.domain.DreamStatus;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
@@ -41,4 +42,20 @@ public interface DreamMapper {
      * @return 지운 행 수 (0 또는 1)
      */
     int deleteIfKept(@Param("id") long id, @Param("memberId") long memberId);
+
+    /** 꿈 하나 (주인 상관없이). 데려온 꿈의 이야기를 구매자에게 보여 줄 때 쓴다 */
+    Optional<Dream> findById(@Param("id") long id);
+
+    /**
+     * 상태를 from에서 to로 바꾼다. 지금 상태가 from일 때만 바뀐다. (조건부 UPDATE)
+     *
+     * @param memberId null이면 주인을 따지지 않는다
+     * @return 바뀐 행 수 (0 또는 1)
+     */
+    int changeStatus(
+            @Param("id") long id,
+            @Param("memberId") Long memberId,
+            @Param("from") DreamStatus from,
+            @Param("to") DreamStatus to,
+            @Param("now") LocalDateTime now);
 }

@@ -45,4 +45,21 @@
           AND member_id = #{memberId}
           AND status = 'KEPT'
     </delete>
+
+    <select id="findById" resultType="com.mongsang.dream.domain.Dream">
+        SELECT <include refid="dreamColumns"/>
+        FROM dream
+        WHERE id = #{id}
+    </select>
+
+    <update id="changeStatus">
+        UPDATE dream
+        SET status = #{to},
+            updated_at = #{now}
+        WHERE id = #{id}
+          AND status = #{from}
+        <if test="memberId != null">
+          AND member_id = #{memberId}
+        </if>
+    </update>
 </mapper>

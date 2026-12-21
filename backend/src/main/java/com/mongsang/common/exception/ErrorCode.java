@@ -27,8 +27,14 @@ public enum ErrorCode {
     NOTE_NOT_FOUND(HttpStatus.NOT_FOUND, "N001", "쪽지를 찾을 수 없어요."),
     NOTE_TOO_MANY(HttpStatus.CONFLICT, "N002", "벽난로에 쪽지가 너무 많아요. 몇 장을 먼저 태워 주세요."),
 
-    // 별빛 지갑 (B002는 API 명세의 예시 코드를 그대로 쓴다)
+    // 꿈 방울 진열장, 별빛 지갑 (B002는 API 명세의 예시 코드를 그대로 쓴다)
+    BUBBLE_NOT_FOUND(HttpStatus.NOT_FOUND, "B001", "방울을 찾을 수 없어요."),
     INSUFFICIENT_STARLIGHT(HttpStatus.UNPROCESSABLE_CONTENT, "B002", "별빛이 부족해요."),
+    DREAM_ALREADY_LISTED(HttpStatus.CONFLICT, "B003", "이미 다른 분을 기다리는 꿈이에요."),
+    ONLY_GOOD_DREAM_LISTABLE(HttpStatus.UNPROCESSABLE_CONTENT, "B004", "길몽만 진열장에 맡길 수 있어요."),
+    OWN_BUBBLE_NOT_PURCHASABLE(HttpStatus.UNPROCESSABLE_CONTENT, "B005", "내가 맡긴 꿈은 데려올 수 없어요."),
+    BUBBLE_ALREADY_TAKEN(HttpStatus.CONFLICT, "B006", "앗, 방금 다른 분이 데려간 꿈이에요."),
+    BUBBLE_TAKEN_NOT_WITHDRAWABLE(HttpStatus.CONFLICT, "B007", "방금 누군가 데려가서 진열을 취소할 수 없어요."),
 
     // 출석, 별빛 잡기
     ALREADY_CHECKED_IN(HttpStatus.CONFLICT, "W001", "오늘은 이미 출석했어요."),
