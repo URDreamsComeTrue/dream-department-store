@@ -6,9 +6,10 @@ const props = defineProps({
   rows: { type: Array, required: true },
   palette: { type: Object, required: true },
   scale: { type: Number, default: 1 },
+  flip: { type: Boolean, default: false },
 })
 
-const sprite = computed(() => toPixelRects(props.rows, props.palette))
+const sprite = computed(() => toPixelRects(props.rows, props.palette, { flip: props.flip }))
 </script>
 
 <template>
