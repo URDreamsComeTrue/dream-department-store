@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import * as bubbleApi from '@/api/bubbleApi'
 import * as purchaseApi from '@/api/purchaseApi'
 import { ApiError, errorMessage } from '@/api/ApiError'
@@ -13,6 +13,7 @@ import ScratchSeal from '@/components/ScratchSeal.vue'
 import { useTimers } from '@/composables/useTimers'
 import { BUYER_NOTE_MAX_LENGTH } from '@/constants/policy'
 import { CAT_SPRITE, PIXEL_PALETTE } from '@/constants/sprites'
+import { useFlaskMotionStore } from '@/stores/flaskMotion'
 import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
 
@@ -29,8 +30,11 @@ const emit = defineEmits(['close', 'purchased', 'gone'])
 
 const DELIVERY_MS = 1000
 const REVEAL_MS = 2100
+/** 방울이 꿈병에 스며들며 한 칸 차오르는 시간 */
+const RISE_MS = 900
 
 const session = useSessionStore()
+const flaskMotion = useFlaskMotionStore()
 const toast = useToastStore()
 const timers = useTimers()
 
@@ -50,6 +54,7 @@ const flaskTags = computed(() =>
 watch(
   () => props.bubble,
   (bubble) => {
+    if (!bubble) flaskMotion.release()
     timers.clearAll()
     step.value = 'confirm'
     buyerNote.value = ''
@@ -60,6 +65,9 @@ watch(
   },
   { immediate: true },
 )
+
+// 창이 닫히지 않은 채 화면을 떠나도 헤더 연출은 이어서 합니다.
+onUnmounted(() => flaskMotion.release())
 
 async function loadFlask() {
   try {
@@ -90,6 +98,8 @@ async function pay() {
     return
   }
   session.setBalance(result.balance)
+  // 창을 닫으면 헤더 꿈병으로 방울이 날아가는 연출을 합니다.
+  flaskMotion.queue(bubble.tag)
   // 헤더의 꿈병도 서버 기준으로 다시 받아 옵니다. 실패해도 구매는 끝났으니 화면은 그대로 둡니다.
   session.load().catch(() => {})
   emit('purchased', result)
@@ -153,7 +163,14 @@ async function opened() {
       </div>
       <div class="pour">
         <div class="falling"><DropSprite :tag="bubble.tag" :scale="3" /></div>
-        <DreamFlask :tags="flaskTags" :scale="8" :blink-new="delivered" />
+        <DreamFlask
+          :key="delivered ? 'after' : 'before'"
+          :tags="flaskTags"
+          :scale="8"
+          :rise-from="flaskBefore.length"
+          :rise-ms="delivered ? RISE_MS : 0"
+          :layout="flaskBefore.length + 1"
+        />
         <div class="cat">
           <div class="speech">{{ delivered ? '잘 담겼어요!' : '배달 왔어요!' }}</div>
           <div class="cat-sprite">
