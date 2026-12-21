@@ -84,6 +84,13 @@ describe('BubbleShowcaseView', () => {
     await wrapper.get('.pay-btn').trigger('click')
     await flush()
 
+    // 별빛이 지갑에서 방울로 날아가는 동안에는 확인 화면에 머물고 잔액도 아직 그대로다.
+    expect(wrapper.findAll('.fly-star')).toHaveLength(5)
+    expect(wrapper.get('.pay-btn').text()).toBe('꿈값을 건네는 중...')
+    expect(session.me.balance).toBe(500)
+    await vi.advanceTimersByTimeAsync(1300)
+    await flush()
+
     expect(session.me.balance).toBe(470)
     expect(wrapper.get('.pour-title').text()).toContain('배달')
     await vi.advanceTimersByTimeAsync(2100)

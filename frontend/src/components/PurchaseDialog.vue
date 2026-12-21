@@ -10,6 +10,7 @@ import DropSprite from '@/components/DropSprite.vue'
 import PixelModal from '@/components/PixelModal.vue'
 import PixelSprite from '@/components/PixelSprite.vue'
 import ScratchSeal from '@/components/ScratchSeal.vue'
+import StarFlight from '@/components/StarFlight.vue'
 import { useTimers } from '@/composables/useTimers'
 import { BUYER_NOTE_MAX_LENGTH } from '@/constants/policy'
 import { CAT_SPRITE, PIXEL_PALETTE } from '@/constants/sprites'
@@ -19,7 +20,7 @@ import { useToastStore } from '@/stores/toast'
 
 /*
  * 데려오기 창 (S06, F16 구매, F18 봉인 열기)
- * 1) 공개 정보와 앞둔 날 사연 -> 2) 꿈값 치르기 -> 3) 별냥이 배달 연출 -> 4) 봉인 긁기
+ * 1) 공개 정보와 앞둔 날 사연 -> 2) 꿈값 치르기(헤더 지갑에서 별빛이 방울로 날아감) -> 3) 별냥이 배달 연출 -> 4) 봉인 긁기
  * 결제와 배달 연출 중에는 창이 닫히지 않고, 버튼은 요청 중 비활성화해서 두 번 결제되지 않게 합니다.
  */
 const props = defineProps({
@@ -45,6 +46,8 @@ const paying = ref(false)
 const flaskBefore = ref([])
 const delivered = ref(false)
 const detail = ref(null)
+const dropEl = ref(null)
+const starFlight = ref(null)
 
 const busy = computed(() => paying.value || step.value === 'delivering')
 const flaskTags = computed(() =>
@@ -67,7 +70,11 @@ watch(
 )
 
 // 창이 닫히지 않은 채 화면을 떠나도 헤더 연출은 이어서 합니다.
-onUnmounted(() => flaskMotion.release())
+let unmounted = false
+onUnmounted(() => {
+  unmounted = true
+  flaskMotion.release()
+})
 
 async function loadFlask() {
   try {
@@ -86,6 +93,8 @@ async function pay() {
     return
   }
   paying.value = true
+  // 시안처럼 누르자마자 별빛이 헤더 지갑에서 방울로 날아갑니다. 서버 요청은 그동안 같이 보냅니다.
+  const flight = starFlight.value?.fly(document.querySelector('[data-wallet-anchor]'), dropEl.value)
   let result
   try {
     result = await bubbleApi.purchaseBubble(bubble.id, buyerNote.value.trim())
@@ -97,13 +106,18 @@ async function pay() {
     }
     return
   }
-  session.setBalance(result.balance)
   // 창을 닫으면 헤더 꿈병으로 방울이 날아가는 연출을 합니다.
   flaskMotion.queue(bubble.tag)
+  // 별빛이 다 도착한 뒤에 잔액을 줄이고 배달 화면으로 넘어갑니다.
+  // 연출 중에 화면을 떠나도 fly는 바로 끝나므로 잔액 반영은 빠지지 않습니다.
+  await flight
+  session.setBalance(result.balance)
   // 헤더의 꿈병도 서버 기준으로 다시 받아 옵니다. 실패해도 구매는 끝났으니 화면은 그대로 둡니다.
   session.load().catch(() => {})
   emit('purchased', result)
   paying.value = false
+  // 별이 나는 동안 화면을 떠났으면 배달 연출은 하지 않습니다. (남은 타이머가 생기지 않게)
+  if (unmounted || props.bubble !== bubble) return
   step.value = 'delivering'
   const detailRequest = purchaseApi.fetchPurchase(result.purchaseId).catch(() => null)
   timers.later(() => {
@@ -128,7 +142,7 @@ async function opened() {
   <PixelModal :open="!!bubble" :busy="busy" label="꿈 데려오기" @close="emit('close')">
     <template v-if="bubble && step === 'confirm'">
       <div class="center">
-        <div class="bob drop">
+        <div ref="dropEl" class="bob drop">
           <DropSprite :tag="bubble.tag" :scale="9" />
         </div>
         <div class="tag-row">
@@ -193,6 +207,7 @@ async function opened() {
       </template>
     </template>
   </PixelModal>
+  <StarFlight ref="starFlight" />
 </template>
 
 <style scoped>

@@ -4,6 +4,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import { phraseTemplateTransform } from './src/utils/phraseTemplateTransform.js'
 
 /*
  * 개발 서버(npm run dev, http://localhost:5173)로 들어온 /api 요청을 백엔드(http://localhost:8080)로 넘깁니다.
@@ -18,7 +19,8 @@ export const API_PROXY_TARGET = process.env.MONGSANG_API_TARGET || 'http://local
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
-    vue(),
+    // 템플릿에 적은 한국어 문장을 문맥 단위로 묶어 줄바꿈합니다. (src/utils/phraseTemplateTransform.js)
+    vue({ template: { compilerOptions: { nodeTransforms: [phraseTemplateTransform] } } }),
     vueDevTools(),
   ],
   server: {

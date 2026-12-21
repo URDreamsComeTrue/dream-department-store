@@ -1,4 +1,5 @@
 <script setup>
+import PhraseText from '@/components/PhraseText.vue'
 // 봉인 안쪽의 꿈 편지: 꿈 이야기, 풀이, 맡긴 분이 남긴 말
 defineProps({
   content: { type: String, required: true },
@@ -10,10 +11,10 @@ defineProps({
 <template>
   <div class="letter">
     <div class="k">꿈 이야기</div>
-    <p>{{ content }}</p>
+    <p><PhraseText :text="content" /></p>
     <template v-if="reading">
       <div class="k">꿈 풀이</div>
-      <p>{{ reading }}</p>
+      <p><PhraseText :text="reading" /></p>
     </template>
     <p class="note">풀이는 우리 풍습 속 상징을 소개하는 것이며, 현실의 결과를 약속하지 않아요.</p>
     <p v-if="messageToBuyer" class="note">맡긴 분이 남긴 말: {{ messageToBuyer }}</p>

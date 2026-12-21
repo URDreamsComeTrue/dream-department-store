@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.wallet.mapper.AttendanceMapper">
+
+    <insert id="insert">
+        INSERT INTO attendance (member_id, attend_date, streak, reward, created_at)
+        VALUES (#{memberId}, #{attendDate}, #{streak}, #{reward}, #{createdAt})
+    </insert>
+
+    <select id="findByMemberIdAndDate" resultType="com.mongsang.wallet.domain.Attendance">
+        SELECT id, member_id, attend_date, streak, reward, created_at
+        FROM attendance
+        WHERE member_id = #{memberId}
+          AND attend_date = #{date}
+    </select>
+
+    <select id="findDatesBetween" resultType="java.time.LocalDate">
+        SELECT attend_date
+        FROM attendance
+        WHERE member_id = #{memberId}
+          AND attend_date &gt;= #{from}
+          AND attend_date &lt; #{to}
+        ORDER BY attend_date
+    </select>
+</mapper>

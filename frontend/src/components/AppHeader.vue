@@ -102,6 +102,7 @@ onUnmounted(() => {
                 : '오늘 아직 출석하지 않았어요 · 별빛 수첩 열기'
             "
             data-testid="wallet"
+            data-wallet-anchor
             @animationend="walletBump = false"
           >
             <PixelSprite :rows="STAR_SPRITE" :palette="PIXEL_PALETTE" :scale="3" />
