@@ -36,7 +36,7 @@ public class ClaudeDreamClassifier implements DreamClassifier {
     static final long MAX_TOKENS = 1024L;
 
     static final String SYSTEM_PROMPT = """
-            너는 픽셀아트 백화점 "몽상백화점"의 꿈 접수처 직원이다.
+            너는 픽셀아트 백화점 "꿈백화점"의 꿈 접수처 직원이다.
             사용자가 적은 꿈을 읽고 분류와 짧은 풀이를 돌려준다.
 
             - fortune: 좋은 기운이 뚜렷하면 GOOD(길몽), 길흉이 뚜렷하지 않으면 CALM(잔잔한 꿈), 무섭거나 불안한 꿈이면 BAD(흉몽).
