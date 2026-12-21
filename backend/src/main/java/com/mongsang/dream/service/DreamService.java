@@ -7,6 +7,7 @@ import com.mongsang.dream.domain.Dream;
 import com.mongsang.dream.domain.DreamKeepResult;
 import com.mongsang.dream.domain.DreamListFilter;
 import com.mongsang.dream.domain.DreamSlice;
+import com.mongsang.dream.domain.DreamStatus;
 import com.mongsang.dream.domain.Fortune;
 import com.mongsang.dream.mapper.DreamMapper;
 import java.time.Clock;
@@ -92,6 +93,50 @@ public class DreamService {
         int deleted = dreamMapper.deleteIfKept(dreamId, memberId);
         if (deleted == 0) {
             throw failureReason(memberId, dreamId);
+        }
+    }
+
+    /** 내 꿈 하나. 남의 꿈이거나 없으면 404(D004) */
+    public Dream getMine(long memberId, long dreamId) {
+        return dreamMapper
+                .findByIdAndMemberId(dreamId, memberId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.DREAM_NOT_FOUND));
+    }
+
+    /** 꿈 하나 (주인 상관없이). 데려온 꿈의 이야기를 구매자에게 보여 줄 때 쓴다 */
+    public Optional<Dream> findById(long dreamId) {
+        return dreamMapper.findById(dreamId);
+    }
+
+    /**
+     * 내 보관 꿈을 진열 중(SEALED)으로 바꾼다. 이미 진열 중이거나 데려간 꿈이면 409(B003).
+     *
+     * <p>KEPT일 때만 바뀌는 조건부 UPDATE라서, 같은 꿈을 동시에 두 번 맡겨도 하나만 성공한다.
+     */
+    public void seal(long memberId, long dreamId) {
+        if (dreamMapper.changeStatus(dreamId, memberId, DreamStatus.KEPT, DreamStatus.SEALED, now()) == 0) {
+            throw new BusinessException(ErrorCode.DREAM_ALREADY_LISTED);
+        }
+    }
+
+    /** 진열을 취소한 꿈을 보관함으로 돌려놓는다 (SEALED -> KEPT) */
+    public void unseal(long dreamId) {
+        requireChanged(dreamMapper.changeStatus(dreamId, null, DreamStatus.SEALED, DreamStatus.KEPT, now()), dreamId);
+    }
+
+    /** 누가 데려간 꿈으로 바꾼다 (SEALED -> GIVEN) */
+    public void markGiven(long dreamId) {
+        requireChanged(dreamMapper.changeStatus(dreamId, null, DreamStatus.SEALED, DreamStatus.GIVEN, now()), dreamId);
+    }
+
+    private LocalDateTime now() {
+        return LocalDateTime.now(clock);
+    }
+
+    /** 방울 상태와 꿈 상태가 어긋났다면 코드 실수다. 트랜잭션을 되돌리도록 예외를 던진다 */
+    private static void requireChanged(int changed, long dreamId) {
+        if (changed == 0) {
+            throw new IllegalStateException("dream status out of sync: dreamId=" + dreamId);
         }
     }
 

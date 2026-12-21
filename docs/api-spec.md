@@ -131,10 +131,10 @@
 
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
-| `POST /bubbles` | O | `{ "dreamId"?, "content"?, "tag", "messageToBuyer"? }` | `201 Bubble`. 보관한 꿈이면 `dreamId`, 오늘의 꿈에서 바로 맡기면 `content`(서버가 보관 후 진열). `GOOD`만, `KEPT`인 꿈만. 꿈 `KEPT -> SEALED`를 조건부 UPDATE로 바꿔 중복 진열을 막음. 별빛 지급 없음 |
-| `GET /bubbles?tag=인연&page=0` | X | 필터 | `{ id, tag, mood, wish, price, mine, takenByMe }` 목록. **꿈 이야기, 풀이, 남긴 말 필드 없음** |
-| `POST /bubbles/{bubbleId}/purchase` | O | `{ "buyerNote"? }` (60자) | `201 { "purchaseId", "bubbleId", "price", "balance" }`. 한 트랜잭션: 방울 `ON_SALE -> SOLD` 조건부 UPDATE(0행이면 `409`), 구매자 잔액 차감(부족하면 `422`), 판매자 +30, 꿈 `GIVEN`, purchase 생성, 별빛 내역 2줄. 자기 방울이면 `422` |
-| `POST /bubbles/{bubbleId}/withdraw` | O | 없음 | `200`. 판매자만, `ON_SALE -> WITHDRAWN` 조건부 UPDATE(이미 팔렸으면 `409`), 꿈 `SEALED -> KEPT` |
+| `POST /bubbles` | O | `{ "dreamId"?, "content"?, "classificationToken"?, "tag", "messageToBuyer"? }` | `201 Bubble` (구현됨). 보관한 꿈이면 `dreamId`, 오늘의 꿈에서 바로 맡기면 `content`와 분류 때 받은 `classificationToken`(서버가 보관 후 진열, 프론트 요청으로 추가). 둘 중 하나만 보내야 하고 아니면 `400`. `tag`는 진열장에 보일 기운(6종 한국어 이름), `messageToBuyer` 80자. `GOOD`만(`422 B004`), `KEPT`인 꿈만. 꿈 `KEPT -> SEALED`를 조건부 UPDATE로 바꿔 중복 진열을 막음(`409 B003`). 별빛 지급 없음 |
+| `GET /bubbles?tag=인연&page=0&size=20` | X | 필터(`전체`나 생략이면 모두, 모르는 기운은 `400`), 페이지 | `{ "bubbles": [{ id, tag, mood, wish, price, status, mine, takenByMe, createdAt }], "page", "size", "hasNext" }` 최신순 (구현됨). 진열 중인 방울과, 로그인했으면 내가 데려간 방울도 보임. **꿈 이야기, 풀이, 남긴 말 필드 없음** |
+| `POST /bubbles/{bubbleId}/purchase` | O | `{ "buyerNote"? }` (60자, 본문 생략 가능) | `201 { "purchaseId", "bubbleId", "price", "balance" }` (구현됨). 한 트랜잭션: 방울 `ON_SALE -> SOLD` 조건부 UPDATE(0행이면 `409 B006`), purchase 생성, 두 지갑을 작은 member_id부터 잠근 뒤 구매자 차감(부족하면 `422 B002`, 전체 되돌림), 판매자 +30, 꿈 `GIVEN`, 별빛 내역 2줄. 자기 방울이면 `422 B005`, 없거나 취소된 방울은 `404 B001` |
+| `POST /bubbles/{bubbleId}/withdraw` | O | 없음 | `200 { "bubbleId", "status": "WITHDRAWN" }` (구현됨). 판매자만, `ON_SALE -> WITHDRAWN` 조건부 UPDATE, 꿈 `SEALED -> KEPT`. 그사이 팔렸으면 `409 B007`, 남의 방울이나 없는 방울은 `404 B001` |
 | `GET /me/purchases` | O | 페이지 | 데려온 꿈 목록: `{ id, tag, mood, wish, status, opened, effectUntil, reviewed }`. `status`는 `KEPT`(데려옴), `APPLIED`(효과 중), `STAR`(별이 됨) |
 | `GET /me/purchases/{purchaseId}` | O | 없음 | 구매자만. 꿈 이야기, 풀이, 맡긴 분이 남긴 말, 내가 남긴 사연 |
 | `POST /me/purchases/{purchaseId}/open` | O | 없음 | `204`. 봉인 연 시각 기록 (처음 한 번만) |

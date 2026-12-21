@@ -119,3 +119,50 @@ CREATE TABLE IF NOT EXISTS nightmare_note (
     KEY idx_nightmare_note_member (member_id, id),
     CONSTRAINT fk_nightmare_note_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 );
+
+-- 진열장의 꿈 방울. 꿈 하나에 방울 기록이 여러 개 생길 수 있다(진열 취소 후 다시 맡기기).
+-- "한 방울은 한 사람만"은 UPDATE ... WHERE status = 'ON_SALE' 조건부 UPDATE로 지킨다.
+-- 보관 중인 꿈을 지우면 진열 취소된 예전 방울 기록도 같이 지워지도록 dream_id는 ON DELETE CASCADE.
+CREATE TABLE IF NOT EXISTS bubble (
+    id               BIGINT      NOT NULL AUTO_INCREMENT,
+    dream_id         BIGINT      NOT NULL,
+    seller_id        BIGINT      NULL     COMMENT '판매자 탈퇴 시 NULL',
+    buyer_id         BIGINT      NULL     COMMENT 'NULL이면 아직 안 팔림',
+    tag              VARCHAR(20) NOT NULL COMMENT '맡길 때 고른 기운 (한국어 이름)',
+    mood             VARCHAR(20) NOT NULL,
+    price            INT         NOT NULL,
+    message_to_buyer VARCHAR(80) NOT NULL COMMENT '데려갈 분에게 남기는 말, 없으면 빈 문자열',
+    status           VARCHAR(10) NOT NULL COMMENT 'ON_SALE, SOLD, WITHDRAWN',
+    created_at       DATETIME(6) NOT NULL,
+    sold_at          DATETIME(6) NULL,
+    PRIMARY KEY (id),
+    KEY idx_bubble_status (status, id),
+    KEY idx_bubble_tag_status (tag, status, id),
+    KEY idx_bubble_seller (seller_id, id),
+    KEY idx_bubble_buyer (buyer_id, id),
+    CONSTRAINT fk_bubble_dream FOREIGN KEY (dream_id) REFERENCES dream (id) ON DELETE CASCADE,
+    CONSTRAINT fk_bubble_seller FOREIGN KEY (seller_id) REFERENCES member (id),
+    CONSTRAINT fk_bubble_buyer FOREIGN KEY (buyer_id) REFERENCES member (id)
+);
+
+-- 데려온 꿈. 방울 하나에 구매 한 번(UNIQUE bubble_id). 봉인 열기, 24시간 효과, 별 되기가 모두 이 행에 이어진다.
+CREATE TABLE IF NOT EXISTS purchase (
+    id           BIGINT      NOT NULL AUTO_INCREMENT,
+    bubble_id    BIGINT      NOT NULL,
+    buyer_id     BIGINT      NULL     COMMENT '구매자 탈퇴 시 NULL',
+    seller_id    BIGINT      NULL     COMMENT '판매자 탈퇴 시 NULL',
+    paid_amount  INT         NOT NULL,
+    buyer_note   VARCHAR(60) NOT NULL COMMENT '앞둔 날 사연, 없으면 빈 문자열',
+    status       VARCHAR(10) NOT NULL COMMENT 'KEPT 데려옴, APPLIED 효과 중, STAR 별이 됨',
+    purchased_at DATETIME(6) NOT NULL,
+    opened_at    DATETIME(6) NULL     COMMENT '봉인 연 시각',
+    effect_until DATETIME(6) NULL     COMMENT '꿈 효과 끝나는 시각',
+    starred_at   DATETIME(6) NULL     COMMENT '별이 된 시각',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_purchase_bubble (bubble_id),
+    KEY idx_purchase_buyer (buyer_id, id),
+    KEY idx_purchase_seller (seller_id, id),
+    CONSTRAINT fk_purchase_bubble FOREIGN KEY (bubble_id) REFERENCES bubble (id),
+    CONSTRAINT fk_purchase_buyer FOREIGN KEY (buyer_id) REFERENCES member (id),
+    CONSTRAINT fk_purchase_seller FOREIGN KEY (seller_id) REFERENCES member (id)
+);

@@ -121,6 +121,7 @@ erDiagram
         BIGINT seller_id FK "판매자 탈퇴 시 NULL"
         INT paid_amount
         VARCHAR buyer_note "앞둔 날 사연 60자"
+        VARCHAR status "KEPT, APPLIED, STAR"
         DATETIME purchased_at
         DATETIME opened_at "봉인 연 시각"
         DATETIME effect_until "꿈 효과 끝나는 시각"
