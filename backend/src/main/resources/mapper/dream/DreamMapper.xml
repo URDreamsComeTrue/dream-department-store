@@ -69,4 +69,16 @@
           AND member_id = #{memberId}
         </if>
     </update>
+
+    <delete id="deleteNotGivenByMemberId">
+        DELETE FROM dream
+        WHERE member_id = #{memberId}
+          AND status IN ('KEPT', 'SEALED')
+    </delete>
+
+    <update id="detachMember">
+        UPDATE dream
+        SET member_id = NULL
+        WHERE member_id = #{memberId}
+    </update>
 </mapper>

@@ -51,4 +51,23 @@
           AND seller_id = #{sellerId}
           AND status = 'ON_SALE'
     </update>
+
+    <update id="withdrawAllBySeller">
+        UPDATE bubble
+        SET status = 'WITHDRAWN'
+        WHERE seller_id = #{sellerId}
+          AND status = 'ON_SALE'
+    </update>
+
+    <update id="detachSeller">
+        UPDATE bubble
+        SET seller_id = NULL
+        WHERE seller_id = #{sellerId}
+    </update>
+
+    <update id="detachBuyer">
+        UPDATE bubble
+        SET buyer_id = NULL
+        WHERE buyer_id = #{buyerId}
+    </update>
 </mapper>

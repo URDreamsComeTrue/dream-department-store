@@ -62,4 +62,10 @@ public interface DreamMapper {
             @Param("from") DreamStatus from,
             @Param("to") DreamStatus to,
             @Param("now") LocalDateTime now);
+
+    /** 탈퇴: 데려가지 않은 내 꿈(보관 중, 진열 중)을 지운다. 거둔 방울은 FK CASCADE로 함께 지워진다 */
+    int deleteNotGivenByMemberId(@Param("memberId") long memberId);
+
+    /** 탈퇴: 남은 내 꿈(데려가진 것)에서 회원 연결을 끊는다 */
+    int detachMember(@Param("memberId") long memberId);
 }

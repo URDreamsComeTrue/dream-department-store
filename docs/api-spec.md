@@ -59,7 +59,7 @@
 | `GET /auth/oauth2/{provider}/start` | X | `google` \| `kakao` \| `naver` (화면은 브라우저를 이 주소로 이동시키기만 함) | `302` 제공자 로그인 화면으로 (구현됨). 무작위 `state`를 세션에 저장. 제공자 설정(client-id/secret)이 없으면 `{base-url}/?socialError=unavailable`로 |
 | `GET /auth/oauth2/{provider}/callback` | X | 제공자가 붙여 주는 `code`, `state` | `302` (구현됨). `state`가 세션 값과 같아야 진행(CSRF 방지, 한 번만). 성공하면 새 세션 발급 후 `{base-url}/`로, 실패하면 `?socialError=cancelled\|state\|failed\|unavailable`. 처음이면 회원(아이디, 비밀번호 없음), 지갑, 가입 선물 100 생성. 제공자가 확인한 이메일이 기존 회원과 같으면 그 회원에 연결(구글, 카카오. 네이버는 확인 여부를 알려 주지 않아 연결하지 않음). `social_account` UNIQUE(provider, provider_user_id)로 동시에 처음 로그인해도 회원은 하나 |
 | `PATCH /me/nickname` | O | `{ "nickname" }` | `200 { "nickname" }` (구현됨). 앞뒤 공백을 빼고 2~16자 |
-| `DELETE /me/account` | O | `{ "password"? }` | `204`. 아이디/비밀번호 회원은 비밀번호 확인(틀리면 `422`), 소셜 회원은 생략. 한 트랜잭션으로 아래 "회원 탈퇴 처리"를 하고 세션을 끊음 |
+| `DELETE /me/account` | O | `{ "password"? }` | `204` (구현됨). 아이디/비밀번호 회원은 비밀번호 확인(틀리면 `422 A009`), 소셜 회원은 생략. 한 트랜잭션으로 아래 "회원 탈퇴 처리"를 하고 세션을 끊음. 같은 회원이 동시에 두 번 보내면 하나만 처리되고 나머지는 `401` |
 
 ### 회원 탈퇴 처리 (F39)
 
@@ -72,7 +72,7 @@
 | 진열 중인 방울 (`ON_SALE`) | 진열 취소 후 꿈과 함께 삭제 |
 | 다른 사람이 데려간 내 꿈 (`GIVEN`) | 구매자가 계속 읽을 수 있게 꿈과 방울은 남기고, 판매자 연결(`dream.member_id`, `bubble.seller_id`, `purchase.seller_id`)만 NULL로 끊음 |
 | 내가 데려온 꿈, 별, 꿈 효과 | 내 화면에서는 모두 사라짐. 판매자가 받은 사연과 고마운 마음은 판매자 소식으로 남기기 위해 `purchase.buyer_id`만 NULL로 끊고 별(`constellation_star`)은 삭제 |
-| 흉몽 쪽지, 분류 횟수 기록 | 삭제 |
+| 흉몽 쪽지, 분류 횟수 기록, 이메일 인증 기록 | 삭제 |
 
 탈퇴한 아이디와 이메일은 다시 가입할 수 있습니다.
 
