@@ -115,6 +115,22 @@ describe('MyPageView', () => {
     wrapper.unmount()
   })
 
+  it('잠꾸러기를 고르면 저장되고, 머리 모양 대신 모자와 잠옷을 고르게 한다', async () => {
+    const { server, state } = useTestServer()
+    await loginAs(server, 'test_buyer')
+    const { wrapper } = await mountMyPage('/my?tab=character')
+
+    const sleepy = wrapper.findAll('.avatar-choice').find((b) => b.text() === '잠꾸러기')
+    await sleepy.trigger('click')
+    await flush()
+
+    const buyer = state().members.find((member) => member.loginId === 'test_buyer')
+    expect(state().profiles[buyer.id]).toMatchObject({ avatar: 'sleepy', accessory: 'none' })
+    const labels = wrapper.findAll('.custom-row b').map((b) => b.text())
+    expect(labels).toEqual(['모자 색', '피부색', '눈 색', '잠옷', '단추', '소품'])
+    wrapper.unmount()
+  })
+
   it('비밀번호를 확인하고 동의하면 탈퇴하고 첫 화면으로 간다', async () => {
     const { server, state } = useTestServer()
     await loginAs(server, 'test_buyer')

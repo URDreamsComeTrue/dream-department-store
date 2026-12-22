@@ -41,7 +41,7 @@ public final class MemberPolicy {
 
     /** 꾸미기 항목마다 고를 수 있는 값. 첫 번째 값이 아니라 {@link #DEFAULT_PROFILE}이 기본값이다 */
     public static final Map<String, List<String>> PROFILE_CHOICES = Map.of(
-            "avatar", List.of("girl", "boy"),
+            "avatar", List.of("girl", "boy", "sleepy"),
             "hair", List.of("long", "bob", "short"),
             "hairColor", List.of("brown", "gold", "purple"),
             "skinTone", List.of("peach", "warm", "deep"),
