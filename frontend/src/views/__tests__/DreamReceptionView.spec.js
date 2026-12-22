@@ -152,4 +152,42 @@ describe('DreamReceptionView', () => {
     expect(buttonByText(wrapper, '진열장에 맡기기')).toBeUndefined()
     wrapper.unmount()
   })
+
+  it('길몽은 경매 점수를 보고 특별관에 올릴 수 있다', async () => {
+    const { server, state } = useTestServer()
+    await loginAs(server, 'test_buyer')
+    const { wrapper, router } = await mountWithPlugins(DreamReceptionView, { path: '/dream' })
+    await useSessionStore().load()
+    await classify(wrapper, GOOD_DREAM)
+    const push = vi.spyOn(router, 'push').mockResolvedValue()
+
+    await buttonByText(wrapper, '경매 점수 보기').trigger('click')
+    expect(wrapper.get('.auction-grade').text()).toMatch(/성급 꿈방울 · AI 감정 \d+점/)
+    const auctionButton = wrapper.get('.auction-btn')
+    auctionButton.trigger('click')
+    auctionButton.trigger('click')
+    await settle()
+
+    const dream = state().dreams.find((item) => item.content === GOOD_DREAM)
+    expect(dream.status).toBe('AUCTIONED')
+    expect(state().auctions.filter((item) => item.dreamId === dream.id)).toHaveLength(1)
+    expect(push).toHaveBeenCalledWith({ name: 'auction' })
+    wrapper.unmount()
+  })
+
+  it('비로그인으로 경매에 올리면 로그인한 뒤 이어서 올린다', async () => {
+    const { state } = useTestServer()
+    const { wrapper, router } = await mountWithPlugins(DreamReceptionView, { path: '/dream' })
+    await classify(wrapper, GOOD_DREAM)
+    vi.spyOn(router, 'push').mockResolvedValue()
+    await buttonByText(wrapper, '경매 점수 보기').trigger('click')
+    await wrapper.get('.auction-btn').trigger('click')
+    expect(useAuthDialogStore().isOpen).toBe(true)
+
+    await useSessionStore().login({ loginIdOrEmail: 'test_buyer', password: 'test1234' })
+    await settle()
+
+    expect(state().dreams.find((item) => item.content === GOOD_DREAM).status).toBe('AUCTIONED')
+    wrapper.unmount()
+  })
 })

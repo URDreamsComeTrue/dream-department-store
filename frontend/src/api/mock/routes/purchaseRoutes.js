@@ -28,6 +28,7 @@ export function purchaseSummary(state, purchase) {
     status: purchase.status,
     opened: !!purchase.openedAt,
     effectUntil: toIso(purchase.effectUntil),
+    fromAuction: !!bubble?.auctionId,
     reviewed: state.reviews.some((item) => item.purchaseId === purchase.id),
     createdAt: toIso(purchase.createdAt),
   }

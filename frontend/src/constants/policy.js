@@ -17,6 +17,15 @@ export const EFFECT_HOURS = 24
 export const CLASSIFICATIONS_PER_DAY = 3
 export const STARLIGHT_HISTORY_SIZE = 30
 
+/** 경매가 열려 있는 시간 */
+export const AUCTION_HOURS = 48
+/** 다음 입찰은 현재가보다 최소 이만큼 높아야 합니다. 첫 입찰은 시작가 그대로 할 수 있습니다. */
+export const AUCTION_MIN_BID_RAISE = 10
+export const AUCTION_START_PRICE_PER_GRADE = 20
+/** 2성, 3성, 4성, 5성이 되는 최소 점수 */
+export const AUCTION_GRADE_SCORES = Object.freeze([60, 70, 80, 90])
+export const AUCTION_ENDED_LIST_SIZE = 5
+
 export const DREAM_MIN_LENGTH = 5
 export const DREAM_MAX_LENGTH = 600
 export const NOTE_MIN_LENGTH = 2

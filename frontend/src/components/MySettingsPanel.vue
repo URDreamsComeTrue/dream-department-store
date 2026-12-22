@@ -29,6 +29,7 @@ const savingNickname = ref(false)
 const savingNpc = ref(false)
 const leaveOpen = ref(false)
 const listedCount = ref(0)
+const auctionCount = ref(0)
 
 async function saveNickname() {
   const name = nickname.value.trim()
@@ -68,8 +69,10 @@ async function openLeave() {
   try {
     const { counts } = await dreamApi.fetchMyDreams({ filter: 'LISTED', size: 1 })
     listedCount.value = counts.LISTED ?? 0
+    auctionCount.value = counts.AUCTION ?? 0
   } catch {
     listedCount.value = 0
+    auctionCount.value = 0
   }
   leaveOpen.value = true
 }
@@ -139,6 +142,7 @@ function onDeleted() {
     <AccountDeleteDialog
       :open="leaveOpen"
       :listed-count="listedCount"
+      :auction-count="auctionCount"
       @close="leaveOpen = false"
       @deleted="onDeleted"
     />

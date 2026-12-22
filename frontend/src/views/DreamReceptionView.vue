@@ -2,21 +2,29 @@
 import PhraseText from '@/components/PhraseText.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import * as auctionApi from '@/api/auctionApi'
 import * as dreamApi from '@/api/dreamApi'
 import { ApiError, errorMessage } from '@/api/ApiError'
+import AuctionGradeBadge from '@/components/AuctionGradeBadge.vue'
 import BubbleTag from '@/components/BubbleTag.vue'
 import EntrustDialog from '@/components/EntrustDialog.vue'
 import PageGuide from '@/components/PageGuide.vue'
 import PixelSprite from '@/components/PixelSprite.vue'
 import { useGuideNpc } from '@/composables/useGuideNpc'
-import { DREAM_MAX_LENGTH, DREAM_MIN_LENGTH, NOTE_MAX_LENGTH } from '@/constants/policy'
+import {
+  AUCTION_HOURS,
+  DREAM_MAX_LENGTH,
+  DREAM_MIN_LENGTH,
+  NOTE_MAX_LENGTH,
+} from '@/constants/policy'
 import { PIXEL_PALETTE } from '@/constants/sprites'
 import { useAuthDialogStore } from '@/stores/authDialog'
 import { useFireplaceStore } from '@/stores/fireplace'
 import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
+import { startPriceOf } from '@/utils/auctionGrade'
 
-// 오늘의 꿈 접수처 (S03, F09 분류, F10 결과별 다음 선택, F11 보관, F14 진열장에 맡기기)
+// 오늘의 꿈 접수처 (S03, F09 분류, F10 결과별 다음 선택, F11 보관, F14 진열장에 맡기기, 경매에 올리기)
 // 꿈은 하루 세 번까지 풀이합니다. 결과가 나오면 입력을 잠그고, 남은 횟수가 있으면 "다시 알아보기"로
 // 새 꿈을 적을 수 있게 합니다. 다 쓰면 "오늘의 꿈 접수 완료"로 잠급니다. (꿈백화점_1221 시안)
 const WELCOME_LINE = '어서 오세요! 오늘 꾼 꿈을 들려주시면 다음 방을 안내할게요.'
@@ -41,9 +49,12 @@ const toast = useToastStore()
 const content = ref('')
 const classifying = ref(false)
 const closedToday = ref(false)
-/** 분류 결과: { fortune, tag, mood, reading, keptDreamId, classificationToken, remainingToday, content } */
+/** 분류 결과: { fortune, tag, mood, reading, score, grade, keptDreamId, classificationToken, remainingToday, content } */
 const result = ref(null)
 const keeping = ref(false)
+/** 결과 카드에서 경매 점수를 보고 있는지 */
+const showingScore = ref(false)
+const auctioning = ref(false)
 /** 로그인 창을 닫고 돌아오면 이어서 할 일 */
 const afterLogin = ref('')
 /** 진열장에 맡기기 창에 넘길 꿈 */
@@ -68,6 +79,7 @@ const classifyLabel = computed(() => {
 /** 결과를 접고 새 꿈을 적을 수 있게 입력을 비웁니다. */
 function retry() {
   result.value = null
+  showingScore.value = false
   content.value = ''
 }
 
@@ -155,6 +167,25 @@ function sell() {
     : { content: text, classificationToken, tag }
 }
 
+/** 길몽을 특별관 경매에 올립니다. 이미 보관했으면 그 꿈을, 아니면 분류 표와 함께 바로 올립니다. */
+async function openAuction() {
+  if (!result.value || result.value.fortune !== 'GOOD' || auctioning.value) return
+  if (requireLogin('auction', '로그인하면 경매에 올릴 수 있어요')) return
+  auctioning.value = true
+  const { keptDreamId, content: text, classificationToken } = result.value
+  try {
+    await auctionApi.openAuction(
+      keptDreamId ? { dreamId: keptDreamId } : { content: text, classificationToken },
+    )
+    toast.show('길몽을 특별관 경매에 올렸어요')
+    router.push({ name: 'auction' })
+  } catch (error) {
+    toast.show(errorMessage(error))
+  } finally {
+    auctioning.value = false
+  }
+}
+
 function onSealed() {
   entrustSource.value = null
   toast.show('봉인된 방울이 진열장에 올라갔어요')
@@ -173,6 +204,7 @@ watch(
     afterLogin.value = ''
     if (loggedIn && action === 'keep') keep()
     if (loggedIn && action === 'sell') sell()
+    if (loggedIn && action === 'auction') openAuction()
   },
 )
 watch(
@@ -230,64 +262,104 @@ watch(
           :class="{ bad: result.fortune === 'BAD' }"
           aria-live="polite"
         >
-          <h3>{{ RESULT_TITLES[result.fortune] }}</h3>
-          <p v-if="result.fortune === 'BAD'">
-            이 꿈은 어디에도 저장하지 않아요. 지금 바로 태우거나, 쪽지로 접어 두었다가 던질 수
-            있어요.
-          </p>
-          <p v-else>
-            어울리는 기운 <BubbleTag :tag="result.tag" />
-            <span class="hint mood">{{ result.mood }}</span>
-          </p>
-          <div class="reading-box">
-            <div class="k">꿈 풀이</div>
-            <p><PhraseText :text="result.reading" /></p>
-          </div>
-          <p class="hint">AI가 풀이한 체험용 해석이에요. 꿈이 앞날을 정하지 않아요.</p>
-          <div class="btns">
-            <template v-if="result.fortune === 'BAD'">
-              <button class="pbtn" type="button" @click="burnNow">바로 태우기</button>
-              <button class="pbtn ghost" type="button" @click="sendToFireplace">
-                쪽지로 접어 벽난로로
-              </button>
-            </template>
-            <template v-else>
+          <template v-if="showingScore">
+            <h3>AI 감정 · {{ result.grade }}성급 꿈방울</h3>
+            <AuctionGradeBadge :grade="result.grade" :score="result.score" />
+            <p>
+              <PhraseText
+                :text="`시작가는 ${startPriceOf(result.grade)} 별빛이고, 경매는 ${AUCTION_HOURS}시간 동안 열려요. 입찰이 들어오면 내릴 수 없어요.`"
+              />
+            </p>
+            <p class="hint">
+              꿈의 상징을 보고 AI가 매긴 재미용 점수예요. 꿈의 가치를 보증하지 않아요.
+            </p>
+            <div class="btns">
               <button
-                v-if="result.fortune === 'GOOD'"
-                class="pbtn sell-btn"
+                class="pbtn auction-btn"
                 type="button"
-                @click="sell"
+                :disabled="auctioning"
+                @click="openAuction"
               >
-                진열장에 맡기기
+                {{ auctioning ? '경매에 올리는 중...' : '경매에 올리기' }}
               </button>
               <button
-                v-if="result.keptDreamId"
                 class="pbtn ghost"
                 type="button"
-                @click="goMyDreams"
+                :disabled="auctioning"
+                @click="showingScore = false"
               >
-                보관됨 · 마이페이지에서 보기
+                다른 선택 보기
               </button>
-              <button
-                v-else
-                class="pbtn"
-                :class="{ ghost: result.fortune === 'GOOD' }"
-                type="button"
-                :disabled="keeping"
-                @click="keep"
-              >
-                보관하기
-              </button>
-              <button
-                v-if="result.fortune === 'CALM'"
-                class="pbtn ghost"
-                type="button"
-                @click="sendToFireplace"
-              >
-                벽난로로 흘려보내기
-              </button>
-            </template>
-          </div>
+            </div>
+          </template>
+          <template v-else>
+            <h3>{{ RESULT_TITLES[result.fortune] }}</h3>
+            <p v-if="result.fortune === 'BAD'">
+              이 꿈은 어디에도 저장하지 않아요. 지금 바로 태우거나, 쪽지로 접어 두었다가 던질 수
+              있어요.
+            </p>
+            <p v-else>
+              어울리는 기운 <BubbleTag :tag="result.tag" />
+              <span class="hint mood">{{ result.mood }}</span>
+            </p>
+            <div class="reading-box">
+              <div class="k">꿈 풀이</div>
+              <p><PhraseText :text="result.reading" /></p>
+            </div>
+            <p class="hint">AI가 풀이한 체험용 해석이에요. 꿈이 앞날을 정하지 않아요.</p>
+            <div class="btns">
+              <template v-if="result.fortune === 'BAD'">
+                <button class="pbtn" type="button" @click="burnNow">바로 태우기</button>
+                <button class="pbtn ghost" type="button" @click="sendToFireplace">
+                  쪽지로 접어 벽난로로
+                </button>
+              </template>
+              <template v-else>
+                <button
+                  v-if="result.fortune === 'GOOD'"
+                  class="pbtn sell-btn"
+                  type="button"
+                  @click="sell"
+                >
+                  진열장에 맡기기
+                </button>
+                <button
+                  v-if="result.keptDreamId"
+                  class="pbtn ghost"
+                  type="button"
+                  @click="goMyDreams"
+                >
+                  보관됨 · 마이페이지에서 보기
+                </button>
+                <button
+                  v-else
+                  class="pbtn"
+                  :class="{ ghost: result.fortune === 'GOOD' }"
+                  type="button"
+                  :disabled="keeping"
+                  @click="keep"
+                >
+                  보관하기
+                </button>
+                <button
+                  v-if="result.fortune === 'CALM'"
+                  class="pbtn ghost"
+                  type="button"
+                  @click="sendToFireplace"
+                >
+                  벽난로로 흘려보내기
+                </button>
+                <button
+                  v-if="result.fortune === 'GOOD'"
+                  class="pbtn ghost"
+                  type="button"
+                  @click="showingScore = true"
+                >
+                  경매 점수 보기
+                </button>
+              </template>
+            </div>
+          </template>
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { ApiError } from '@/api/ApiError'
 import { createMockDb } from '@/api/mock/mockDb'
+import { settleAuctions } from '@/api/mock/routes/auctionRoutes'
 import { mockRoutes } from '@/api/mock/routes'
 
 /** 실제 네트워크처럼 응답이 조금 늦게 오게 해서, 버튼 비활성화 같은 처리를 화면에서 확인할 수 있게 합니다. */
@@ -63,6 +64,8 @@ export function createMockServer({
     if (!found) {
       throw new ApiError(404, 'C404', '없는 주소예요.')
     }
+    // 실제 서버는 몇 초마다 마감 시각이 지난 경매를 정리합니다. 목업은 요청이 올 때마다 먼저 정리합니다.
+    settleAuctions({ db, state: db.state, now: now() })
     const snapshot = structuredClone(db.state)
     try {
       const result = found.route.handler({

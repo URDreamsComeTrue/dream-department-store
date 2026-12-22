@@ -1,3 +1,5 @@
+import { gradeOf } from '@/utils/auctionGrade'
+
 /*
  * 목업 서버의 꿈 분류기입니다. 실제 서버는 AI(DreamClassifier)가 분류하고,
  * 목업은 시안의 키워드 규칙을 써서 비슷한 결과를 돌려줍니다.
@@ -42,13 +44,26 @@ const TAG_RULES = [
 
 const DEFAULT_TAG = { tag: '새출발', mood: '맑음' }
 
+const AUCTION_SYMBOL_RE = /별|달|해|꽃|문|빛|물|바다|숲|산|황금|선물|아기/g
+
 function count(text, re) {
   return (text.match(re) ?? []).length
 }
 
+/** 길몽 점수. 실제 서버는 AI가 매기고, 목업은 시안처럼 길이와 좋은 상징 수로 계산합니다. */
+export function mockDreamScore(text) {
+  return Math.min(
+    98,
+    60 +
+      Math.min(15, Math.floor(text.length / 15)) +
+      Math.min(20, count(text, GOOD_RE) * 4) +
+      Math.min(8, count(text, AUCTION_SYMBOL_RE) * 2),
+  )
+}
+
 /**
  * @param {string} text 꿈 이야기
- * @returns {{ fortune: 'GOOD' | 'CALM' | 'BAD', tag: string | null, mood: string | null, reading: string }}
+ * @returns {{ fortune: 'GOOD' | 'CALM' | 'BAD', tag: string | null, mood: string | null, reading: string, score: number | null, grade: number | null }}
  */
 export function mockClassify(text) {
   const symbol = SYMBOLS.find((item) => item.re.test(text))
@@ -62,6 +77,8 @@ export function mockClassify(text) {
       mood: null,
       reading:
         '무섭거나 불안한 꿈은 요즘 마음에 쌓인 긴장이 장면으로 나타나는 경우가 많다고 해요. 우리 풍습에서도 흉몽은 말없이 흘려보내면 그만이라고 했어요. 꿈이 앞날을 정하지는 않아요.',
+      score: null,
+      grade: null,
     }
   }
 
@@ -73,13 +90,18 @@ export function mockClassify(text) {
       mood: '잔잔함',
       reading:
         '길하거나 흉한 기운이 뚜렷하지 않은 잔잔한 꿈이에요. 하루를 정리하는 마음이 그대로 비친 꿈으로 볼 수 있어요.',
+      score: null,
+      grade: null,
     }
   }
+  const score = mockDreamScore(text)
   const prefix = symbol ? `꿈에 나온 ${symbol.subject} ${symbol.meaning}으로 풀이되곤 해요. ` : ''
   return {
     fortune: 'GOOD',
     tag: rule.tag,
     mood: rule.mood,
     reading: `${prefix}전체적으로 ${rule.tag}의 기운이 느껴지는 꿈이에요.`,
+    score,
+    grade: gradeOf(score),
   }
 }

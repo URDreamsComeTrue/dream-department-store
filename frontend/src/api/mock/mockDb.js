@@ -1,4 +1,4 @@
-import { createSeedState } from '@/api/mock/mockSeed'
+import { addSampleAuctions, createSeedState } from '@/api/mock/mockSeed'
 
 export const MOCK_DB_KEY = 'mongsang-mock-db-v1'
 
@@ -25,6 +25,8 @@ export function createMockDb(storage, now, random) {
     try {
       const saved = JSON.parse(storage.getItem(MOCK_DB_KEY) ?? 'null')
       if (saved && saved.version === 1) {
+        // 특별관이 생기기 전에 저장된 목업 데이터면 예시 경매만 더해 줍니다.
+        if (!saved.auctions) addSampleAuctions(saved, now())
         return saved
       }
     } catch {

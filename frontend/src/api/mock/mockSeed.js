@@ -1,4 +1,8 @@
 import { mockPasswordHash } from '@/api/mock/mockPassword'
+import { AUCTION_HOURS } from '@/constants/policy'
+import { gradeOf, startPriceOf } from '@/utils/auctionGrade'
+
+const HOUR_MS = 3600_000
 
 /*
  * 목업 서버를 처음 열 때 넣어 두는 데이터입니다. (시안의 예시 꿈과 테스트 계정)
@@ -83,6 +87,51 @@ const SAMPLE_DREAMS = [
   },
 ]
 
+/** 특별관 예시 경매. hoursLeft는 처음 열었을 때 마감까지 남은 시간 */
+const SAMPLE_AUCTIONS = [
+  {
+    tag: '풍요',
+    mood: '넉넉함',
+    score: 88,
+    bids: 3,
+    highestBid: 240,
+    hoursLeft: 5,
+    content: '끝없이 펼쳐진 황금 들판에서 커다란 돼지 세 마리가 나를 향해 천천히 걸어왔어요.',
+    reading:
+      '황금빛 들판과 돼지는 넉넉함을 뜻하는 대표적인 상징이에요. 나를 향해 오는 장면은 복이 스스로 찾아온다는 뜻으로 읽혀요.',
+  },
+  {
+    tag: '합격 응원',
+    mood: '설렘',
+    score: 83,
+    bids: 2,
+    highestBid: 180,
+    hoursLeft: 12,
+    content: '닫혀 있던 커다란 성문이 내 이름을 부르는 소리와 함께 천천히 열렸어요.',
+    reading: '문이 열리는 꿈은 막혀 있던 길이 트이는 상징으로 풀이되곤 해요.',
+  },
+  {
+    tag: '새출발',
+    mood: '맑음',
+    score: 94,
+    bids: 4,
+    highestBid: 360,
+    hoursLeft: 40,
+    content: '새벽 숲길을 걷는데 발걸음마다 별이 하나씩 피어나 길을 밝혀 주었어요.',
+    reading: '길을 밝히는 빛은 새로운 시작이 순조롭다는 뜻으로 풀이되곤 해요.',
+  },
+  {
+    tag: '건강',
+    mood: '가뿐함',
+    score: 67,
+    bids: 0,
+    highestBid: null,
+    hoursLeft: 46,
+    content: '좁은 골목이 꽃길로 바뀌더니 숨이 탁 트이는 바람이 불어왔어요.',
+    reading: '꽃길과 시원한 바람은 답답함이 풀리고 기운이 차오르는 상징으로 읽혀요.',
+  },
+]
+
 const TEST_MEMBERS = [
   { loginId: 'sample_store', email: 'store@mongsang.test', nickname: '꿈백화점', canLogin: false },
   { loginId: 'test_seller', email: 'seller@mongsang.test', nickname: '꿈파는사람', canLogin: true },
@@ -91,6 +140,60 @@ const TEST_MEMBERS = [
 
 /** 테스트 계정이 바로 구매해 볼 수 있게 가입 선물에 더해 주는 별빛 */
 const TEST_EXTRA_STARLIGHT = 400
+
+function nextIdOf(state, name) {
+  state.seq[name] = (state.seq[name] ?? 0) + 1
+  return state.seq[name]
+}
+
+/** 특별관 예시 경매와, 그 경매에 먼저 입찰해 둔 손님을 넣습니다. */
+export function addSampleAuctions(state, now) {
+  const store = state.members.find((member) => member.loginId === 'sample_store')
+  const bidderId = nextIdOf(state, 'members')
+  state.members.push({
+    id: bidderId,
+    loginId: 'sample_bidder',
+    email: 'bidder@mongsang.test',
+    nickname: '단골손님',
+    salt: `seed${bidderId}`,
+    passwordHash: null,
+    createdAt: now,
+    sellerNewsSeenAt: 0,
+  })
+  state.wallets[bidderId] = 0
+  state.auctions = SAMPLE_AUCTIONS.map((sample) => {
+    const endsAt = now + sample.hoursLeft * HOUR_MS
+    const createdAt = endsAt - AUCTION_HOURS * HOUR_MS
+    const dreamId = nextIdOf(state, 'dreams')
+    state.dreams.push({
+      id: dreamId,
+      memberId: store.id,
+      content: sample.content,
+      fortune: 'GOOD',
+      tag: sample.tag,
+      mood: sample.mood,
+      reading: sample.reading,
+      score: sample.score,
+      status: 'AUCTIONED',
+      createdAt,
+    })
+    return {
+      id: nextIdOf(state, 'auctions'),
+      dreamId,
+      sellerId: store.id,
+      tag: sample.tag,
+      mood: sample.mood,
+      score: sample.score,
+      startPrice: startPriceOf(gradeOf(sample.score)),
+      highestBid: sample.highestBid,
+      highestBidderId: sample.bids ? bidderId : null,
+      bidCount: sample.bids,
+      status: 'OPEN',
+      endsAt,
+      createdAt,
+    }
+  })
+}
 
 /**
  * 비어 있는 목업 DB 상태를 만듭니다.
@@ -120,10 +223,7 @@ export function createSeedState(now, random) {
     classificationUsage: [],
   }
 
-  const nextId = (name) => {
-    state.seq[name] = (state.seq[name] ?? 0) + 1
-    return state.seq[name]
-  }
+  const nextId = (name) => nextIdOf(state, name)
 
   TEST_MEMBERS.forEach((member) => {
     const id = nextId('members')
@@ -182,6 +282,8 @@ export function createSeedState(now, random) {
       createdAt,
     })
   })
+
+  addSampleAuctions(state, now)
 
   return state
 }

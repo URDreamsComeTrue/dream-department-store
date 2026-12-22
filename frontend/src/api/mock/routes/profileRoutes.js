@@ -33,6 +33,26 @@ function profileResponse(ctx, memberId) {
 /** 탈퇴: 내 것은 지우고, 다른 사람에게 건넨 꿈은 그 사람 것으로 남기고 연결만 끊습니다. */
 function deleteAccount(state, member) {
   const id = member.id
+  const inProgress = state.auctions.some(
+    (item) =>
+      item.status === 'OPEN' &&
+      (item.highestBidderId === id || (item.sellerId === id && item.bidCount > 0)),
+  )
+  if (inProgress) {
+    throw new ApiError(
+      409,
+      'X008',
+      '입찰이 걸린 경매가 아직 진행 중이에요. 경매가 끝난 뒤에 탈퇴할 수 있어요.',
+    )
+  }
+  // 입찰이 없는 내 경매는 내리고, 끝난 경매에서는 내 연결만 끊습니다.
+  state.auctions.forEach((item) => {
+    if (item.sellerId === id) {
+      if (item.status === 'OPEN') item.status = 'CANCELED'
+      item.sellerId = null
+    }
+    if (item.highestBidderId === id) item.highestBidderId = null
+  })
   const givenDreamIds = new Set()
   state.bubbles.forEach((bubble) => {
     if (bubble.sellerId !== id) return
@@ -50,6 +70,9 @@ function deleteAccount(state, member) {
     if (dream.memberId === id && givenDreamIds.has(dream.id)) dream.memberId = null
   })
   state.dreams = state.dreams.filter((dream) => dream.memberId !== id)
+  state.auctions = state.auctions.filter((item) =>
+    state.dreams.some((dream) => dream.id === item.dreamId),
+  )
   state.stars = state.stars.filter((star) => star.memberId !== id)
   state.notes = state.notes.filter((note) => note.memberId !== id)
   state.attendances = state.attendances.filter((item) => item.memberId !== id)

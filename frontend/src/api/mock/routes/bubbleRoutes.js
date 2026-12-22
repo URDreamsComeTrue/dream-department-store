@@ -41,8 +41,8 @@ function optionalText(value, max, message) {
   return text
 }
 
-/** 맡길 꿈을 찾습니다. 보관한 꿈(dreamId)이거나, 오늘의 꿈에서 바로 맡기면 먼저 보관합니다. */
-function dreamToSeal(ctx, member) {
+/** 맡기거나 경매에 올릴 꿈을 찾습니다. 보관한 꿈(dreamId)이 아니라 오늘의 꿈에서 바로 왔으면 먼저 보관합니다. */
+export function dreamToHandOver(ctx, member) {
   if (ctx.body.dreamId !== undefined && ctx.body.dreamId !== null) {
     const dream = ctx.state.dreams.find(
       (item) => item.id === Number(ctx.body.dreamId) && item.memberId === member.id,
@@ -70,6 +70,7 @@ export const bubbleRoutes = [
       const page = Math.max(0, Number(ctx.query.page ?? 0))
       const size = Math.min(100, Math.max(1, Number(ctx.query.size ?? 20)))
       const visible = ctx.state.bubbles
+        .filter((bubble) => !bubble.auctionId)
         .filter(
           (bubble) =>
             bubble.status === 'ON_SALE' ||
@@ -100,7 +101,7 @@ export const bubbleRoutes = [
         SELLER_NOTE_MAX_LENGTH,
         `남기는 말은 ${SELLER_NOTE_MAX_LENGTH}자까지 적을 수 있어요.`,
       )
-      const dream = dreamToSeal(ctx, member)
+      const dream = dreamToHandOver(ctx, member)
       if (dream.fortune !== 'GOOD') {
         throw new ApiError(422, 'B004', '길몽만 진열장에 맡길 수 있어요.')
       }
