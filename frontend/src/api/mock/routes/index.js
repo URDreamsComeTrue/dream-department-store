@@ -2,7 +2,6 @@ import { auctionRoutes } from '@/api/mock/routes/auctionRoutes'
 import { authRoutes } from '@/api/mock/routes/authRoutes'
 import { bubbleRoutes } from '@/api/mock/routes/bubbleRoutes'
 import { dreamRoutes } from '@/api/mock/routes/dreamRoutes'
-import { nightmareRoutes } from '@/api/mock/routes/nightmareRoutes'
 import { profileRoutes } from '@/api/mock/routes/profileRoutes'
 import { purchaseRoutes } from '@/api/mock/routes/purchaseRoutes'
 import { rewardRoutes } from '@/api/mock/routes/rewardRoutes'
@@ -15,6 +14,5 @@ export const mockRoutes = [
   ...auctionRoutes,
   ...purchaseRoutes,
   ...profileRoutes,
-  ...nightmareRoutes,
   ...rewardRoutes,
 ]

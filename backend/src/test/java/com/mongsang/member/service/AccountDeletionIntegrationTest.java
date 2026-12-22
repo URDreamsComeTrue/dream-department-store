@@ -69,8 +69,6 @@ class AccountDeletionIntegrationTest {
                         + " VALUES (?, ?, '인연', '설렘', NOW(6))",
                 ME,
                 taken);
-        jdbcTemplate.update(
-                "INSERT INTO nightmare_note (member_id, content, created_at) VALUES (?, '무서운 꿈', NOW(6))", ME);
 
         // when
         accountDeletionService.withdraw(ME, null);
@@ -81,8 +79,6 @@ class AccountDeletionIntegrationTest {
         assertThat(count("SELECT COUNT(*) FROM dream WHERE id = ?", keptDream)).isZero();
         assertThat(count("SELECT COUNT(*) FROM bubble WHERE id = ?", onSale)).isZero();
         assertThat(count("SELECT COUNT(*) FROM constellation_star WHERE member_id = ?", ME))
-                .isZero();
-        assertThat(count("SELECT COUNT(*) FROM nightmare_note WHERE member_id = ?", ME))
                 .isZero();
         // 건넨 꿈은 구매자에게 남고 판매자 연결만 끊김, 고마운 마음도 남음
         assertThat(count(
