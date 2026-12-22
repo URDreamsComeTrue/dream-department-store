@@ -14,7 +14,10 @@ const stars = computed(() => gradeStars(props.grade))
 <template>
   <div class="auction-grade">
     <span class="stars" aria-hidden="true">{{ stars }}</span>
-    <span>{{ grade }}성급 꿈방울 · AI 감정 {{ score }}점</span>
+    <span class="grade-name">{{ grade }}성급 꿈방울</span>
+    <span class="ai-score"
+      >AI 감정 <b>{{ score }}</b>점</span
+    >
   </div>
 </template>
 
@@ -39,5 +42,15 @@ const stars = computed(() => gradeStars(props.grade))
   letter-spacing: 1px;
   white-space: nowrap;
   text-shadow: 0 0 5px #f7ce75;
+}
+.ai-score {
+  padding-left: 9px;
+  border-left: 2px solid #c7a66e;
+}
+
+.ai-score b {
+  color: #fff3c4;
+  font-size: 14px;
+  font-weight: 400;
 }
 </style>
