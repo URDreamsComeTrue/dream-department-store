@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { loginAs, resetTransport, useTestServer } from '@/api/mock/__tests__/testServer'
+import { loginAs, resetTransport, TEST_NOW, useTestServer } from '@/api/mock/__tests__/testServer'
 import { mountWithPlugins } from '@/components/__tests__/testMount'
 import { useSessionStore } from '@/stores/session'
 import MyPageView from '@/views/MyPageView.vue'
@@ -29,7 +29,8 @@ async function mountMyPage(path = '/my') {
 
 describe('MyPageView', () => {
   beforeEach(() => {
-    vi.useFakeTimers()
+    // 화면은 브라우저 시각으로 기운 만료(24시간)를 판단하므로 목업 서버와 같은 시각에 고정합니다.
+    vi.useFakeTimers({ now: TEST_NOW })
     window.localStorage.clear()
   })
 

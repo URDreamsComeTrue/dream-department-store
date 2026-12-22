@@ -1,7 +1,5 @@
 <template>
-  <footer class="app-footer">
-    꿈백화점 · 실제 서비스 인증·AI·결제는 서버 연결이 필요합니다 · 폰트 Galmuri (SIL OFL)
-  </footer>
+  <footer class="app-footer">꿈백화점 · 폰트 Galmuri (SIL OFL)</footer>
 </template>
 
 <style scoped>
