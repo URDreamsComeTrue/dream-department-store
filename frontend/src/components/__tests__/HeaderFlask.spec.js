@@ -57,6 +57,23 @@ describe('HeaderFlask', () => {
     wrapper.unmount()
   })
 
+  it('진열장 카드에서 출발하면 먼저 떠오른 뒤에 날아간다', async () => {
+    const { wrapper } = await mountWithMember(['인연'])
+    const motion = useFlaskMotionStore()
+    motion.queue('건강')
+    motion.release({ left: 120, top: 300 })
+    await vi.advanceTimersByTimeAsync(0)
+
+    const drop = wrapper.get('.fly-drop')
+    expect(drop.classes()).toContain('lifting')
+    expect(drop.attributes('style')).toContain('left: 120px')
+    await vi.advanceTimersByTimeAsync(740)
+    expect(drop.classes()).not.toContain('lifting')
+    await vi.advanceTimersByTimeAsync(820)
+    expect(wrapper.find('.fly-drop').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('연출 중에 헤더가 사라지면 타이머가 남지 않는다', async () => {
     const { wrapper } = await mountWithMember(['인연'])
     const motion = useFlaskMotionStore()
