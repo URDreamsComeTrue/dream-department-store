@@ -50,9 +50,6 @@ class AccountDeletionServiceTest {
     @Mock
     private DreamService dreamService;
 
-    @Mock
-    private EmailVerificationService emailVerificationService;
-
     private AccountDeletionService service;
 
     @BeforeEach
@@ -64,12 +61,11 @@ class AccountDeletionServiceTest {
                 bubbleService,
                 walletService,
                 dreamService,
-                emailVerificationService,
                 passwordEncoder);
     }
 
     @Test
-    @DisplayName("비밀번호가 맞으면 경매 -> 방울 -> 지갑 잠금 -> 꿈 -> 인증 -> 회원 순서로 정리한다")
+    @DisplayName("비밀번호가 맞으면 경매 -> 방울 -> 지갑 잠금 -> 꿈 -> 회원 순서로 정리한다")
     void withdraw() {
         given(memberService.getMember(1L))
                 .willReturn(Member.create("dreamer", "d@test.com", passwordEncoder.encode("password1"), "별지기", NOW));
@@ -77,14 +73,12 @@ class AccountDeletionServiceTest {
 
         service.withdraw(1L, "password1");
 
-        InOrder order = inOrder(
-                auctionService, walletService, bubbleService, dreamService, emailVerificationService, memberMapper);
+        InOrder order = inOrder(auctionService, walletService, bubbleService, dreamService, memberMapper);
         order.verify(auctionService).closeForLeave(1L);
         order.verify(bubbleService).detachForWithdrawal(1L);
         order.verify(walletService).lockMine(1L);
         order.verify(auctionService).detachForLeave(1L);
         order.verify(dreamService).removeForWithdrawal(1L);
-        order.verify(emailVerificationService).deleteAll("d@test.com");
         order.verify(memberMapper).delete(1L);
     }
 

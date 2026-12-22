@@ -41,17 +41,6 @@ erDiagram
         VARCHAR provider_user_id "UK(provider, provider_user_id)"
         DATETIME created_at
     }
-    email_verification {
-        BIGINT id PK
-        VARCHAR email "UK(email, purpose)"
-        VARCHAR purpose "SIGNUP, RECOVER"
-        CHAR code_hash "SHA-256, 맞히면 NULL"
-        INT attempts "최대 5"
-        DATETIME code_expires_at
-        CHAR token_hash "UK, SHA-256"
-        DATETIME token_expires_at
-        DATETIME sent_at
-    }
     member_profile {
         BIGINT member_id PK,FK
         VARCHAR avatar "girl, boy, sleepy (프론트 constants와 같은 소문자 값)"
