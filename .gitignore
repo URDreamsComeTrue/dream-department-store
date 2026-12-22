@@ -25,3 +25,10 @@ crash.log
 
 # macOS
 .DS_Store
+
+
+# Local configuration
+/backend/src/main/resources/application-local.yml
+
+# Backend build output
+/backend/target/
