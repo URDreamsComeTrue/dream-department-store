@@ -1,23 +1,33 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import HeroBuddy from '@/components/HeroBuddy.vue'
 import PixelSprite from '@/components/PixelSprite.vue'
 import { useGuideNpc } from '@/composables/useGuideNpc'
 import { useTypewriter } from '@/composables/useTypewriter'
 import { BUBBLE_TAG_COLORS, GUIDE_WELCOME_LINE, OCCASIONS } from '@/constants/occasions'
 import { PIXEL_PALETTE } from '@/constants/sprites'
+import { useSessionStore } from '@/stores/session'
 
 // 첫 화면의 안내 NPC 대화창. 상황을 고르면 대사를 보여 준 뒤 방울 진열장으로 안내합니다.
 const router = useRouter()
 const npc = useGuideNpc()
+const session = useSessionStore()
 const { text, say } = useTypewriter()
 const selectedLabel = ref(null)
+const keeper = ref(null)
 
 function chooseOccasion(occasion) {
   selectedLabel.value = occasion.label
   say(occasion.line, () => {
     router.push({ name: 'bubble-showcase', query: { tag: occasion.tag } })
   })
+}
+
+/** 내 캐릭터가 일어나 옆에 오면 아침 인사를 합니다. 이미 상황을 골랐으면 그 안내를 끊지 않습니다. */
+function greetMorning() {
+  if (selectedLabel.value !== null || !session.me) return
+  say(`${session.me.nickname} 님, 잘 주무셨어요? 오늘 꾼 꿈을 1층 접수처에서 들려주세요!`)
 }
 
 onMounted(() => {
@@ -28,7 +38,10 @@ onMounted(() => {
 <template>
   <div class="scene">
     <div class="scene-top">
-      <PixelSprite class="keeper-sprite" :rows="npc.rows" :palette="PIXEL_PALETTE" :scale="8" />
+      <div ref="keeper" class="keeper-sprite">
+        <PixelSprite :rows="npc.rows" :palette="PIXEL_PALETTE" :scale="8" />
+      </div>
+      <HeroBuddy :keeper="keeper" @awake="greetMorning" />
     </div>
     <div class="dialog">
       <div class="who">꿈 안내인 {{ npc.name }} · 꿈백화점 MC</div>
@@ -65,6 +78,10 @@ onMounted(() => {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+}
+
+.keeper-sprite :deep(svg) {
+  display: block;
 }
 
 .keeper-sprite {
