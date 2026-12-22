@@ -24,6 +24,6 @@ public interface MemberMapper {
 
     int updateNickname(@Param("id") long id, @Param("nickname") String nickname);
 
-    /** 탈퇴: 회원을 지운다. 지갑, 내역, 출석, 프로필, 별, 쪽지 같은 내 것만인 행은 FK CASCADE로 함께 지워진다 */
+    /** 탈퇴: 회원을 지운다. 지갑, 내역, 출석, 프로필, 별 같은 내 것만인 행은 FK CASCADE로 함께 지워진다 */
     int delete(@Param("id") long id);
 }
