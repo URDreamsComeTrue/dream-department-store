@@ -84,6 +84,7 @@ public class SellerNewsService {
                 row.tag(),
                 row.messageToBuyer(),
                 row.listedAt(),
+                row.fromAuction(),
                 taken);
     }
 }

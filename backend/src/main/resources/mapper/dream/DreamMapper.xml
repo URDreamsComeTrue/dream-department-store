@@ -3,14 +3,14 @@
 <mapper namespace="com.mongsang.dream.mapper.DreamMapper">
 
     <sql id="dreamColumns">
-        id, member_id, content, content_hash, fortune, tag, mood, reading, ai_model, status, created_at, updated_at
+        id, member_id, content, content_hash, fortune, tag, mood, reading, ai_model, score, status, created_at, updated_at
     </sql>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO dream (member_id, content, content_hash, fortune, tag, mood, reading, ai_model, status,
+        INSERT INTO dream (member_id, content, content_hash, fortune, tag, mood, reading, ai_model, score, status,
                            created_at, updated_at)
         VALUES (#{memberId}, #{content}, #{contentHash}, #{fortune}, #{tag}, #{mood}, #{reading}, #{aiModel},
-                #{status}, #{createdAt}, #{updatedAt})
+                #{score}, #{status}, #{createdAt}, #{updatedAt})
     </insert>
 
     <select id="findByIdAndMemberId" resultType="com.mongsang.dream.domain.Dream">
@@ -73,7 +73,7 @@
     <delete id="deleteNotGivenByMemberId">
         DELETE FROM dream
         WHERE member_id = #{memberId}
-          AND status IN ('KEPT', 'SEALED')
+          AND status IN ('KEPT', 'SEALED', 'AUCTIONED')
     </delete>
 
     <update id="detachMember">

@@ -23,9 +23,9 @@ public final class TestDreams {
         jdbcTemplate.update(
                 connection -> {
                     PreparedStatement ps = connection.prepareStatement(
-                            "INSERT INTO dream (member_id, content, content_hash, fortune, tag, mood, reading, ai_model,"
+                            "INSERT INTO dream (member_id, content, content_hash, fortune, tag, mood, reading, ai_model, score,"
                                     + " status, created_at, updated_at)"
-                                    + " VALUES (?, ?, ?, ?, '인연', '설렘', '좋은 꿈이에요.', 'test', ?, NOW(6), NOW(6))",
+                                    + " VALUES (?, ?, ?, ?, '인연', '설렘', '좋은 꿈이에요.', 'test', 85, ?, NOW(6), NOW(6))",
                             Statement.RETURN_GENERATED_KEYS);
                     ps.setLong(1, memberId);
                     ps.setString(2, content);

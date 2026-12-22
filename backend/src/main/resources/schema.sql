@@ -67,9 +67,9 @@ CREATE TABLE IF NOT EXISTS starlight_history (
     id           BIGINT      NOT NULL AUTO_INCREMENT,
     member_id    BIGINT      NOT NULL,
     amount       INT         NOT NULL COMMENT '+ 지급, - 차감',
-    reason       VARCHAR(20) NOT NULL COMMENT 'SIGNUP_GIFT, ATTENDANCE, STAR_CATCHER, PURCHASE, SALE, REVIEW_SENT, REVIEW_RECEIVED',
+    reason       VARCHAR(20) NOT NULL COMMENT 'SIGNUP_GIFT, ATTENDANCE, STAR_CATCHER, PURCHASE, SALE, REVIEW_SENT, REVIEW_RECEIVED, AUCTION_BID, AUCTION_REFUND, AUCTION_SALE',
     description  VARCHAR(60) NOT NULL COMMENT '화면에 보여 줄 한 줄 (예: 꿈값 · 인연 방울)',
-    reference_id BIGINT      NULL     COMMENT '관련 purchase/review id',
+    reference_id BIGINT      NULL     COMMENT '관련 purchase/review/auction id',
     created_at   DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     KEY idx_starlight_history_member (member_id, id),
@@ -152,7 +152,8 @@ CREATE TABLE IF NOT EXISTS dream (
     mood         VARCHAR(20)  NOT NULL COMMENT '분위기 한 단어',
     reading      VARCHAR(400) NOT NULL COMMENT 'AI 풀이',
     ai_model     VARCHAR(64)  NOT NULL COMMENT '분류에 쓴 AI 모델',
-    status       VARCHAR(10)  NOT NULL COMMENT 'KEPT 보관 중, SEALED 진열 중, GIVEN 데려감',
+    score        TINYINT      NULL     COMMENT '길몽 점수 0~100 (특별관 별 등급용). 잔잔한 꿈은 NULL',
+    status       VARCHAR(10)  NOT NULL COMMENT 'KEPT 보관 중, SEALED 진열 중, AUCTIONED 경매 중, GIVEN 데려감',
     created_at   DATETIME(6)  NOT NULL,
     updated_at   DATETIME(6)  NOT NULL,
     PRIMARY KEY (id),
@@ -172,12 +173,52 @@ CREATE TABLE IF NOT EXISTS nightmare_note (
     CONSTRAINT fk_nightmare_note_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 );
 
+-- 특별관 경매. 꿈 하나에 경매 기록이 여러 개 생길 수 있다(내리거나 유찰된 뒤 다시 올리기).
+-- 현재가와 최고 입찰자는 이 행에 둔다. 입찰, 내리기, 마감이 모두 이 한 행을 조건부 UPDATE로 바꾸므로 동시에 와도 줄을 선다.
+CREATE TABLE IF NOT EXISTS auction (
+    id                BIGINT      NOT NULL AUTO_INCREMENT,
+    dream_id          BIGINT      NOT NULL,
+    seller_id         BIGINT      NULL     COMMENT '판매자 탈퇴 시 NULL',
+    tag               VARCHAR(20) NOT NULL COMMENT '기운 (한국어 이름)',
+    mood              VARCHAR(20) NOT NULL,
+    score             TINYINT     NOT NULL COMMENT '올릴 때의 길몽 점수 0~100. 별 등급은 코드가 계산한다',
+    start_price       INT         NOT NULL COMMENT '별 등급 x 20',
+    highest_bid       INT         NULL     COMMENT '최고 총 입찰가. 입찰이 없으면 NULL',
+    highest_bidder_id BIGINT      NULL     COMMENT '최고 입찰자. 입찰이 없거나 탈퇴하면 NULL',
+    bid_count         INT         NOT NULL,
+    status            VARCHAR(10) NOT NULL COMMENT 'OPEN 진행 중, SOLD 낙찰, UNSOLD 유찰, CANCELED 내림',
+    ends_at           DATETIME(6) NOT NULL COMMENT '올린 때부터 48시간 뒤. 바꾸지 않는다',
+    created_at        DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_auction_status_ends (status, ends_at),
+    KEY idx_auction_seller (seller_id, id),
+    KEY idx_auction_bidder (highest_bidder_id, id),
+    CONSTRAINT fk_auction_dream FOREIGN KEY (dream_id) REFERENCES dream (id) ON DELETE CASCADE,
+    CONSTRAINT fk_auction_seller FOREIGN KEY (seller_id) REFERENCES member (id),
+    CONSTRAINT fk_auction_bidder FOREIGN KEY (highest_bidder_id) REFERENCES member (id)
+);
+
+-- 입찰 기록. 고치거나 지우지 않는다. 지금 최고가는 auction 행을 본다.
+CREATE TABLE IF NOT EXISTS bid (
+    id         BIGINT      NOT NULL AUTO_INCREMENT,
+    auction_id BIGINT      NOT NULL,
+    bidder_id  BIGINT      NOT NULL,
+    amount     INT         NOT NULL COMMENT '총 입찰가',
+    created_at DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_bid_auction (auction_id, id),
+    KEY idx_bid_bidder (bidder_id, id),
+    CONSTRAINT fk_bid_auction FOREIGN KEY (auction_id) REFERENCES auction (id) ON DELETE CASCADE,
+    CONSTRAINT fk_bid_bidder FOREIGN KEY (bidder_id) REFERENCES member (id) ON DELETE CASCADE
+);
+
 -- 진열장의 꿈 방울. 꿈 하나에 방울 기록이 여러 개 생길 수 있다(진열 취소 후 다시 맡기기).
 -- "한 방울은 한 사람만"은 UPDATE ... WHERE status = 'ON_SALE' 조건부 UPDATE로 지킨다.
 -- 보관 중인 꿈을 지우면 진열 취소된 예전 방울 기록도 같이 지워지도록 dream_id는 ON DELETE CASCADE.
 CREATE TABLE IF NOT EXISTS bubble (
     id               BIGINT      NOT NULL AUTO_INCREMENT,
     dream_id         BIGINT      NOT NULL,
+    auction_id       BIGINT      NULL     COMMENT '경매에서 낙찰된 방울이면 그 경매. 진열장 방울은 NULL',
     seller_id        BIGINT      NULL     COMMENT '판매자 탈퇴 시 NULL',
     buyer_id         BIGINT      NULL     COMMENT 'NULL이면 아직 안 팔림',
     tag              VARCHAR(20) NOT NULL COMMENT '맡길 때 고른 기운 (한국어 이름)',
@@ -188,11 +229,13 @@ CREATE TABLE IF NOT EXISTS bubble (
     created_at       DATETIME(6) NOT NULL,
     sold_at          DATETIME(6) NULL,
     PRIMARY KEY (id),
+    UNIQUE KEY uk_bubble_auction (auction_id),
     KEY idx_bubble_status (status, id),
     KEY idx_bubble_tag_status (tag, status, id),
     KEY idx_bubble_seller (seller_id, id),
     KEY idx_bubble_buyer (buyer_id, id),
     CONSTRAINT fk_bubble_dream FOREIGN KEY (dream_id) REFERENCES dream (id) ON DELETE CASCADE,
+    CONSTRAINT fk_bubble_auction FOREIGN KEY (auction_id) REFERENCES auction (id) ON DELETE CASCADE,
     CONSTRAINT fk_bubble_seller FOREIGN KEY (seller_id) REFERENCES member (id),
     CONSTRAINT fk_bubble_buyer FOREIGN KEY (buyer_id) REFERENCES member (id)
 );

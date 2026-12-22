@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.auction.mapper.AuctionMapper">
+
+    <sql id="auctionColumns">
+        id, dream_id, seller_id, tag, mood, score, start_price, highest_bid, highest_bidder_id, bid_count, status,
+        ends_at, created_at
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO auction (dream_id, seller_id, tag, mood, score, start_price, bid_count, status, ends_at, created_at)
+        VALUES (#{dreamId}, #{sellerId}, #{tag}, #{mood}, #{score}, #{startPrice}, #{bidCount}, #{status}, #{endsAt},
+                #{createdAt})
+    </insert>
+
+    <select id="findById" resultType="com.mongsang.auction.domain.Auction">
+        SELECT <include refid="auctionColumns"/>
+        FROM auction
+        WHERE id = #{id}
+    </select>
+
+    <!-- 꿈 이야기와 풀이는 dream 테이블에만 있고 여기서는 읽지 않는다. 낙찰 전에 꿈 내용이 섞일 길을 아예 막는다. -->
+    <select id="findOpen" resultType="com.mongsang.auction.domain.Auction">
+        SELECT <include refid="auctionColumns"/>
+        FROM auction
+        WHERE status = 'OPEN'
+          AND ends_at &gt; #{now}
+        ORDER BY ends_at, id
+        LIMIT #{limit}
+    </select>
+
+    <select id="findEnded" resultType="com.mongsang.auction.domain.Auction">
+        SELECT <include refid="auctionColumns"/>
+        FROM auction
+        WHERE status IN ('SOLD', 'UNSOLD')
+        ORDER BY ends_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findOpenByDreamIds" resultType="com.mongsang.auction.domain.Auction">
+        SELECT <include refid="auctionColumns"/>
+        FROM auction
+        WHERE status = 'OPEN'
+          AND dream_id IN
+        <foreach collection="dreamIds" item="dreamId" open="(" separator="," close=")">
+            #{dreamId}
+        </foreach>
+    </select>
+
+    <!-- 입찰과 취소가 동시에 와도 bid_count = 0 조건 때문에 입찰이 먼저 들어갔으면 0행이다. -->
+    <update id="cancel">
+        UPDATE auction
+        SET status = 'CANCELED'
+        WHERE id = #{id}
+          AND seller_id = #{sellerId}
+          AND status = 'OPEN'
+          AND bid_count = 0
+          AND ends_at &gt; #{now}
+    </update>
+
+    <select id="findByIdForUpdate" resultType="com.mongsang.auction.domain.Auction">
+        SELECT <include refid="auctionColumns"/>
+        FROM auction
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <update id="updateHighestBid">
+        UPDATE auction
+        SET highest_bid = #{amount},
+            highest_bidder_id = #{bidderId},
+            bid_count = bid_count + 1
+        WHERE id = #{id}
+          AND status = 'OPEN'
+    </update>
+
+    <select id="findDueIds" resultType="long">
+        SELECT id
+        FROM auction
+        WHERE status = 'OPEN'
+          AND ends_at &lt;= #{now}
+        ORDER BY ends_at, id
+        LIMIT #{limit}
+    </select>
+
+    <update id="close">
+        UPDATE auction
+        SET status = #{status}
+        WHERE id = #{id}
+          AND status = 'OPEN'
+    </update>
+
+    <select id="findOpenIdsBySeller" resultType="long">
+        SELECT id
+        FROM auction
+        WHERE seller_id = #{sellerId}
+          AND status = 'OPEN'
+        ORDER BY id
+    </select>
+
+    <update id="cancelWithoutBid">
+        UPDATE auction
+        SET status = 'CANCELED'
+        WHERE id = #{id}
+          AND status = 'OPEN'
+          AND bid_count = 0
+    </update>
+
+    <select id="existsOpenLedBy" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM auction
+            WHERE highest_bidder_id = #{memberId}
+              AND status = 'OPEN'
+        )
+    </select>
+
+    <update id="detachSeller">
+        UPDATE auction
+        SET seller_id = NULL
+        WHERE seller_id = #{sellerId}
+    </update>
+
+    <update id="detachBidder">
+        UPDATE auction
+        SET highest_bidder_id = NULL
+        WHERE highest_bidder_id = #{bidderId}
+    </update>
+</mapper>

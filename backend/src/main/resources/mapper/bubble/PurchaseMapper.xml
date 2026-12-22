@@ -12,7 +12,8 @@
         p.id, p.bubble_id, b.dream_id, b.tag, b.mood, b.message_to_buyer, p.buyer_note, p.status,
         p.purchased_at, p.opened_at, p.effect_until,
         EXISTS (SELECT 1 FROM review r WHERE r.purchase_id = p.id) AS reviewed,
-        p.seller_id
+        p.seller_id,
+        b.auction_id IS NOT NULL AS from_auction
     </sql>
 
     <select id="findViewsByBuyerId" resultType="com.mongsang.bubble.domain.PurchaseView">

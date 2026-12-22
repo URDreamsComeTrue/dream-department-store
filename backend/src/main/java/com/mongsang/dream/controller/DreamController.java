@@ -1,5 +1,6 @@
 package com.mongsang.dream.controller;
 
+import com.mongsang.auction.service.AuctionService;
 import com.mongsang.bubble.service.SellerNewsService;
 import com.mongsang.common.policy.DreamPolicy;
 import com.mongsang.common.web.LoginMember;
@@ -38,12 +39,17 @@ public class DreamController {
 
     private final DreamService dreamService;
     private final SellerNewsService sellerNewsService;
+    private final AuctionService auctionService;
     private final MemberProfileService memberProfileService;
 
     public DreamController(
-            DreamService dreamService, SellerNewsService sellerNewsService, MemberProfileService memberProfileService) {
+            DreamService dreamService,
+            SellerNewsService sellerNewsService,
+            AuctionService auctionService,
+            MemberProfileService memberProfileService) {
         this.dreamService = dreamService;
         this.sellerNewsService = sellerNewsService;
+        this.auctionService = auctionService;
         this.memberProfileService = memberProfileService;
     }
 
@@ -57,9 +63,9 @@ public class DreamController {
     }
 
     /**
-     * 내 꿈 보관함 목록. filter는 ALL, KEPT, LISTED, GIVEN.
+     * 내 꿈 보관함 목록. filter는 ALL, KEPT, LISTED, AUCTION, GIVEN.
      *
-     * <p>꿈은 dream, 방울과 판매자 소식은 bubble, 읽은 시각은 member 도메인에 있어서 각 Service에서 받아 여기서 합친다. (Service끼리
+     * <p>꿈은 dream, 방울과 판매자 소식은 bubble, 경매는 auction, 읽은 시각은 member 도메인에 있어서 각 Service에서 받아 여기서 합친다. (Service끼리
      * 서로 부르면 순환 의존이 생긴다)
      */
     @GetMapping
@@ -78,6 +84,7 @@ public class DreamController {
                 page,
                 size,
                 sellerNewsService.findByDreamIds(memberId, dreamIds),
+                auctionService.findOpenByDreamIds(dreamIds),
                 memberProfileService.getProfile(memberId).sellerNewsSeenAt(),
                 dreamService.countMyDreams(memberId));
     }

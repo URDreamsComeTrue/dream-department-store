@@ -15,5 +15,11 @@ public enum StarlightReason {
     /** 고마운 마음을 보내고 받은 보상 */
     REVIEW_SENT,
     /** 고마운 마음을 받고 받은 보상 */
-    REVIEW_RECEIVED
+    REVIEW_RECEIVED,
+    /** 경매에 입찰하며 맡긴 입찰금. 낙찰되면 그대로 값이 된다 */
+    AUCTION_BID,
+    /** 다른 회원이 더 높게 입찰해서 돌려받은 입찰금 */
+    AUCTION_REFUND,
+    /** 내가 올린 꿈이 낙찰되어 받은 낙찰금 */
+    AUCTION_SALE
 }

@@ -48,7 +48,7 @@ class DreamClassificationServiceTest {
 
     private static final LocalDate SEOUL_TODAY = LocalDate.of(2026, 12, 21);
     private static final DreamClassification GOOD_RESULT =
-            new DreamClassification(Fortune.GOOD, DreamTag.RELATIONSHIP, "설렘", "좋은 인연의 꿈이에요.", "test-model");
+            new DreamClassification(Fortune.GOOD, DreamTag.RELATIONSHIP, "설렘", "좋은 인연의 꿈이에요.", "test-model", 85);
 
     @Mock
     private ClassificationUsageMapper classificationUsageMapper;

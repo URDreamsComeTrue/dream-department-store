@@ -13,6 +13,7 @@ import java.time.OffsetDateTime;
  * @param opened 봉인을 열었으면 true
  * @param effectUntil 효과 중일 때만 끝나는 시각
  * @param reviewed 고마운 마음을 보냈으면 true
+ * @param fromAuction 특별관에서 낙찰받은 꿈이면 true
  */
 public record PurchaseSummaryResponse(
         long id,
@@ -24,6 +25,7 @@ public record PurchaseSummaryResponse(
         boolean opened,
         OffsetDateTime effectUntil,
         boolean reviewed,
+        boolean fromAuction,
         OffsetDateTime createdAt) {
 
     public static PurchaseSummaryResponse from(PurchaseView view) {
@@ -37,6 +39,7 @@ public record PurchaseSummaryResponse(
                 view.isOpened(),
                 view.status() == PurchaseStatus.APPLIED ? SeoulTime.toOffset(view.effectUntil()) : null,
                 view.reviewed(),
+                view.fromAuction(),
                 SeoulTime.toOffset(view.purchasedAt()));
     }
 }

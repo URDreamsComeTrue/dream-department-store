@@ -1,7 +1,7 @@
 # ERD 초안
 
 > 기준 화면: `꿈백화점_1221.html`(2026-12-21). 실제 테이블은 `backend/src/main/resources/schema.sql`이 기준이고, 기능을 만들 때마다 이 그림에서 스키마로 옮깁니다.
-> 특별관(경매)은 넣을지 정해지지 않아 테이블에서 뺐습니다. 넣기로 하면 `auction`, `bid`를 추가하고 `purchase`에 낙찰 연결 컬럼을 더합니다.
+> 특별관(경매)은 2026-12-22에 넣기로 해서 `auction`, `bid`를 추가하고, 낙찰된 방울은 `bubble.auction_id`로 경매와 잇습니다.
 
 ```mermaid
 erDiagram
@@ -16,6 +16,11 @@ erDiagram
     member ||--o{ classification_usage : "classifies"
     dream ||--o{ bubble : "listed as"
     member ||--o{ bubble : "sells"
+    dream ||--o{ auction : "auctioned as"
+    member ||--o{ auction : "opens"
+    auction ||--o{ bid : "receives"
+    member ||--o{ bid : "places"
+    auction ||--o| bubble : "won as"
     bubble ||--o| purchase : "purchased as"
     member ||--o{ purchase : "buys"
     purchase ||--o| review : "thanked by"
@@ -72,9 +77,9 @@ erDiagram
         BIGINT id PK
         BIGINT member_id FK
         INT amount "+ 지급, - 차감"
-        VARCHAR reason "SIGNUP_GIFT, ATTENDANCE, STAR_CATCHER, PURCHASE, SALE, REVIEW_SENT, REVIEW_RECEIVED"
+        VARCHAR reason "SIGNUP_GIFT, ATTENDANCE, STAR_CATCHER, PURCHASE, SALE, REVIEW_SENT, REVIEW_RECEIVED, AUCTION_BID, AUCTION_REFUND, AUCTION_SALE"
         VARCHAR description "화면에 보여 줄 한 줄"
-        BIGINT reference_id "관련 purchase/review id"
+        BIGINT reference_id "관련 purchase/review/auction id"
         DATETIME created_at
     }
     attendance {
@@ -103,7 +108,8 @@ erDiagram
         VARCHAR mood
         VARCHAR reading
         VARCHAR ai_model "분류에 쓴 AI 모델"
-        VARCHAR status "KEPT, SEALED, GIVEN"
+        TINYINT score "길몽 점수 0~100, CALM은 NULL"
+        VARCHAR status "KEPT, SEALED, AUCTIONED, GIVEN"
         DATETIME created_at
         DATETIME updated_at
     }
@@ -121,9 +127,32 @@ erDiagram
         VARCHAR content "2~300자, 불에 던지면 행 삭제"
         DATETIME created_at
     }
+    auction {
+        BIGINT id PK
+        BIGINT dream_id FK
+        BIGINT seller_id FK "판매자 탈퇴 시 NULL"
+        VARCHAR tag
+        VARCHAR mood
+        TINYINT score "0~100, 별 등급은 코드가 계산"
+        INT start_price "별 등급 x 20"
+        INT highest_bid "입찰이 없으면 NULL"
+        BIGINT highest_bidder_id FK "입찰이 없거나 탈퇴하면 NULL"
+        INT bid_count
+        VARCHAR status "OPEN, SOLD, UNSOLD, CANCELED"
+        DATETIME ends_at "올린 때 + 48시간"
+        DATETIME created_at
+    }
+    bid {
+        BIGINT id PK
+        BIGINT auction_id FK
+        BIGINT bidder_id FK
+        INT amount "총 입찰가"
+        DATETIME created_at
+    }
     bubble {
         BIGINT id PK
         BIGINT dream_id FK
+        BIGINT auction_id FK,UK "낙찰된 방울만, 진열장 방울은 NULL"
         BIGINT seller_id FK "판매자 탈퇴 시 NULL"
         BIGINT buyer_id FK "NULL이면 아직 안 팔림"
         VARCHAR tag
@@ -172,6 +201,8 @@ erDiagram
 - **member_profile 분리**: 캐릭터 꾸미기, 안내 NPC처럼 화면 취향 정보는 로그인 정보와 성격이 달라 따로 둡니다.
 - **starlight_history (원장)**: 잔액만 저장하면 "왜 이 금액인지" 추적할 수 없습니다. 모든 지급/차감을 한 줄씩 남겨 나중에 잔액을 다시 계산하거나 버그를 찾을 수 있게 합니다.
 - **attendance의 UNIQUE(member_id, attend_date)**: 같은 사람이 같은 날 두 번 출석 버튼을 눌러도 DB가 두 번째 INSERT를 거절합니다. 코드로 "이미 출석했나?"를 먼저 SELECT 하는 방식은 두 요청이 동시에 들어오면 둘 다 통과할 수 있어서 위험합니다.
+- **auction에 최고 입찰가와 입찰자를 둠**: `bid`에서 매번 최댓값을 찾지 않고 경매 한 행만 잠그면 입찰, 내리기, 마감이 모두 한 줄로 섭니다. `bid`는 기록용입니다.
+- **낙찰도 bubble과 purchase로 남김**: 낙찰받은 꿈도 봉인 열기, 꿈 효과, 별자리, 고마운 마음을 그대로 쓰기 때문입니다. `auction_id`가 UNIQUE라 한 경매가 두 번 넘겨질 수 없습니다.
 - **흉몽은 dream에 없음**: 시안에서 흉몽은 "어디에도 보관하지 않는" 꿈입니다. 그래서 `dream.fortune`에는 `GOOD`, `CALM`만 들어가고, 벽난로 쪽지는 별도 `nightmare_note`에 둡니다. 쪽지는 불에 던지면 행을 바로 지웁니다.
 - **classification_usage의 UNIQUE(usage_date, subject_key, slot)**: 꿈 분류 한 사람 하루 3번을 DB가 보장합니다. 하루 칸(slot 1, 2, 3) 중 빈 칸에만 INSERT할 수 있어서, 같은 사람이 동시에 여러 번 보내도 세 칸을 넘게 채울 수 없습니다. AI 호출이 실패하면 이 행을 지워 횟수를 돌려줍니다. 꿈 내용은 여기 저장하지 않습니다.
 - **dream의 UNIQUE(member_id, content_hash)**: 같은 꿈을 두 번 보관해도 1건만 남게 DB가 막습니다. MySQL은 TEXT 컬럼 전체에 UNIQUE를 걸 수 없어서, 내용을 SHA-256으로 바꾼 64자 값에 겁니다.

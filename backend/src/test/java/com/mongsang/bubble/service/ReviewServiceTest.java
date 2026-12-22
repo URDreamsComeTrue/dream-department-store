@@ -148,7 +148,20 @@ class ReviewServiceTest {
 
     private void givenPurchase(PurchaseStatus status, Long sellerId) {
         PurchaseView view = new PurchaseView(
-                PURCHASE, 5L, 10L, DreamTag.RELATIONSHIP, "설렘", "좋은 날", "면접", status, NOW, NOW, null, false, sellerId);
+                PURCHASE,
+                5L,
+                10L,
+                DreamTag.RELATIONSHIP,
+                "설렘",
+                "좋은 날",
+                "면접",
+                status,
+                NOW,
+                NOW,
+                null,
+                false,
+                sellerId,
+                false);
         given(purchaseService.getMine(BUYER, PURCHASE)).willReturn(view);
         given(purchaseService.getMineSettled(BUYER, PURCHASE)).willReturn(view);
     }

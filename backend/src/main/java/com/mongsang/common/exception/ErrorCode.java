@@ -51,6 +51,16 @@ public enum ErrorCode {
     BUBBLE_ALREADY_TAKEN(HttpStatus.CONFLICT, "B006", "앗, 방금 다른 분이 데려간 꿈이에요."),
     BUBBLE_TAKEN_NOT_WITHDRAWABLE(HttpStatus.CONFLICT, "B007", "방금 누군가 데려가서 진열을 취소할 수 없어요."),
 
+    // 특별관 경매
+    AUCTION_NOT_FOUND(HttpStatus.NOT_FOUND, "X001", "경매를 찾을 수 없어요."),
+    ONLY_GOOD_DREAM_AUCTIONABLE(HttpStatus.UNPROCESSABLE_CONTENT, "X002", "길몽만 경매에 올릴 수 있어요."),
+    AUCTION_CLOSED(HttpStatus.CONFLICT, "X003", "이미 마감된 경매예요."),
+    AUCTION_HAS_BID(HttpStatus.CONFLICT, "X004", "이미 입찰이 들어온 경매는 내릴 수 없어요."),
+    OWN_AUCTION_NOT_BIDDABLE(HttpStatus.UNPROCESSABLE_CONTENT, "X005", "내가 올린 경매에는 입찰할 수 없어요."),
+    ALREADY_HIGHEST_BIDDER(HttpStatus.CONFLICT, "X006", "이미 내가 최고 입찰자예요."),
+    BID_TOO_LOW(HttpStatus.CONFLICT, "X007", "입찰가가 너무 낮아요. 지금 현재가를 확인하고 다시 입찰해 주세요."),
+    AUCTION_IN_PROGRESS(HttpStatus.CONFLICT, "X008", "입찰이 걸린 경매가 아직 진행 중이에요. 경매가 끝난 뒤에 탈퇴할 수 있어요."),
+
     // 데려온 꿈
     PURCHASE_NOT_FOUND(HttpStatus.NOT_FOUND, "P001", "데려온 꿈을 찾을 수 없어요."),
     PURCHASE_NOT_OPENED(HttpStatus.UNPROCESSABLE_CONTENT, "P002", "먼저 봉인을 열어 꿈 이야기를 읽어 주세요."),

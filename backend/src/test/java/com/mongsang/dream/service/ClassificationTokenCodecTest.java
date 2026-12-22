@@ -21,7 +21,7 @@ class ClassificationTokenCodecTest {
     private static final Instant ISSUED_AT = Instant.parse("2026-12-21T00:00:00Z");
     private static final String CONTENT = "문이 열리는 꿈을 꿨어요";
     private static final DreamClassification GOOD =
-            new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "test-model");
+            new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "test-model", 85);
 
     private final ClassificationTokenCodec codec = codecAt(ISSUED_AT, SECRET);
 
@@ -33,6 +33,15 @@ class ClassificationTokenCodecTest {
 
         // when, then
         assertThat(codec.verify(token, CONTENT)).contains(GOOD);
+    }
+
+    @Test
+    @DisplayName("점수가 없는 잔잔한 꿈도 표로 만들었다가 그대로 꺼낸다")
+    void roundTripWithoutScore() {
+        DreamClassification calm =
+                new DreamClassification(Fortune.CALM, DreamTag.HEALTH, "고요함", "잔잔한 꿈이에요.", "test-model", null);
+
+        assertThat(codec.verify(codec.issue(CONTENT, calm), CONTENT)).contains(calm);
     }
 
     @Test
@@ -56,7 +65,7 @@ class ClassificationTokenCodecTest {
     void rejectsTamperedFortune() {
         // given: 잔잔한 꿈 표의 분류 칸만 GOOD으로 바꾼다
         DreamClassification calm =
-                new DreamClassification(Fortune.CALM, DreamTag.HEALTH, "고요함", "잔잔한 꿈이에요.", "test-model");
+                new DreamClassification(Fortune.CALM, DreamTag.HEALTH, "고요함", "잔잔한 꿈이에요.", "test-model", null);
         String[] parts = codec.issue(CONTENT, calm).split("\\.");
         parts[3] = Base64.getUrlEncoder().withoutPadding().encodeToString("GOOD".getBytes(StandardCharsets.UTF_8));
         String tampered = String.join(".", parts);
@@ -89,14 +98,14 @@ class ClassificationTokenCodecTest {
     void rejectsGarbage() {
         assertThat(codec.verify(null, CONTENT)).isEmpty();
         assertThat(codec.verify("", CONTENT)).isEmpty();
-        assertThat(codec.verify("v1.a.b", CONTENT)).isEmpty();
-        assertThat(codec.verify("v1.!.!.!.!.!.!.!.!", CONTENT)).isEmpty();
+        assertThat(codec.verify("v2.a.b", CONTENT)).isEmpty();
+        assertThat(codec.verify("v2.!.!.!.!.!.!.!.!.!", CONTENT)).isEmpty();
     }
 
     @Test
     @DisplayName("흉몽에는 표를 만들지 않는다")
     void badDreamHasNoToken() {
-        DreamClassification bad = new DreamClassification(Fortune.BAD, null, null, "무거운 꿈이었네요.", "m");
+        DreamClassification bad = new DreamClassification(Fortune.BAD, null, null, "무거운 꿈이었네요.", "m", null);
 
         assertThatThrownBy(() -> codec.issue(CONTENT, bad)).isInstanceOf(IllegalArgumentException.class);
     }
