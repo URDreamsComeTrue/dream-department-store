@@ -1,5 +1,6 @@
 # 이 파일을 application-local.yml로 복사해서 자기 PC의 MySQL 정보로 바꾸세요.
 # application-local.yml은 .gitignore에 있어서 커밋되지 않습니다.
+# 실제 비밀번호와 키는 application-local.yml에만 적고, 이 양식 파일에는 적지 마세요.
 spring:
   datasource:
     url: jdbc:mysql://localhost:3306/mongsang?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
@@ -11,3 +12,18 @@ spring:
 mongsang:
   ai:
     api-key:
+
+  # 소셜 로그인 키. 각 개발자 콘솔에서 발급받은 값을 넣는다. (카카오는 client-id에 REST API 키)
+  # 콘솔에 등록할 돌아올 주소: http://localhost:5173/api/auth/oauth2/{google|kakao|naver}/callback
+  # 비워 둔 제공자는 버튼을 눌러도 로그인 실패 화면으로 간다.
+  # KAKAO_CLIENT_ID 같은 환경 변수로 넣고 싶으면 그 제공자 칸을 지운다. (빈 칸이 남아 있으면 환경 변수 대신 빈 값이 쓰인다)
+  oauth2:
+    google:
+      client-id:
+      client-secret:
+    kakao:
+      client-id:
+      client-secret:
+    naver:
+      client-id:
+      client-secret:
