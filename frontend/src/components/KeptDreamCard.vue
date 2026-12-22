@@ -4,24 +4,27 @@ import BubbleTag from '@/components/BubbleTag.vue'
 import DropSprite from '@/components/DropSprite.vue'
 import { reactionLabel } from '@/constants/reviewReactions'
 import { REVIEW_REWARD } from '@/constants/policy'
-import { formatSeoulTime } from '@/utils/seoulDate'
+import { formatSeoulTime, leftText } from '@/utils/seoulDate'
 
 /*
  * 내 꿈 보관함 카드 한 장 (F12, F15 판매자 소식)
- * 보관 중이면 맡기기/삭제, 진열 중이면 진열 취소, 누가 데려가면 사연과 고마운 마음이 이 카드로 옵니다.
+ * 보관 중이면 맡기기/삭제, 진열 중이면 진열 취소, 경매 중이면 현재가와 경매 내리기, 누가 데려가면 사연과 고마운 마음이 이 카드로 옵니다.
  * 판별이 끝난 꿈이라 수정 버튼은 없습니다.
  */
 const props = defineProps({
   /** GET /me/dreams의 꿈 한 개 */
   dream: { type: Object, required: true },
   busy: { type: Boolean, default: false },
+  /** 지금 화면 시각(ms). 경매 남은 시간 표시용 */
+  now: { type: Number, required: true },
 })
-const emit = defineEmits(['sell', 'withdraw', 'delete'])
+const emit = defineEmits(['sell', 'withdraw', 'cancel-auction', 'delete'])
 
 const TITLE_LENGTH = 90
 const STATE = {
   KEPT: { badge: '보관 중', cls: 's0' },
   SEALED: { badge: '진열 중', cls: 's1' },
+  AUCTIONED: { badge: '경매 중', cls: 's1' },
   GIVEN: { badge: '데려감', cls: 's2' },
 }
 
@@ -70,7 +73,14 @@ function firstPhrase(text) {
         <template v-if="dream.status === 'KEPT' && dream.fortune === 'CALM'"
           >잔잔한 꿈이라 보관만 할 수 있어요.<br
         /></template>
-        <template v-if="dream.bubble">
+        <template v-if="dream.auction">
+          특별관 경매 중 · {{ leftText(Date.parse(dream.auction.endsAt), now) }} 남음 ·
+          {{ dream.auction.bidCount ? '현재가' : '시작가' }}
+          {{ dream.auction.currentPrice.toLocaleString() }} 별빛
+          <template v-if="dream.auction.bidCount">· 입찰 {{ dream.auction.bidCount }}회</template>
+        </template>
+        <template v-if="dream.bubble?.fromAuction">특별관 경매에서 낙찰됐어요.</template>
+        <template v-else-if="dream.bubble">
           {{ formatSeoulTime(dream.bubble.createdAt) }} 맡김 · 진열장 문구 “{{ dream.bubble.wish }}”
           <template v-if="dream.bubble.messageToBuyer"
             ><br />내가 남긴 말 “{{ dream.bubble.messageToBuyer }}”</template
@@ -90,14 +100,18 @@ function firstPhrase(text) {
         </ol>
         <div v-if="dream.news" class="news-event">
           <div class="ev-head">
-            누군가 꿈값을 치르고 데려갔어요
-            <span class="plus">+{{ dream.news.price }} 별빛</span>
+            {{
+              dream.bubble.fromAuction
+                ? '누군가 특별관에서 낙찰받았어요'
+                : '누군가 꿈값을 치르고 데려갔어요'
+            }}
+            <span class="plus">+{{ dream.news.price.toLocaleString() }} 별빛</span>
             <time>{{ formatSeoulTime(dream.news.takenAt) }}</time>
           </div>
           <div v-if="dream.news.buyerNote" class="news-quote">
             <span class="k">데려간 분이 앞둔 날</span>{{ dream.news.buyerNote }}
           </div>
-          <p v-else class="hint no-note">남긴 사연은 없어요.</p>
+          <p v-else-if="!dream.bubble.fromAuction" class="hint no-note">남긴 사연은 없어요.</p>
         </div>
         <div v-if="review" class="news-event">
           <div class="ev-head">
@@ -152,6 +166,16 @@ function firstPhrase(text) {
           @click="emit('withdraw')"
         >
           진열 취소
+        </button>
+      </div>
+      <div v-else-if="dream.auction && !dream.auction.bidCount" class="dream-actions card-actions">
+        <button
+          class="pbtn ghost cancel-auction"
+          type="button"
+          :disabled="busy"
+          @click="emit('cancel-auction')"
+        >
+          경매 내리기
         </button>
       </div>
     </div>

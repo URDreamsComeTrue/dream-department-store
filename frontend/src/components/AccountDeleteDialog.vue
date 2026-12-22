@@ -13,6 +13,8 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   /** 진열 중인 꿈 수 (안내 문구용) */
   listedCount: { type: Number, default: 0 },
+  /** 경매 중인 내 꿈 수 (안내 문구용) */
+  auctionCount: { type: Number, default: 0 },
 })
 const emit = defineEmits(['close', 'deleted'])
 
@@ -66,8 +68,13 @@ async function confirm() {
       <li>데려온 꿈과 꿈병, 별자리</li>
       <li>보유 별빛 {{ balance }}과 별빛 내역</li>
       <li v-if="listedCount">진열 중인 꿈 {{ listedCount }}개는 진열장에서 내려가요</li>
+      <li v-if="auctionCount">경매 중인 꿈 {{ auctionCount }}개는 특별관에서 내려가요</li>
       <li>이미 다른 분이 데려간 꿈은 그분의 꿈으로 남아요</li>
     </ul>
+    <p class="hint">
+      입찰이 들어온 내 경매가 있거나 내가 최고 입찰자인 경매가 있으면, 경매가 끝난 뒤에 탈퇴할 수
+      있어요.
+    </p>
     <template v-if="needPassword">
       <label for="leave-password">비밀번호 확인</label>
       <input

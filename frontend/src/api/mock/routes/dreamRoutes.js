@@ -11,7 +11,7 @@ import { seoulDateKey } from '@/utils/seoulDate'
 const TOKEN_TTL_MS = 24 * 3600_000
 const TOKEN_SECRET = 'mock-dream-token'
 const DREAM_MESSAGE = `꿈은 ${DREAM_MIN_LENGTH}~${DREAM_MAX_LENGTH}자로 적어 주세요.`
-const FILTER_STATUS = { KEPT: 'KEPT', LISTED: 'SEALED', GIVEN: 'GIVEN' }
+const FILTER_STATUS = { KEPT: 'KEPT', LISTED: 'SEALED', AUCTION: 'AUCTIONED', GIVEN: 'GIVEN' }
 
 /** 목업용 분류 결과 표. 실제 서버는 HMAC-SHA256 서명을 씁니다. */
 function signToken(payload) {
@@ -70,6 +70,7 @@ export function dreamResponse(state, dream, seenAt = 0) {
     .sort((a, b) => b.id - a.id)[0]
   const purchase = bubble && state.purchases.find((item) => item.bubbleId === bubble.id)
   const review = purchase && state.reviews.find((item) => item.purchaseId === purchase.id)
+  const auction = state.auctions.find((item) => item.dreamId === dream.id && item.status === 'OPEN')
   const lastEvent = Math.max(purchase?.createdAt ?? 0, review?.createdAt ?? 0)
   return {
     id: dream.id,
@@ -86,7 +87,16 @@ export function dreamResponse(state, dream, seenAt = 0) {
           status: bubble.status,
           wish: BUBBLE_TAG_WISHES[bubble.tag] ?? '',
           messageToBuyer: bubble.messageToBuyer,
+          fromAuction: !!bubble.auctionId,
           createdAt: toIso(bubble.createdAt),
+        }
+      : null,
+    auction: auction
+      ? {
+          id: auction.id,
+          currentPrice: auction.highestBid ?? auction.startPrice,
+          bidCount: auction.bidCount,
+          endsAt: toIso(auction.endsAt),
         }
       : null,
     news: purchase
@@ -123,6 +133,7 @@ export function keepDream(ctx, memberId, content, classified) {
     tag: classified.tag,
     mood: classified.mood,
     reading: classified.reading,
+    score: classified.score ?? null,
     status: 'KEPT',
     createdAt: ctx.now,
   }
@@ -221,6 +232,7 @@ export const dreamRoutes = [
       }
       ctx.state.dreams = ctx.state.dreams.filter((item) => item !== dream)
       ctx.state.bubbles = ctx.state.bubbles.filter((item) => item.dreamId !== id)
+      ctx.state.auctions = ctx.state.auctions.filter((item) => item.dreamId !== id)
     },
   },
   {

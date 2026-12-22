@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import * as auctionApi from '@/api/auctionApi'
 import * as bubbleApi from '@/api/bubbleApi'
 import * as dreamApi from '@/api/dreamApi'
 import * as purchaseApi from '@/api/purchaseApi'
@@ -17,7 +18,7 @@ import { leftText } from '@/utils/seoulDate'
 /*
  * 마이페이지 · 내 꿈 탭
  * 위: 데려온 꿈(꿈병, 봉인 열기, 꿈 적용, 별로 놓아주기, 고마운 마음)
- * 아래: 내 꿈 보관함(보관 중, 진열 중, 데려감) + 판매자 소식
+ * 아래: 내 꿈 보관함(보관 중, 진열 중, 경매 중, 데려감) + 판매자 소식
  */
 const props = defineProps({
   /** 지금 화면 시각(ms). 남은 시간 표시용으로 부모가 1분마다 바꿉니다. */
@@ -29,6 +30,7 @@ const FILTERS = [
   ['ALL', '전체'],
   ['KEPT', '보관 중'],
   ['LISTED', '진열 중'],
+  ['AUCTION', '경매 중'],
   ['GIVEN', '데려감'],
 ]
 
@@ -44,6 +46,10 @@ const reading = ref(null)
 const entrustSource = ref(null)
 const hadNews = ref(false)
 
+/** "경매 중" 칸은 경매에 올린 꿈이 있을 때만 보여 줍니다. (시안과 같음) */
+const filters = computed(() =>
+  FILTERS.filter(([key]) => key !== 'AUCTION' || counts.value.AUCTION || filter.value === key),
+)
 const flaskTags = computed(() => (purchases.value ?? []).map((item) => item.tag).reverse())
 const tally = computed(() => {
   const total = flaskTags.value.length
@@ -154,6 +160,19 @@ async function withdraw(dream) {
   }
 }
 
+async function cancelAuction(dream) {
+  busyId.value = `d${dream.id}`
+  try {
+    await auctionApi.cancelAuction(dream.auction.id)
+    toast.show('경매를 내렸어요. 꿈은 다시 내 보관함에 있어요')
+  } catch (error) {
+    toast.show(errorMessage(error))
+  } finally {
+    busyId.value = null
+    loadDreams()
+  }
+}
+
 async function remove(dream) {
   busyId.value = `d${dream.id}`
   try {
@@ -227,6 +246,7 @@ onMounted(() => {
           <b class="dream-title"
             >{{ item.status === 'STAR' ? '★' : '✦' }} {{ item.tag }} · {{ item.wish }}</b
           >
+          <span v-if="item.fromAuction" class="badge won">특별관 낙찰</span>
           <em class="dream-status">{{ statusText(item) }}</em>
         </span>
         <div class="dream-actions">
@@ -274,7 +294,7 @@ onMounted(() => {
     </p>
     <div class="chips my-filter" role="group" aria-label="보관함 상태별 보기">
       <button
-        v-for="[key, label] in FILTERS"
+        v-for="[key, label] in filters"
         :key="key"
         type="button"
         class="chip"
@@ -296,7 +316,9 @@ onMounted(() => {
         :dream="dream"
         :busy="busyId === `d${dream.id}`"
         @sell="entrustSource = { dreamId: dream.id, content: dream.content, tag: dream.tag }"
+        :now="now"
         @withdraw="withdraw(dream)"
+        @cancel-auction="cancelAuction(dream)"
         @delete="remove(dream)"
       />
     </div>
@@ -404,6 +426,10 @@ h3.sub-h {
 .dream-title {
   font-weight: 400;
   color: var(--ink);
+}
+
+.won {
+  margin-left: 6px;
 }
 
 .dream-status {

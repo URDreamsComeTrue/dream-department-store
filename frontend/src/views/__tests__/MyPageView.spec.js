@@ -145,4 +145,24 @@ describe('MyPageView', () => {
 
     expect(vi.getTimerCount()).toBe(0)
   })
+
+  it('경매 중인 꿈은 시작가를 보여 주고, 입찰이 없으면 내릴 수 있다', async () => {
+    const { server, state } = useTestServer()
+    await loginAs(server, 'test_buyer')
+    const content = '황금 들판에서 꽃이 피고 따뜻한 빛이 쏟아졌어요.'
+    const { classificationToken } = await server.handle('POST', '/dreams/classifications', {
+      body: { content },
+    })
+    await server.handle('POST', '/auctions', { body: { content, classificationToken } })
+    const { wrapper } = await mountMyPage()
+
+    expect(wrapper.get('.my-filter').text()).toContain('경매 중 1')
+    expect(wrapper.get('.news-card').text()).toContain('시작가')
+    await wrapper.get('.cancel-auction').trigger('click')
+    await flush()
+
+    expect(state().dreams.find((item) => item.content === content).status).toBe('KEPT')
+    expect(wrapper.get('.my-filter').text()).not.toContain('경매 중')
+    wrapper.unmount()
+  })
 })

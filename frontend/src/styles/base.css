@@ -166,6 +166,13 @@ p,
   text-wrap: pretty;
 }
 
+.badge {
+  font-size: 11px;
+  color: var(--edge);
+  background: var(--gold);
+  padding: 0 6px;
+}
+
 @keyframes blink {
   50% {
     opacity: 0.15;
