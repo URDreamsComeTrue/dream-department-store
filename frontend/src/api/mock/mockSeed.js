@@ -217,7 +217,6 @@ export function createSeedState(now, random) {
     purchases: [],
     reviews: [],
     stars: [],
-    notes: [],
     attendances: [],
     starCatcherPlays: [],
     classificationUsage: [],

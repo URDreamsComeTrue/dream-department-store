@@ -33,6 +33,7 @@ describe('DreamReceptionView', () => {
     await classify(wrapper, GOOD_DREAM)
 
     expect(wrapper.get('.result-card h3').text()).toContain('길몽')
+    expect(wrapper.get('.buddy-bubble').text()).toBe('야호! 길몽이다')
     const button = wrapper.get('.classify-btn')
     expect(button.text()).toBe('다시 알아보기 · 오늘 2번 남음')
     expect(button.attributes('disabled')).toBeUndefined()
@@ -105,7 +106,7 @@ describe('DreamReceptionView', () => {
     wrapper.unmount()
   })
 
-  it('흉몽을 바로 태우면 저장 없이 벽난로로 넘긴다', async () => {
+  it('흉몽은 벽난로에서 태우기만 고를 수 있고, 저장 없이 벽난로로 넘긴다', async () => {
     const { server, state } = useTestServer()
     await loginAs(server, 'test_buyer')
     const { wrapper, router } = await mountWithPlugins(DreamReceptionView, { path: '/dream' })
@@ -113,12 +114,11 @@ describe('DreamReceptionView', () => {
     // 화면 이동(지연 로딩)까지 기다리지 않고, 어디로 가라고 했는지만 봅니다.
     const push = vi.spyOn(router, 'push').mockResolvedValue()
 
-    await buttonByText(wrapper, '바로 태우기').trigger('click')
+    await buttonByText(wrapper, '벽난로에서 태우기').trigger('click')
     await settle()
 
     expect(push).toHaveBeenCalledWith({ name: 'fireplace' })
-    expect(useFireplaceStore().takePendingBurn().content).toBe(BAD_DREAM)
-    expect(state().notes).toHaveLength(0)
+    expect(useFireplaceStore().takePendingBurn()).toBe(BAD_DREAM)
     expect(state().dreams.some((dream) => dream.content === BAD_DREAM)).toBe(false)
     wrapper.unmount()
   })
