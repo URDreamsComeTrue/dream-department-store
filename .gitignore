@@ -1,0 +1,34 @@
+# Submission
+/submission/
+/submission.zip
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+
+# Credentials
+*.pem
+*.key
+
+# Backup
+*.bak
+
+# macOS
+.DS_Store
+
+
+# Local configuration
+/backend/src/main/resources/application-local.yml
+
+# Backend build output
+/backend/target/

@@ -1,0 +1,305 @@
+/* 시안(꿈백화점_1220_1차 초안.html)의 공통 스타일. 화면 전체에서 같이 쓰는 값만 둡니다. */
+:root {
+  --bg: #15112b;
+  --bg2: #1e1840;
+  --box: #241d47;
+  --box-hi: #3a2f6e;
+  --box-lo: #18132f;
+  --edge: #0b0819;
+  --gold: #f5d58b;
+  --gold-lo: #c9a55e;
+  --ink: #f4edff;
+  --muted: #b3a8d4;
+  --paper: #fbf3dd;
+  --paper-ink: #2b2440;
+  --px: 4px;
+  --font: 'Galmuri11', 'Galmuri9', monospace;
+  --font-big: 'Galmuri14', 'Galmuri11', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1.75;
+  background: var(--bg);
+  min-height: calc(var(--vh, 1vh) * 100);
+  overflow-x: hidden;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: none;
+}
+
+main {
+  position: relative;
+  z-index: 1;
+  min-height: calc(var(--vh, 1vh) * 100 - 165px);
+}
+
+svg.px {
+  shape-rendering: crispEdges;
+  image-rendering: pixelated;
+  display: block;
+}
+
+/* 픽셀 상자 */
+.pbox {
+  background: var(--box);
+  border: var(--px) solid var(--edge);
+  box-shadow:
+    inset calc(var(--px) * -1) calc(var(--px) * -1) 0 var(--box-lo),
+    inset var(--px) var(--px) 0 var(--box-hi),
+    var(--px) var(--px) 0 var(--edge);
+}
+
+/* 픽셀 버튼 */
+.pbtn {
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 10px 18px;
+  color: var(--edge);
+  background: var(--gold);
+  border: 3px solid var(--edge);
+  box-shadow:
+    inset -3px -3px 0 var(--gold-lo),
+    inset 3px 3px 0 #fff0c4,
+    3px 3px 0 var(--edge);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.pbtn:hover {
+  filter: brightness(1.06);
+}
+
+.pbtn:active {
+  transform: translate(3px, 3px);
+  box-shadow:
+    inset -3px -3px 0 var(--gold-lo),
+    inset 3px 3px 0 #fff0c4;
+}
+
+.pbtn.ghost {
+  background: var(--box);
+  color: var(--gold);
+  box-shadow:
+    inset -3px -3px 0 var(--box-lo),
+    inset 3px 3px 0 var(--box-hi),
+    3px 3px 0 var(--edge);
+}
+
+.pbtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btns {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+section {
+  padding-top: 52px;
+  padding-bottom: 52px;
+}
+
+.eyebrow {
+  font-family: 'Galmuri9', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-big);
+  font-weight: 400;
+  margin: 0;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(26px, 4.2vw, 40px);
+  line-height: 1.4;
+  margin: 10px 0 14px;
+  text-shadow: var(--px) var(--px) 0 var(--edge);
+}
+
+h2 {
+  font-size: clamp(22px, 3vw, 28px);
+  margin: 6px 0 10px;
+  text-shadow: 3px 3px 0 var(--edge);
+}
+
+.lead {
+  color: var(--muted);
+  max-width: 580px;
+}
+
+p,
+.lead {
+  text-wrap: pretty;
+}
+
+.badge {
+  font-size: 11px;
+  color: var(--edge);
+  background: var(--gold);
+  padding: 0 6px;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes idle {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ===== 여러 화면에서 같이 쓰는 조각 (시안 공통 클래스) ===== */
+[hidden] {
+  display: none !important;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.center {
+  text-align: center;
+}
+
+.panel {
+  padding: 24px;
+}
+
+.chip {
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 5px 12px;
+  color: var(--muted);
+  background: var(--box-lo);
+  border: 3px solid var(--edge);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.chip i {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  outline: 2px solid var(--edge);
+}
+
+.chip[aria-pressed='true'] {
+  color: var(--edge);
+  background: var(--gold);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+textarea,
+input[type='text'],
+input[type='password'],
+input[type='email'],
+input[type='number'] {
+  width: 100%;
+  background: #120e26;
+  border: 3px solid var(--edge);
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.4);
+  color: var(--ink);
+  font: inherit;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+textarea:focus,
+input:focus {
+  outline: 3px solid var(--gold-lo);
+  outline-offset: 0;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 14px 0 6px;
+}
+
+.inline-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  vertical-align: middle;
+  background: #ff7a8a;
+  border: 2px solid var(--edge);
+}
+
+.lead.lead-lines {
+  max-width: none;
+}
+
+.bob {
+  animation: bob 1.6s steps(2) infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* 문맥 단위 줄바꿈 덩어리 (PhraseText, phraseTemplateTransform). 줄이 모자라면 덩어리째 아랫줄로 넘어갑니다. */
+.phrase {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+}

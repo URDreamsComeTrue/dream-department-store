@@ -1,0 +1,35 @@
+# PR의 브랜치 이름이 docs/branch-strategy.md 규칙을 따르는지 검사한다.
+# AI 도구가 기본으로 만드는 브랜치(claude/..., codex/...)로 PR이 열리는 것을 막는 것이 주 목적이다.
+name: branch-name-check
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  branch-name:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check branch name
+        env:
+          # 브랜치 이름은 PR 작성자가 정하는 값이라, 스크립트에 직접 넣지 않고 환경 변수로 받는다.
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # develop -> main 릴리즈 PR은 통과
+          if [ "$BASE_REF" = "main" ] && [ "$HEAD_REF" = "develop" ]; then
+            echo "릴리즈 PR(develop -> main)입니다."
+            exit 0
+          fi
+          pattern='^(feature|fix|docs|chore|refactor|test)/[a-z0-9]+(-[a-z0-9]+)*$'
+          if printf '%s' "$HEAD_REF" | grep -Eq "$pattern"; then
+            echo "브랜치 이름 확인: $HEAD_REF"
+            exit 0
+          fi
+          echo "::error::브랜치 이름 '$HEAD_REF'가 규칙에 맞지 않습니다. feature/{요약}, fix/{요약}, docs/{요약}, chore/{요약}, refactor/{요약}, test/{요약} 중 하나로 바꿔 주세요. {요약}은 영어 소문자, 숫자, '-'만 씁니다. (docs/branch-strategy.md)"
+          exit 1

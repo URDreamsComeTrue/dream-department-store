@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.bubble.mapper.PurchaseMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO purchase (bubble_id, buyer_id, seller_id, paid_amount, buyer_note, status, purchased_at)
+        VALUES (#{bubbleId}, #{buyerId}, #{sellerId}, #{paidAmount}, #{buyerNote}, #{status}, #{purchasedAt})
+    </insert>
+
+    <!-- reviewed: 고마운 마음을 보냈는지 (review.purchase_id UNIQUE라 많아야 한 행) -->
+    <sql id="viewColumns">
+        p.id, p.bubble_id, b.dream_id, b.tag, b.mood, b.message_to_buyer, p.buyer_note, p.status,
+        p.purchased_at, p.opened_at, p.effect_until,
+        EXISTS (SELECT 1 FROM review r WHERE r.purchase_id = p.id) AS reviewed,
+        p.seller_id,
+        b.auction_id IS NOT NULL AS from_auction
+    </sql>
+
+    <select id="findViewsByBuyerId" resultType="com.mongsang.bubble.domain.PurchaseView">
+        SELECT <include refid="viewColumns"/>
+        FROM purchase p
+        JOIN bubble b ON b.id = p.bubble_id
+        WHERE p.buyer_id = #{buyerId}
+        ORDER BY p.id DESC
+    </select>
+
+    <select id="findViewByIdAndBuyerId" resultType="com.mongsang.bubble.domain.PurchaseView">
+        SELECT <include refid="viewColumns"/>
+        FROM purchase p
+        JOIN bubble b ON b.id = p.bubble_id
+        WHERE p.id = #{id}
+          AND p.buyer_id = #{buyerId}
+    </select>
+
+    <select id="findExpiredEffectIds" resultType="long">
+        SELECT id
+        FROM purchase
+        WHERE buyer_id = #{buyerId}
+          AND status = 'APPLIED'
+          AND effect_until &lt;= #{now}
+        ORDER BY id
+    </select>
+
+    <select id="findActiveEffect" resultType="com.mongsang.bubble.domain.PurchaseView">
+        SELECT <include refid="viewColumns"/>
+        FROM purchase p
+        JOIN bubble b ON b.id = p.bubble_id
+        WHERE p.buyer_id = #{buyerId}
+          AND p.status = 'APPLIED'
+          AND p.effect_until &gt; #{now}
+        ORDER BY p.id DESC
+        LIMIT 1
+    </select>
+
+    <update id="markOpened">
+        UPDATE purchase
+        SET opened_at = #{now}
+        WHERE id = #{id}
+          AND buyer_id = #{buyerId}
+          AND opened_at IS NULL
+    </update>
+
+    <update id="applyEffect">
+        UPDATE purchase
+        SET status = 'APPLIED',
+            effect_until = #{effectUntil}
+        WHERE id = #{id}
+          AND buyer_id = #{buyerId}
+          AND status = 'KEPT'
+          AND opened_at IS NOT NULL
+    </update>
+
+    <update id="markStar">
+        UPDATE purchase
+        SET status = 'STAR',
+            starred_at = #{now}
+        WHERE id = #{id}
+          AND buyer_id = #{buyerId}
+          AND status = 'APPLIED'
+    </update>
+
+    <select id="findTagsByBuyerId" resultType="com.mongsang.dream.domain.DreamTag">
+        SELECT b.tag
+        FROM purchase p
+        JOIN bubble b ON b.id = p.bubble_id
+        WHERE p.buyer_id = #{buyerId}
+        ORDER BY p.id
+    </select>
+
+    <update id="detachSeller">
+        UPDATE purchase
+        SET seller_id = NULL
+        WHERE seller_id = #{sellerId}
+    </update>
+
+    <update id="detachBuyer">
+        UPDATE purchase
+        SET buyer_id = NULL
+        WHERE buyer_id = #{buyerId}
+    </update>
+</mapper>

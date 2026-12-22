@@ -1,0 +1,93 @@
+spring:
+  application:
+    name: mongsang-backend
+  profiles:
+    default: local
+  sql:
+    init:
+      # 개발 초기에는 schema.sql로 테이블을 만든다. (CREATE TABLE IF NOT EXISTS)
+      # 운영 데이터가 생기면 Flyway 같은 마이그레이션 도구로 바꾼다.
+      mode: always
+
+  # 이메일 인증번호 메일 (SMTP). 주소와 계정은 환경 변수로만 넣고 커밋하지 않는다.
+  # MAIL_HOST가 비어 있으면 메일을 보낼 수 없어서 인증번호 요청이 503이 된다(로컬은 아래 mongsang.mail.log-code 참고).
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
+# 로그인 세션. 세션 id는 HttpOnly 쿠키로만 오가서 JavaScript가 읽지 못한다.
+# SameSite=Lax라 다른 사이트에서 보낸 POST에는 쿠키가 붙지 않는다(CSRF 방지). 운영(HTTPS)에서는 MONGSANG_COOKIE_SECURE=true.
+# 세션은 서버 메모리에 있어서 서버를 다시 켜면 다시 로그인해야 한다. 서버를 여러 대 쓰게 되면 Spring Session(JDBC/Redis)으로 바꾼다.
+server:
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        name: MONGSANG_SESSION
+        http-only: true
+        same-site: lax
+        secure: ${MONGSANG_COOKIE_SECURE:false}
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    default-enum-type-handler: org.apache.ibatis.type.EnumTypeHandler
+  # 이 패키지의 TypeHandler(예: 기운 태그를 한국어 이름으로 저장)를 자동 등록한다.
+  type-handlers-package: com.mongsang.dream.mapper
+
+# 꿈 분류 AI(Claude, SSAFY GMS 경유) 설정.
+# 키는 환경 변수 MONGSANG_AI_API_KEY로만 넣고 커밋하지 않는다. 키가 비어 있으면 분류 API가 503을 돌려준다.
+mongsang:
+  ai:
+    base-url: ${MONGSANG_AI_BASE_URL:https://gms.ssafy.io/gmsapi/api.anthropic.com}
+    api-key: ${MONGSANG_AI_API_KEY:}
+    model: ${MONGSANG_AI_MODEL:claude-haiku-5-5}
+    timeout: 15s
+  # 분류 결과 표(classificationToken)에 서명하는 비밀 키. 비워 두면 앱이 뜰 때마다 무작위 키를 쓴다(재시작하면 이전 표 무효).
+  # 운영과 서버 여러 대에서는 환경 변수로 같은 긴 무작위 문자열을 넣는다. 커밋하지 않는다.
+  dream:
+    token-secret: ${MONGSANG_DREAM_TOKEN_SECRET:}
+  # 특별관 경매 자동 마감. close-interval마다 마감 시각이 지난 경매를 정리한다.
+  auction:
+    auto-close: true
+    close-interval: 5s
+  # 소셜 로그인. 각 제공자 개발자 콘솔에 "돌아올 주소"로 {base-url}/api/auth/oauth2/{google|kakao|naver}/callback 을 등록한다.
+  # client-id, client-secret은 환경 변수로만 넣고 커밋하지 않는다. 비어 있는 제공자는 버튼을 눌러도 실패 화면으로 간다.
+  oauth2:
+    base-url: ${MONGSANG_BASE_URL:http://localhost:5173}
+    success-path: /
+    failure-path: /
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
+    kakao:
+      client-id: ${KAKAO_CLIENT_ID:}
+      client-secret: ${KAKAO_CLIENT_SECRET:}
+    naver:
+      client-id: ${NAVER_CLIENT_ID:}
+      client-secret: ${NAVER_CLIENT_SECRET:}
+  mail:
+    from: ${MAIL_FROM:}
+    # true면 SMTP 설정이 없을 때 메일 대신 서버 로그에 인증번호를 남긴다. 로컬 개발 전용, 운영에서는 켜지 않는다.
+    log-code: ${MONGSANG_MAIL_LOG_CODE:false}
+
+---
+# 체험용 데이터(회원 test_buyer=1, test_seller=2)를 넣는 프로필. 로컬 확인용이며 운영에서는 켜지 않는다.
+#   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local,demo
+# 로그인: POST /api/auth/login { "loginIdOrEmail": "test_buyer", "password": "test1234" }
+spring:
+  config:
+    activate:
+      on-profile: demo
+  sql:
+    init:
+      data-locations: classpath:db/demo-seed.sql

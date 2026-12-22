@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.dream.mapper.DreamMapper">
+
+    <sql id="dreamColumns">
+        id, member_id, content, content_hash, fortune, tag, mood, reading, ai_model, score, status, created_at, updated_at
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dream (member_id, content, content_hash, fortune, tag, mood, reading, ai_model, score, status,
+                           created_at, updated_at)
+        VALUES (#{memberId}, #{content}, #{contentHash}, #{fortune}, #{tag}, #{mood}, #{reading}, #{aiModel},
+                #{score}, #{status}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <select id="findByIdAndMemberId" resultType="com.mongsang.dream.domain.Dream">
+        SELECT <include refid="dreamColumns"/>
+        FROM dream
+        WHERE id = #{id}
+          AND member_id = #{memberId}
+    </select>
+
+    <select id="findIdByMemberIdAndContentHash" resultType="long">
+        SELECT id
+        FROM dream
+        WHERE member_id = #{memberId}
+          AND content_hash = #{contentHash}
+    </select>
+
+    <!-- 최신순은 id 내림차순으로 정한다. id는 넣은 순서대로 커지고, 같은 시각에 넣은 꿈도 순서가 흔들리지 않는다. -->
+    <select id="findByMemberId" resultType="com.mongsang.dream.domain.Dream">
+        SELECT <include refid="dreamColumns"/>
+        FROM dream
+        WHERE member_id = #{memberId}
+        <if test="status != null">
+          AND status = #{status}
+        </if>
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByStatus" resultType="com.mongsang.dream.domain.DreamStatusCount">
+        SELECT status, COUNT(*) AS count
+        FROM dream
+        WHERE member_id = #{memberId}
+        GROUP BY status
+    </select>
+
+    <delete id="deleteIfKept">
+        DELETE FROM dream
+        WHERE id = #{id}
+          AND member_id = #{memberId}
+          AND status = 'KEPT'
+    </delete>
+
+    <select id="findById" resultType="com.mongsang.dream.domain.Dream">
+        SELECT <include refid="dreamColumns"/>
+        FROM dream
+        WHERE id = #{id}
+    </select>
+
+    <update id="changeStatus">
+        UPDATE dream
+        SET status = #{to},
+            updated_at = #{now}
+        WHERE id = #{id}
+          AND status = #{from}
+        <if test="memberId != null">
+          AND member_id = #{memberId}
+        </if>
+    </update>
+
+    <delete id="deleteNotGivenByMemberId">
+        DELETE FROM dream
+        WHERE member_id = #{memberId}
+          AND status IN ('KEPT', 'SEALED', 'AUCTIONED')
+    </delete>
+
+    <update id="detachMember">
+        UPDATE dream
+        SET member_id = NULL
+        WHERE member_id = #{memberId}
+    </update>
+</mapper>

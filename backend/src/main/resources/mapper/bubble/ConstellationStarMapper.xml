@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mongsang.bubble.mapper.ConstellationStarMapper">
+
+    <insert id="insert">
+        INSERT INTO constellation_star (member_id, purchase_id, tag, mood, created_at)
+        VALUES (#{memberId}, #{purchaseId}, #{tag}, #{mood}, #{createdAt})
+    </insert>
+
+    <select id="countByMemberIdAndTag" resultType="int">
+        SELECT COUNT(*)
+        FROM constellation_star
+        WHERE member_id = #{memberId}
+          AND tag = #{tag}
+    </select>
+
+    <select id="findByMemberId" resultType="com.mongsang.bubble.domain.ConstellationStar">
+        SELECT id, member_id, purchase_id, tag, mood, created_at
+        FROM constellation_star
+        WHERE member_id = #{memberId}
+        ORDER BY id
+    </select>
+
+    <select id="findIdByPurchaseId" resultType="long">
+        SELECT id
+        FROM constellation_star
+        WHERE purchase_id = #{purchaseId}
+    </select>
+</mapper>
