@@ -162,17 +162,6 @@ CREATE TABLE IF NOT EXISTS dream (
     CONSTRAINT fk_dream_member FOREIGN KEY (member_id) REFERENCES member (id)
 );
 
--- 꿈 벽난로의 흉몽 쪽지. 로그인 회원만 저장한다(비회원은 브라우저에만). 불에 던지면 행을 바로 지운다.
-CREATE TABLE IF NOT EXISTS nightmare_note (
-    id         BIGINT       NOT NULL AUTO_INCREMENT,
-    member_id  BIGINT       NOT NULL,
-    content    VARCHAR(300) NOT NULL COMMENT '2~300자',
-    created_at DATETIME(6)  NOT NULL,
-    PRIMARY KEY (id),
-    KEY idx_nightmare_note_member (member_id, id),
-    CONSTRAINT fk_nightmare_note_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
-);
-
 -- 특별관 경매. 꿈 하나에 경매 기록이 여러 개 생길 수 있다(내리거나 유찰된 뒤 다시 올리기).
 -- 현재가와 최고 입찰자는 이 행에 둔다. 입찰, 내리기, 마감이 모두 이 한 행을 조건부 UPDATE로 바꾸므로 동시에 와도 줄을 선다.
 CREATE TABLE IF NOT EXISTS auction (

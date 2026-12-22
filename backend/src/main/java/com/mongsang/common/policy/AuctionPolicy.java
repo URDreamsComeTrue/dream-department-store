@@ -18,7 +18,7 @@ public final class AuctionPolicy {
     public static final int OPEN_LIST_SIZE = 100;
 
     /** 특별관에 보여 주는 마감된 경매 개수 */
-    public static final int ENDED_LIST_SIZE = 5;
+    public static final int ENDED_LIST_SIZE = 30;
 
     /** 자동 마감이 한 번에 정리하는 경매 최대 개수. 남은 것은 몇 초 뒤 다음 차례에 정리한다 */
     public static final int SETTLE_BATCH_SIZE = 100;

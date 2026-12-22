@@ -10,27 +10,36 @@ import EntrustDialog from '@/components/EntrustDialog.vue'
 import PageGuide from '@/components/PageGuide.vue'
 import PixelModal from '@/components/PixelModal.vue'
 import PurchaseDialog from '@/components/PurchaseDialog.vue'
+import ShelfBuddy from '@/components/ShelfBuddy.vue'
+import { prefersReducedMotion } from '@/composables/useBuddy'
+import { useTimers } from '@/composables/useTimers'
 import { BUBBLE_TAG_COLORS, BUBBLE_TAGS } from '@/constants/bubbleTags'
 import { BUBBLE_PRICE } from '@/constants/policy'
 import { useAuthDialogStore } from '@/stores/authDialog'
+import { FLASK_FLY_MS, FLASK_LIFT_MS, useFlaskMotionStore } from '@/stores/flaskMotion'
 import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
+import { rectScale } from '@/utils/rectScale'
 
 /*
  * 방울 진열장 (S04, F13 목록, F14 맡기기, F16 데려오기)
  * 진열장에는 "데려갈 수 있는 방울"만 보여 줍니다. 내가 맡긴 방울과 데려온 방울은 개수만 알려 주고
- * 마이페이지로 안내합니다. 목업 단계라 한 번에 받아 와서 화면에서 태그로 거릅니다.
+ * 마이페이지로 안내합니다. 방금 데려온 방울은 창을 닫을 때까지 카드에 남아 있다가 꿈병으로 떠납니다. 목업 단계라 한 번에 받아 와서 화면에서 태그로 거릅니다.
  */
 const ALL = '전체'
 const FILTERS = [ALL, ...BUBBLE_TAGS]
 const PICK_PREVIEW_LENGTH = 60
 const LIST_SIZE = 100
+/** 방울이 떠난 빈 카드가 흐려지는 시간 */
+const CARD_FADE_MS = 420
 
 const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
 const authDialog = useAuthDialogStore()
 const toast = useToastStore()
+const flaskMotion = useFlaskMotionStore()
+const timers = useTimers()
 
 const filter = ref(FILTERS.includes(route.query.tag) ? route.query.tag : ALL)
 const bubbles = ref([])
@@ -38,6 +47,10 @@ const loading = ref(true)
 const loadFailed = ref(false)
 /** 데려오기 창에 띄울 방울 */
 const buying = ref(null)
+/** 방금 데려와서 떠나는 방울 { id, step: 'bought' | 'lifted' | 'fading' } */
+const leaving = ref(null)
+const shelfEl = ref(null)
+const shelfBuddy = ref(null)
 /** 맡기기 창에 넘길 꿈 */
 const entrustSource = ref(null)
 const pickerOpen = ref(false)
@@ -50,9 +63,8 @@ const takenCount = computed(() => bubbles.value.filter((item) => item.takenByMe)
 const shelf = computed(() =>
   bubbles.value.filter(
     (item) =>
-      item.status === 'ON_SALE' &&
-      !item.mine &&
-      !item.takenByMe &&
+      (item.id === leaving.value?.id ||
+        (item.status === 'ON_SALE' && !item.mine && !item.takenByMe)) &&
       (filter.value === ALL || item.tag === filter.value),
   ),
 )
@@ -95,9 +107,51 @@ function takeHome(bubble) {
 }
 
 function onPurchased(result) {
+  leaving.value = { id: result.bubbleId, step: 'bought' }
   bubbles.value = bubbles.value.map((item) =>
     item.id === result.bubbleId ? { ...item, status: 'SOLD', takenByMe: true } : item,
   )
+}
+
+function cardOf(id) {
+  return shelfEl.value?.querySelector(`[data-bubble-id="${id}"]`) ?? null
+}
+
+/** 카드의 방울이 화면에 보이면 그 자리(CSS px) */
+function dropOrigin(card) {
+  const rect = card?.querySelector('.bob')?.getBoundingClientRect()
+  if (!rect?.width || rect.bottom <= 0 || rect.top >= window.innerHeight) return null
+  const k = rectScale()
+  return { left: rect.left / k, top: rect.top / k }
+}
+
+/** 창을 닫습니다. 방금 데려온 방울이 있으면 카드에서 떠올라 헤더 꿈병으로 날아가고, 내 캐릭터가 배웅합니다. */
+function closePurchase() {
+  buying.value = null
+  if (!leaving.value) return
+  const { id } = leaving.value
+  const card = cardOf(id)
+  const origin = prefersReducedMotion() ? null : dropOrigin(card)
+  flaskMotion.release(origin)
+  if (!origin) {
+    leaving.value = null
+    return
+  }
+  leaving.value = { id, step: 'lifted' }
+  shelfBuddy.value?.sendOff(card)
+  timers.later(() => {
+    if (leaving.value?.id === id) leaving.value = { id, step: 'fading' }
+  }, FLASK_LIFT_MS + FLASK_FLY_MS)
+  timers.later(
+    () => {
+      if (leaving.value?.id === id) leaving.value = null
+    },
+    FLASK_LIFT_MS + FLASK_FLY_MS + CARD_FADE_MS,
+  )
+}
+
+function onLook(event, bubble) {
+  shelfBuddy.value?.goTo(event.currentTarget, bubble)
 }
 
 function onGone() {
@@ -169,6 +223,16 @@ watch(
   },
 )
 
+// 카드가 늘거나 줄거나 걸러지면 내 캐릭터는 맨 앞 카드로 돌아갑니다.
+watch(
+  [() => shelf.value.map((item) => item.id).join(), shelfEl],
+  () => {
+    const first = shelfEl.value?.querySelector('.card')
+    if (first) shelfBuddy.value?.goHome(first)
+  },
+  { flush: 'post' },
+)
+
 onMounted(load)
 </script>
 
@@ -211,8 +275,16 @@ onMounted(load)
     <p v-else-if="!shelf.length" class="hint empty">
       지금은 데려갈 수 있는 {{ filter === ALL ? '' : `${filter} ` }}방울이 없어요.
     </p>
-    <div v-else class="shelf">
-      <article v-for="(bubble, index) in shelf" :key="bubble.id" class="pbox card">
+    <div v-else ref="shelfEl" class="shelf">
+      <article
+        v-for="(bubble, index) in shelf"
+        :key="bubble.id"
+        class="pbox card"
+        :class="leaving?.id === bubble.id ? leaving.step : ''"
+        :data-bubble-id="bubble.id"
+        @mouseenter="onLook($event, bubble)"
+        @focusin="onLook($event, bubble)"
+      >
         <div class="stage">
           <div class="bob" :style="{ animationDelay: `${(index % 3) * 0.3}s` }">
             <DropSprite :tag="bubble.tag" :scale="7" />
@@ -226,11 +298,17 @@ onMounted(load)
         <div class="price">
           꿈값 <b>{{ bubble.price }} 별빛</b>
         </div>
-        <button class="pbtn take-btn" type="button" @click="takeHome(bubble)">
-          이 방울 데려가기
+        <button
+          class="pbtn take-btn"
+          type="button"
+          :disabled="leaving?.id === bubble.id"
+          @click="takeHome(bubble)"
+        >
+          {{ leaving?.id === bubble.id ? '데려왔어요' : '이 방울 데려가기' }}
         </button>
       </article>
     </div>
+    <ShelfBuddy v-if="shelf.length && !loadFailed" ref="shelfBuddy" />
 
     <PixelModal :open="pickerOpen" label="내 꿈 맡기기" @close="pickerOpen = false">
       <div class="eyebrow">ENTRUST · 내 꿈 맡기기</div>
@@ -275,7 +353,7 @@ onMounted(load)
     <EntrustDialog :source="entrustSource" @close="entrustSource = null" @sealed="onSealed" />
     <PurchaseDialog
       :bubble="buying"
-      @close="buying = null"
+      @close="closePurchase"
       @purchased="onPurchased"
       @gone="onGone"
     />
@@ -283,6 +361,10 @@ onMounted(load)
 </template>
 
 <style scoped>
+.bubble-showcase {
+  position: relative;
+}
+
 .shop-bar {
   display: flex;
   flex-wrap: wrap;
@@ -327,6 +409,19 @@ onMounted(load)
   flex-direction: column;
   gap: 8px;
   position: relative;
+}
+
+.card.lifted .bob,
+.card.fading .bob {
+  visibility: hidden;
+}
+
+.card.fading {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
 }
 
 .card .stage {

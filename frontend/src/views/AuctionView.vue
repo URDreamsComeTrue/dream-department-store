@@ -1,18 +1,20 @@
 <script setup>
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import * as auctionApi from '@/api/auctionApi'
 import { errorMessage } from '@/api/ApiError'
+import AuctionFilterBar from '@/components/AuctionFilterBar.vue'
 import AuctionLotCard from '@/components/AuctionLotCard.vue'
 import PageGuide from '@/components/PageGuide.vue'
+import ParachuteBuddy from '@/components/ParachuteBuddy.vue'
 import { useInterval } from '@/composables/useInterval'
 import { AUCTION_HOURS } from '@/constants/policy'
 import { useAuthDialogStore } from '@/stores/authDialog'
 import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
+import { emptyAuctionFilter, filterAuctions, priceCeiling } from '@/utils/auctionFilter'
 
 /*
- * 특별관 (S08): 진행 중인 경매, 입찰, 최근 마감된 경매
+ * 특별관 (S08): 경매 구경과 거르기, 입찰. 처음에는 진행 중인 경매만 보이고, 마감된 경매는 상태 필터로 봅니다.
  * 다른 사람의 입찰과 마감은 이 화면에 저절로 오지 않으므로, 화면을 보고 있는 동안 주기적으로 다시 받습니다.
  */
 const REFRESH_MS = 10_000
@@ -26,6 +28,10 @@ const ended = ref([])
 const loaded = ref(false)
 const loadFailed = ref(false)
 const now = ref(Date.now())
+const filter = ref(emptyAuctionFilter())
+const title = ref(null)
+const list = ref(null)
+const parachuteBuddy = ref(null)
 /** 입찰 요청 중인 경매 id */
 const biddingId = ref(null)
 /** 응답이 늦게 온 옛 목록이 새 목록을 덮지 않게 하는 번호 */
@@ -33,21 +39,46 @@ let requestNo = 0
 let alive = true
 
 const balance = computed(() => session.me?.balance ?? null)
+const auctions = computed(() => [...open.value, ...ended.value])
+const ceiling = computed(() => priceCeiling(auctions.value))
+const shown = computed(() => filterAuctions(auctions.value, filter.value))
+const emptyText = computed(() =>
+  open.value.length || filter.value.status !== 'open'
+    ? '조건에 맞는 경매가 없어요.'
+    : '현재 진행 중인 경매가 없어요.',
+)
+
+/** 내가 올렸거나 최고 입찰자였던 경매가 끝났을 때 알려 줄 말. 마감된 경매는 기본 필터에서 안 보이기 때문입니다. */
+function endedNotice(auction) {
+  if (!auction) return ''
+  const price = auction.currentPrice.toLocaleString()
+  if (auction.status === 'UNSOLD') {
+    return auction.mine ? '경매에 올린 꿈이 유찰되어 보관함으로 돌아왔어요' : ''
+  }
+  if (auction.leading) {
+    return `${auction.tag}의 꿈방울을 낙찰받았어요. 마이페이지에서 봉인을 열어 보세요`
+  }
+  return auction.mine ? `내 꿈이 ${price} 별빛에 낙찰됐어요` : ''
+}
 
 function replaceBoard(board) {
   const outbid = board.open.some(
     (auction) => !auction.leading && open.value.some((old) => old.id === auction.id && old.leading),
   )
   // 내가 올렸거나 최고 입찰자였던 경매가 끝났으면 별빛이나 꿈병이 달라졌을 수 있습니다.
-  const mineEnded = open.value.some(
+  const mineEnded = open.value.filter(
     (old) => (old.mine || old.leading) && !board.open.some((auction) => auction.id === old.id),
   )
+  const notice = mineEnded
+    .map((old) => endedNotice(board.ended.find((auction) => auction.id === old.id)))
+    .find(Boolean)
   open.value = board.open
   ended.value = board.ended
   loaded.value = true
   loadFailed.value = false
   if (outbid) toast.show('다른 분이 더 높게 입찰했어요. 맡긴 별빛은 돌려드렸어요')
-  if (outbid || mineEnded) refreshMe()
+  else if (notice) toast.show(notice)
+  if (outbid || mineEnded.length) refreshMe()
 }
 
 async function refreshMe() {
@@ -85,6 +116,10 @@ async function bid(auction, amount) {
     requestNo += 1
     open.value = open.value.map((item) => (item.id === result.auction.id ? result.auction : item))
     toast.show(`${amount.toLocaleString()} 별빛을 맡기고 입찰했어요`)
+    parachuteBuddy.value?.raisePaddle(
+      amount,
+      list.value?.querySelector(`[data-auction-id="${auction.id}"]`) ?? null,
+    )
   } catch (error) {
     toast.show(errorMessage(error))
     // 그사이 현재가가 올랐거나 마감됐을 수 있으니 최신 상태를 보여 줍니다.
@@ -92,18 +127,6 @@ async function bid(auction, amount) {
   } finally {
     biddingId.value = null
   }
-}
-
-function resultText(auction) {
-  if (auction.status === 'UNSOLD') {
-    return auction.mine
-      ? '입찰이 없어 유찰됐어요. 꿈은 내 보관함으로 돌아갔어요'
-      : '입찰이 없어 유찰됐어요'
-  }
-  const price = `${auction.currentPrice.toLocaleString()} 별빛`
-  if (auction.leading) return `내가 ${price}에 낙찰받았어요`
-  if (auction.mine) return `내 꿈이 ${price}에 낙찰됐어요`
-  return `다른 분이 ${price}에 낙찰받았어요`
 }
 
 useInterval(() => {
@@ -130,7 +153,7 @@ onMounted(() => load())
 <template>
   <section class="wrap auction-hall">
     <div class="eyebrow">EXTRA · 부가 기능</div>
-    <h2>특별관 · 진행 중인 경매</h2>
+    <h2 ref="title">특별관 · 꿈 경매</h2>
     <PageGuide
       text="특별관에서는 별 등급이 붙은 길몽을 경매로 만날 수 있어요. 마감 때 가장 높게 입찰한 한 분이 꿈을 데려가요."
     />
@@ -145,10 +168,13 @@ onMounted(() => load())
       경매를 불러오지 못했어요.
       <button class="pbtn ghost small" type="button" @click="load()">다시 불러오기</button>
     </p>
-    <p v-else-if="!open.length" class="hint">현재 진행 중인 경매가 없어요.</p>
-    <div class="auction-list">
+    <template v-else>
+      <AuctionFilterBar v-model="filter" :count="shown.length" :ceiling="ceiling" />
+      <p v-if="!shown.length" class="hint empty">{{ emptyText }}</p>
+    </template>
+    <div ref="list" class="auction-list">
       <AuctionLotCard
-        v-for="auction in open"
+        v-for="auction in shown"
         :key="auction.id"
         :auction="auction"
         :now="now"
@@ -157,23 +183,7 @@ onMounted(() => load())
         @bid="(amount) => bid(auction, amount)"
       />
     </div>
-
-    <template v-if="ended.length">
-      <h3 class="ended-title">마감된 경매</h3>
-      <div class="ended-list">
-        <div v-for="auction in ended" :key="auction.id" class="ended-item">
-          <span>{{ auction.tag }}의 꿈방울 · {{ auction.grade }}성급</span>
-          <span class="hint">
-            {{ resultText(auction) }}
-            <RouterLink
-              v-if="auction.status === 'SOLD' && auction.leading"
-              :to="{ name: 'my-page' }"
-              >봉인 열러 가기</RouterLink
-            >
-          </span>
-        </div>
-      </div>
-    </template>
+    <ParachuteBuddy ref="parachuteBuddy" :anchor="title" :area="list" />
   </section>
 </template>
 
@@ -181,7 +191,7 @@ onMounted(() => load())
 .auction-list {
   display: grid;
   gap: 12px;
-  margin: 18px 0 24px;
+  margin: 14px 0 24px;
 }
 
 .small {
@@ -190,29 +200,7 @@ onMounted(() => load())
   margin-left: 8px;
 }
 
-.ended-title {
-  margin: 26px 0 8px;
-  color: var(--gold);
-  font-size: 18px;
-}
-
-.ended-list {
-  display: grid;
-  gap: 8px;
-}
-
-.ended-item {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  background: var(--box-lo);
-  border: 2px solid var(--edge);
-  font-size: 13px;
-}
-
-.ended-item a {
-  color: var(--gold);
+.empty {
+  margin-top: 14px;
 }
 </style>
