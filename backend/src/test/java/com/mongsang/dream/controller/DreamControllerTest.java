@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.mongsang.auction.service.AuctionService;
 import com.mongsang.bubble.domain.BubbleStatus;
 import com.mongsang.bubble.domain.ReviewReaction;
 import com.mongsang.bubble.domain.SellerNews;
@@ -49,11 +50,14 @@ class DreamControllerTest {
     private static final Dream DREAM = Dream.keep(
             1L,
             "문이 열리는 꿈을 꿨어요",
-            new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "m"),
+            new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "m", 85),
             LocalDateTime.of(2026, 12, 21, 9, 0));
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private AuctionService auctionService;
 
     @MockitoBean
     private DreamService dreamService;
@@ -170,6 +174,7 @@ class DreamControllerTest {
                 DreamTag.SUCCESS,
                 "좋은 날 되세요",
                 listedAt,
+                false,
                 Optional.of(new SellerNews.Taken(
                         listedAt.plusHours(1),
                         30,

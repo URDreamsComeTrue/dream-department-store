@@ -3,12 +3,14 @@
 <mapper namespace="com.mongsang.bubble.mapper.BubbleMapper">
 
     <sql id="bubbleColumns">
-        id, dream_id, seller_id, buyer_id, tag, mood, price, message_to_buyer, status, created_at, sold_at
+        id, dream_id, auction_id, seller_id, buyer_id, tag, mood, price, message_to_buyer, status, created_at, sold_at
     </sql>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO bubble (dream_id, seller_id, buyer_id, tag, mood, price, message_to_buyer, status, created_at)
-        VALUES (#{dreamId}, #{sellerId}, NULL, #{tag}, #{mood}, #{price}, #{messageToBuyer}, #{status}, #{createdAt})
+        INSERT INTO bubble (dream_id, auction_id, seller_id, buyer_id, tag, mood, price, message_to_buyer, status,
+                            created_at, sold_at)
+        VALUES (#{dreamId}, #{auctionId}, #{sellerId}, #{buyerId}, #{tag}, #{mood}, #{price}, #{messageToBuyer},
+                #{status}, #{createdAt}, #{soldAt})
     </insert>
 
     <select id="findById" resultType="com.mongsang.bubble.domain.Bubble">
@@ -17,13 +19,14 @@
         WHERE id = #{id}
     </select>
 
-    <!-- 꿈 이야기, 풀이는 dream 테이블에만 있고 여기서는 읽지 않는다. 진열장 응답에 꿈 내용이 섞일 길을 아예 막는다. -->
+    <!-- 꿈 이야기, 풀이는 dream 테이블에만 있고 여기서는 읽지 않는다. 진열장 응답에 꿈 내용이 섞일 길을 아예 막는다.
+         경매에서 낙찰된 방울(auction_id 있음)은 진열장에 있던 적이 없으므로 뺀다. -->
     <select id="findVisible" resultType="com.mongsang.bubble.domain.Bubble">
         SELECT <include refid="bubbleColumns"/>
         FROM bubble
         WHERE (status = 'ON_SALE'
         <if test="memberId != null">
-               OR (status = 'SOLD' AND buyer_id = #{memberId})
+               OR (status = 'SOLD' AND buyer_id = #{memberId} AND auction_id IS NULL)
         </if>
               )
         <if test="tag != null">

@@ -14,7 +14,7 @@ class DreamClassificationTest {
     @DisplayName("흉몽이면 태그와 분위기를 버린다")
     void badHasNoTagAndMood() {
         // when
-        DreamClassification result = new DreamClassification(Fortune.BAD, DreamTag.HEALTH, "불안", "풀이", "m");
+        DreamClassification result = new DreamClassification(Fortune.BAD, DreamTag.HEALTH, "불안", "풀이", "m", null);
 
         // then
         assertThat(result.tag()).isNull();
@@ -24,14 +24,30 @@ class DreamClassificationTest {
     @Test
     @DisplayName("길몽인데 태그가 없으면 만들 수 없다")
     void goodNeedsTag() {
-        assertThatThrownBy(() -> new DreamClassification(Fortune.GOOD, null, "설렘", "풀이", "m"))
+        assertThatThrownBy(() -> new DreamClassification(Fortune.GOOD, null, "설렘", "풀이", "m", 85))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("길몽인데 점수가 없거나 0~100 밖이면 만들 수 없다")
+    void goodNeedsScoreInRange() {
+        for (Integer score : new Integer[] {null, -1, 101}) {
+            assertThatThrownBy(() -> new DreamClassification(Fortune.GOOD, DreamTag.HEALTH, "맑음", "풀이", "m", score))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    @DisplayName("길몽이 아니면 점수를 버린다")
+    void onlyGoodHasScore() {
+        assertThat(new DreamClassification(Fortune.CALM, DreamTag.HEALTH, "맑음", "풀이", "m", 80).score())
+                .isNull();
     }
 
     @Test
     @DisplayName("풀이가 비어 있으면 만들 수 없다")
     void readingRequired() {
-        assertThatThrownBy(() -> new DreamClassification(Fortune.CALM, DreamTag.HEALTH, "맑음", " ", "m"))
+        assertThatThrownBy(() -> new DreamClassification(Fortune.CALM, DreamTag.HEALTH, "맑음", " ", "m", null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

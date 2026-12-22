@@ -47,11 +47,11 @@ class DreamServiceTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-21T00:00:00Z"), ZoneId.of("Asia/Seoul"));
     private static final LocalDateTime NOW = LocalDateTime.now(CLOCK);
     private static final DreamClassification GOOD =
-            new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "test-model");
+            new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "test-model", 85);
     private static final DreamClassification CALM =
-            new DreamClassification(Fortune.CALM, DreamTag.HEALTH, "고요함", "잔잔한 꿈이에요.", "test-model");
+            new DreamClassification(Fortune.CALM, DreamTag.HEALTH, "고요함", "잔잔한 꿈이에요.", "test-model", null);
     private static final DreamClassification BAD =
-            new DreamClassification(Fortune.BAD, null, null, "무거운 꿈이었네요.", "test-model");
+            new DreamClassification(Fortune.BAD, null, null, "무거운 꿈이었네요.", "test-model", null);
 
     @Mock
     private DreamMapper dreamMapper;

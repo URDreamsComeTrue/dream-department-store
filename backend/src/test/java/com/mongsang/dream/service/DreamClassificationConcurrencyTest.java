@@ -35,7 +35,7 @@ class DreamClassificationConcurrencyTest {
 
     private static final String IP = "198.51.100.7";
     private static final DreamClassification GOOD_RESULT =
-            new DreamClassification(Fortune.GOOD, DreamTag.WEALTH, "포근함", "풍요로운 꿈이에요.", "fake");
+            new DreamClassification(Fortune.GOOD, DreamTag.WEALTH, "포근함", "풍요로운 꿈이에요.", "fake", 85);
 
     @Autowired
     private DreamClassificationService dreamClassificationService;

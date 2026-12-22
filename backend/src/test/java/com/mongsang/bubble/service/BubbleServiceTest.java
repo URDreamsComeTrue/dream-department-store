@@ -235,7 +235,7 @@ class BubbleServiceTest {
 
     private static Dream dream(long id, Fortune fortune) {
         DreamTag tag = fortune == Fortune.GOOD ? DreamTag.RELATIONSHIP : DreamTag.HEALTH;
-        Dream dream = Dream.keep(SELLER, "꿈 이야기예요", new DreamClassification(fortune, tag, "설렘", "풀이", "m"), NOW);
+        Dream dream = Dream.keep(SELLER, "꿈 이야기예요", new DreamClassification(fortune, tag, "설렘", "풀이", "m", 85), NOW);
         ReflectionTestUtils.setField(dream, "id", id);
         return dream;
     }

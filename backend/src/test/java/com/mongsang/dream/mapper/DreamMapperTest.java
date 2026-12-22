@@ -27,9 +27,9 @@ class DreamMapperTest {
     private static final long OTHER_MEMBER_ID = 2L;
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 21, 9, 0);
     private static final DreamClassification GOOD =
-            new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "test-model");
+            new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "test-model", 85);
     private static final DreamClassification CALM =
-            new DreamClassification(Fortune.CALM, DreamTag.HEALTH, "고요함", "잔잔한 꿈이에요.", "test-model");
+            new DreamClassification(Fortune.CALM, DreamTag.HEALTH, "고요함", "잔잔한 꿈이에요.", "test-model", null);
 
     @Autowired
     private DreamMapper dreamMapper;

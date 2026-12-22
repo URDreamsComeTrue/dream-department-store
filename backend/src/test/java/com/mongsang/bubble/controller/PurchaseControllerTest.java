@@ -116,6 +116,19 @@ class PurchaseControllerTest {
 
     private static PurchaseView view(long id, PurchaseStatus status, LocalDateTime openedAt, LocalDateTime until) {
         return new PurchaseView(
-                id, 5L, 10L, DreamTag.RELATIONSHIP, "설렘", "좋은 날 되세요", "면접", status, NOW, openedAt, until, false, 2L);
+                id,
+                5L,
+                10L,
+                DreamTag.RELATIONSHIP,
+                "설렘",
+                "좋은 날 되세요",
+                "면접",
+                status,
+                NOW,
+                openedAt,
+                until,
+                false,
+                2L,
+                false);
     }
 }

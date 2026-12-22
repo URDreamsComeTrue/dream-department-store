@@ -35,6 +35,7 @@
 | 분위기 | mood | `dream.mood` | 꿈의 분위기 한 단어 (설렘, 맑음 등) |
 | 보관 중 | KEPT | `dream.status` | 내 꿈 보관함에 있는 상태 |
 | 봉인됨 | SEALED | `dream.status` | 진열장에 올라간 상태 |
+| 경매 중 | AUCTIONED | `dream.status` | 특별관 경매에 올라간 상태 |
 | 건네짐 | GIVEN | `dream.status` | 누군가 데려간 상태 |
 | 내 꿈 보관함 | Dream Cabinet | - | 마이페이지에서 내가 보관하거나 맡긴 꿈 목록 |
 | 꿈 벽난로 | Fireplace | - | 흉몽 쪽지를 태우는 화면 |
@@ -77,6 +78,20 @@
 | 안내 NPC | Guide NPC | `member_profile.guide_npc` (제안) | 페이지 안내 캐릭터: 루나, 별냥이, 달토끼, 꿈부엉이 |
 | 상황 메뉴 | Occasion | - | 첫 화면 NPC 대화창의 메뉴 (시험·면접 등 6개). 고르면 어울리는 태그를 안내 |
 
-## 특별관 (보류)
+## 특별관
 
-시안의 특별관(경매)은 넣을지 정해지지 않아 이번 범위에서 뺐습니다. 넣기로 하면 경매(Auction), 입찰(Bid), 총 입찰가, 유찰 같은 용어를 여기에 추가합니다.
+| 한국어 | 영문 (코드) | DB 테이블/컬럼 | 설명 |
+| --- | --- | --- | --- |
+| 특별관 | Auction Hall | - | 길몽 경매 화면 |
+| 경매 | Auction | `auction` | 특별관에 올라간 길몽 하나. 48시간 동안 열림 |
+| 입찰 | Bid | `bid` | 총 입찰가를 적어 맡기는 것 |
+| 총 입찰가 | amount | `bid.amount` | 현재가에 더할 금액이 아니라 낼 금액 전체 |
+| 길몽 점수 | score | `dream.score`, `auction.score` | AI가 분류할 때 함께 매기는 0~100점 |
+| 별 등급 | grade | - | 점수로 정하는 1~5성. 코드가 계산 |
+| 시작가 | startPrice | `auction.start_price` | 별 등급 x 20 별빛 |
+| 현재가 | currentPrice | `auction.highest_bid` | 지금 최고 입찰가. 입찰이 없으면 시작가 |
+| 입찰금 맡기기 (예치) | AUCTION_BID | `starlight_history.reason` | 입찰하는 순간 총 입찰가가 지갑에서 빠지는 것 |
+| 입찰금 돌려받기 | AUCTION_REFUND | `starlight_history.reason` | 더 높은 입찰이 나와 전액 돌려받는 것 |
+| 낙찰 | SOLD | `auction.status` | 최고 입찰자가 꿈을 데려가는 것. 판매자는 낙찰금 전액(`AUCTION_SALE`)을 받음 |
+| 유찰 | UNSOLD | `auction.status` | 입찰 없이 마감되어 꿈이 보관함으로 돌아가는 것 |
+| 경매 내리기 | cancel | `auction.status = 'CANCELED'` | 입찰이 없을 때 판매자가 거두는 것 |

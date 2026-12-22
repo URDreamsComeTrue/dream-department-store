@@ -7,7 +7,8 @@
         SELECT b.dream_id, b.id AS bubble_id, b.status AS bubble_status, b.tag, b.message_to_buyer,
                b.created_at AS listed_at,
                p.purchased_at AS taken_at, p.paid_amount AS price, p.buyer_note,
-               r.id AS review_id, r.message AS review_message, r.created_at AS reviewed_at
+               r.id AS review_id, r.message AS review_message, r.created_at AS reviewed_at,
+               b.auction_id IS NOT NULL AS from_auction
         FROM bubble b
         LEFT JOIN purchase p ON p.bubble_id = b.id
         LEFT JOIN review r ON r.purchase_id = p.id

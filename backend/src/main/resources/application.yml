@@ -56,6 +56,10 @@ mongsang:
   # 운영과 서버 여러 대에서는 환경 변수로 같은 긴 무작위 문자열을 넣는다. 커밋하지 않는다.
   dream:
     token-secret: ${MONGSANG_DREAM_TOKEN_SECRET:}
+  # 특별관 경매 자동 마감. close-interval마다 마감 시각이 지난 경매를 정리한다.
+  auction:
+    auto-close: true
+    close-interval: 5s
   # 소셜 로그인. 각 제공자 개발자 콘솔에 "돌아올 주소"로 {base-url}/api/auth/oauth2/{google|kakao|naver}/callback 을 등록한다.
   # client-id, client-secret은 환경 변수로만 넣고 커밋하지 않는다. 비어 있는 제공자는 버튼을 눌러도 실패 화면으로 간다.
   oauth2:

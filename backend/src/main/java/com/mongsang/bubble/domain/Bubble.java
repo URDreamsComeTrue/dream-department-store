@@ -14,6 +14,7 @@ public class Bubble {
 
     private Long id;
     private long dreamId;
+    private Long auctionId;
     private Long sellerId;
     private Long buyerId;
     private DreamTag tag;
@@ -42,6 +43,23 @@ public class Bubble {
         return bubble;
     }
 
+    /** 낙찰된 꿈의 방울. 진열장을 거치지 않고 처음부터 팔린 상태로 만든다 */
+    public static Bubble wonAtAuction(AuctionWin win) {
+        Bubble bubble = new Bubble();
+        bubble.dreamId = win.dreamId();
+        bubble.auctionId = win.auctionId();
+        bubble.sellerId = win.sellerId();
+        bubble.buyerId = win.buyerId();
+        bubble.tag = win.tag();
+        bubble.mood = win.mood();
+        bubble.price = win.price();
+        bubble.messageToBuyer = "";
+        bubble.status = BubbleStatus.SOLD;
+        bubble.createdAt = win.wonAt();
+        bubble.soldAt = win.wonAt();
+        return bubble;
+    }
+
     public boolean isSoldBy(long memberId) {
         return sellerId != null && sellerId == memberId;
     }
@@ -56,6 +74,11 @@ public class Bubble {
 
     public long getDreamId() {
         return dreamId;
+    }
+
+    /** 경매에서 낙찰된 방울이면 그 경매 id. 진열장 방울이면 null */
+    public Long getAuctionId() {
+        return auctionId;
     }
 
     public Long getSellerId() {

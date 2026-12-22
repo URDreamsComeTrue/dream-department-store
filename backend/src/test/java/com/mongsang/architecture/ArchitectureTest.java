@@ -81,7 +81,7 @@ class ArchitectureTest {
     @Test
     @DisplayName("다른 도메인의 Mapper는 직접 쓰지 않고, 그 도메인의 Service를 거친다")
     void mapperIsUsedOnlyInsideItsOwnDomain() {
-        for (String domain : List.of("member", "dream", "bubble", "review", "wallet")) {
+        for (String domain : List.of("member", "dream", "bubble", "review", "wallet", "auction")) {
             noClasses()
                     .that()
                     .resideOutsideOfPackage("com.mongsang." + domain + "..")

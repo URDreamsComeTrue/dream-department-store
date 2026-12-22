@@ -1,5 +1,6 @@
 package com.mongsang.bubble.service;
 
+import com.mongsang.bubble.domain.AuctionWin;
 import com.mongsang.bubble.domain.Bubble;
 import com.mongsang.bubble.domain.BubbleListing;
 import com.mongsang.bubble.domain.BubbleSlice;
@@ -133,6 +134,19 @@ public class BubbleService {
 
         log.info("bubble purchased: bubbleId={}, purchaseId={}", bubbleId, purchase.getId());
         return new PurchaseReceipt(purchase.getId(), bubbleId, bubble.getPrice(), balance);
+    }
+
+    /**
+     * 낙찰된 꿈을 낙찰자의 "데려온 꿈"으로 만든다. 경매 마감 트랜잭션 안에서 부른다. 별빛과 꿈 상태는 부르는 쪽이 바꾼다.
+     *
+     * <p>팔린 방울과 구매 기록을 함께 만들어서 봉인 열기, 꿈 효과, 별자리, 판매자 소식, 고마운 마음이 진열장에서 데려온 꿈과 똑같이
+     * 동작한다. bubble.auction_id가 UNIQUE라 같은 경매로 두 번 만들 수 없다.
+     */
+    @Transactional
+    public void handOverAuctionWin(AuctionWin win) {
+        Bubble bubble = Bubble.wonAtAuction(win);
+        bubbleMapper.insert(bubble);
+        purchaseMapper.insert(Purchase.of(bubble.getId(), win.buyerId(), win.sellerId(), win.price(), "", win.wonAt()));
     }
 
     /** 아직 아무도 데려가지 않은 내 방울을 내린다. 꿈은 보관함으로 돌아간다 */

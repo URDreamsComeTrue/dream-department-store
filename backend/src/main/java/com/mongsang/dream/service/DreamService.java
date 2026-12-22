@@ -149,6 +149,25 @@ public class DreamService {
         requireChanged(dreamMapper.changeStatus(dreamId, null, DreamStatus.SEALED, DreamStatus.GIVEN, now()), dreamId);
     }
 
+    /** 내 보관 꿈을 경매 중(AUCTIONED)으로 바꾼다. 이미 진열 중이거나 경매 중이거나 데려간 꿈이면 409(B003) */
+    public void putOnAuction(long memberId, long dreamId) {
+        if (dreamMapper.changeStatus(dreamId, memberId, DreamStatus.KEPT, DreamStatus.AUCTIONED, now()) == 0) {
+            throw new BusinessException(ErrorCode.DREAM_ALREADY_LISTED);
+        }
+    }
+
+    /** 내리거나 유찰된 경매의 꿈을 보관함으로 돌려놓는다 (AUCTIONED -> KEPT) */
+    public void returnFromAuction(long dreamId) {
+        requireChanged(
+                dreamMapper.changeStatus(dreamId, null, DreamStatus.AUCTIONED, DreamStatus.KEPT, now()), dreamId);
+    }
+
+    /** 낙찰된 경매의 꿈을 데려간 꿈으로 바꾼다 (AUCTIONED -> GIVEN) */
+    public void markWon(long dreamId) {
+        requireChanged(
+                dreamMapper.changeStatus(dreamId, null, DreamStatus.AUCTIONED, DreamStatus.GIVEN, now()), dreamId);
+    }
+
     private LocalDateTime now() {
         return LocalDateTime.now(clock);
     }
