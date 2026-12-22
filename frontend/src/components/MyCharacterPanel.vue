@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import * as profileApi from '@/api/profileApi'
 import { errorMessage } from '@/api/ApiError'
 import PixelSprite from '@/components/PixelSprite.vue'
-import { AVATAR_PRESETS, CUSTOMIZE_ROWS } from '@/constants/avatar'
+import { AVATAR_CHOICES, AVATAR_PRESETS, customizeRowsFor } from '@/constants/avatar'
 import { useToastStore } from '@/stores/toast'
 import { avatarSprite } from '@/utils/avatarSprite'
 
@@ -29,7 +29,9 @@ const previews = computed(() => ({
     outfit: 'blue',
     skinTone: props.profile.skinTone,
   }),
+  sleepy: avatarSprite({ ...AVATAR_PRESETS.sleepy, skinTone: props.profile.skinTone }),
 }))
+const customizeRows = computed(() => customizeRowsFor(props.profile.avatar))
 
 async function save(change) {
   if (saving.value) return
@@ -51,7 +53,7 @@ async function save(change) {
     <p class="hint">고르면 왼쪽 캐릭터에 바로 적용돼요.</p>
     <div class="btns">
       <button
-        v-for="(label, key) in { girl: '여자 캐릭터', boy: '남자 캐릭터' }"
+        v-for="[key, label] in AVATAR_CHOICES"
         :key="key"
         class="pbtn ghost avatar-choice"
         type="button"
@@ -66,7 +68,7 @@ async function save(change) {
       </button>
     </div>
     <div class="avatar-customizer">
-      <div v-for="row in CUSTOMIZE_ROWS" :key="row.key" class="custom-row">
+      <div v-for="row in customizeRows" :key="row.key" class="custom-row">
         <b>{{ row.label }}</b>
         <div class="custom-options" role="group" :aria-label="row.label">
           <button

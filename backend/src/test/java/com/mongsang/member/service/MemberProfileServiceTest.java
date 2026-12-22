@@ -79,6 +79,18 @@ class MemberProfileServiceTest {
     }
 
     @Test
+    @DisplayName("잠꾸러기 캐릭터를 고를 수 있다")
+    void updateToSleepyAvatar() {
+        given(memberProfileMapper.findByMemberId(MEMBER)).willReturn(Optional.empty());
+
+        MemberProfile updated = memberProfileService.updateProfile(
+                MEMBER, new ProfileChange("sleepy", null, "purple", null, null, "blue", null, "none", null, null));
+
+        assertThat(updated.avatar()).isEqualTo("sleepy");
+        verify(memberProfileMapper).upsert(updated, NOW);
+    }
+
+    @Test
     @DisplayName("고를 수 없는 꾸미기 값이면 400이고 저장하지 않는다")
     void rejectUnknownChoice() {
         given(memberProfileMapper.findByMemberId(MEMBER)).willReturn(Optional.empty());

@@ -6,9 +6,34 @@ import {
   OUTFIT_COLORS,
   OUTFIT_DETAIL_COLORS,
   SKIN_COLORS,
+  SLEEPY_COLORS,
 } from '@/constants/avatar'
 import { PIXEL_PALETTE } from '@/constants/sprites'
 import { mixColor } from '@/utils/dropPalette'
+
+/** 잠꾸러기: 머리 색은 모자 색, 옷은 잠옷 색으로 씁니다. */
+function sleepySprite(profile) {
+  const skin = SLEEPY_COLORS.skin[profile.skinTone] ?? SLEEPY_COLORS.skin.peach
+  const pajamas = SLEEPY_COLORS.pajamas[profile.outfit] ?? SLEEPY_COLORS.pajamas.blue
+  return {
+    rows: [...AVATAR_SPRITES.sleepy],
+    palette: {
+      ...PIXEL_PALETTE,
+      C: SLEEPY_COLORS.cap[profile.hairColor] ?? SLEEPY_COLORS.cap.purple,
+      w: SLEEPY_COLORS.capBand,
+      Y: SLEEPY_COLORS.pompom,
+      M: SLEEPY_COLORS.mouth,
+      P: pajamas,
+      S: skin,
+      E: EYE_COLORS[profile.eyeColor] ?? EYE_COLORS.night,
+      B: mixColor(skin, '#e9879d', 0.55),
+      T:
+        profile.outfitDetail === 'none'
+          ? pajamas
+          : (SLEEPY_COLORS.button[profile.outfitDetail] ?? SLEEPY_COLORS.button.gold),
+    },
+  }
+}
 
 /**
  * 꾸미기 값으로 캐릭터 도트 줄과 색을 만듭니다. (시안 renderProfile을 순수 함수로 옮김)
@@ -16,6 +41,7 @@ import { mixColor } from '@/utils/dropPalette'
  * @returns {{ rows: string[], palette: Record<string, string> }}
  */
 export function avatarSprite(profile) {
+  if (profile.avatar === 'sleepy') return sleepySprite(profile)
   const avatar = AVATAR_SPRITES[profile.avatar] ? profile.avatar : 'girl'
   const hair = HAIR_COLORS[profile.hairColor] ?? HAIR_COLORS.brown
   const outfit = OUTFIT_COLORS[profile.outfit] ?? OUTFIT_COLORS.pink
