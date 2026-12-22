@@ -12,7 +12,6 @@ erDiagram
     member ||--o{ attendance : "checks in"
     member ||--o{ star_catcher_play : "plays"
     member ||--o{ dream : "keeps"
-    member ||--o{ nightmare_note : "folds"
     member ||--o{ classification_usage : "classifies"
     dream ||--o{ bubble : "listed as"
     member ||--o{ bubble : "sells"
@@ -121,12 +120,6 @@ erDiagram
         VARCHAR client_ip "IP당 하루 상한 계산용"
         DATETIME created_at
     }
-    nightmare_note {
-        BIGINT id PK
-        BIGINT member_id FK
-        VARCHAR content "2~300자, 불에 던지면 행 삭제"
-        DATETIME created_at
-    }
     auction {
         BIGINT id PK
         BIGINT dream_id FK
@@ -203,7 +196,7 @@ erDiagram
 - **attendance의 UNIQUE(member_id, attend_date)**: 같은 사람이 같은 날 두 번 출석 버튼을 눌러도 DB가 두 번째 INSERT를 거절합니다. 코드로 "이미 출석했나?"를 먼저 SELECT 하는 방식은 두 요청이 동시에 들어오면 둘 다 통과할 수 있어서 위험합니다.
 - **auction에 최고 입찰가와 입찰자를 둠**: `bid`에서 매번 최댓값을 찾지 않고 경매 한 행만 잠그면 입찰, 내리기, 마감이 모두 한 줄로 섭니다. `bid`는 기록용입니다.
 - **낙찰도 bubble과 purchase로 남김**: 낙찰받은 꿈도 봉인 열기, 꿈 효과, 별자리, 고마운 마음을 그대로 쓰기 때문입니다. `auction_id`가 UNIQUE라 한 경매가 두 번 넘겨질 수 없습니다.
-- **흉몽은 dream에 없음**: 시안에서 흉몽은 "어디에도 보관하지 않는" 꿈입니다. 그래서 `dream.fortune`에는 `GOOD`, `CALM`만 들어가고, 벽난로 쪽지는 별도 `nightmare_note`에 둡니다. 쪽지는 불에 던지면 행을 바로 지웁니다.
+- **흉몽은 dream에 없음**: 시안에서 흉몽은 "어디에도 보관하지 않는" 꿈입니다. 그래서 `dream.fortune`에는 `GOOD`, `CALM`만 들어갑니다. 벽난로 쪽지는 태우는 연출만 하고 서버로 보내지 않으므로 테이블이 없습니다.
 - **classification_usage의 UNIQUE(usage_date, subject_key, slot)**: 꿈 분류 한 사람 하루 3번을 DB가 보장합니다. 하루 칸(slot 1, 2, 3) 중 빈 칸에만 INSERT할 수 있어서, 같은 사람이 동시에 여러 번 보내도 세 칸을 넘게 채울 수 없습니다. AI 호출이 실패하면 이 행을 지워 횟수를 돌려줍니다. 꿈 내용은 여기 저장하지 않습니다.
 - **dream의 UNIQUE(member_id, content_hash)**: 같은 꿈을 두 번 보관해도 1건만 남게 DB가 막습니다. MySQL은 TEXT 컬럼 전체에 UNIQUE를 걸 수 없어서, 내용을 SHA-256으로 바꾼 64자 값에 겁니다.
 - **보관 꿈 삭제는 실제 삭제**: 지울 수 있는 꿈은 `KEPT`(한 번도 팔린 적 없음)뿐이라 거래 기록과 엮이지 않습니다. 진열 취소된 예전 `bubble` 행이 있으면 함께 지웁니다.

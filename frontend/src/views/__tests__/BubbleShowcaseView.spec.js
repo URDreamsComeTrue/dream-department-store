@@ -96,6 +96,10 @@ describe('BubbleShowcaseView', () => {
     await vi.advanceTimersByTimeAsync(2100)
     expect(wrapper.text()).toContain('긁기 어려우면 바로 열기')
     expect(state().purchases).toHaveLength(1)
+    // 방금 데려온 방울은 창을 닫을 때까지 카드에 남아 있다.
+    expect(wrapper.findAll('.card')).toHaveLength(before)
+    await wrapper.get('[aria-label="닫기"]').trigger('click')
+    await flush()
     expect(wrapper.findAll('.card')).toHaveLength(before - 1)
     expect(wrapper.get('.shelf-mine').text()).toContain('데려온 방울 1개')
     wrapper.unmount()
@@ -147,6 +151,47 @@ describe('BubbleShowcaseView', () => {
     expect(dream.status).toBe('SEALED')
     expect(wrapper.get('.shelf-mine').text()).toContain('내가 진열한 방울 1개')
     wrapper.unmount()
+  })
+
+  it('보고 있는 방울 앞으로 내 캐릭터가 가서 한마디 한다', async () => {
+    useTestServer()
+    const { wrapper } = await mountWithPlugins(BubbleShowcaseView, { path: '/shop' })
+    await flush()
+
+    await wrapper.findAll('.card')[1].trigger('mouseenter')
+    expect(wrapper.get('[data-testid="buddy"]').classes()).toContain('walking')
+    await vi.advanceTimersByTimeAsync(300)
+
+    expect(wrapper.get('[data-testid="buddy"]').attributes('data-pose')).toBe('lookUp')
+    expect(wrapper.get('.buddy-bubble').text()).toMatch(/꿈이다|느낌이야|예쁘다/)
+    wrapper.unmount()
+  })
+
+  it('데려온 뒤 창을 닫으면 방울이 떠오르고, 캐릭터가 배웅한 다음 카드가 사라진다', async () => {
+    // jsdom에는 크기가 없어서 화면에 보이는 방울처럼 크기를 정해 준다.
+    const rect = { left: 40, top: 50, right: 140, bottom: 150, width: 100, height: 100 }
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect)
+    const { server } = useTestServer()
+    await loginAs(server, 'test_buyer')
+    const { wrapper } = await mountWithPlugins(BubbleShowcaseView, { path: '/shop' })
+    await useSessionStore().load()
+    await flush()
+    const before = wrapper.findAll('.card').length
+    await wrapper.get('.take-btn').trigger('click')
+    await flush()
+    await wrapper.get('.pay-btn').trigger('click')
+    await vi.advanceTimersByTimeAsync(4000)
+
+    await wrapper.get('[aria-label="닫기"]').trigger('click')
+    await flush()
+    expect(wrapper.find('.card.lifted').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="buddy"]').attributes('data-pose')).toBe('cheer')
+    await vi.advanceTimersByTimeAsync(1520)
+    expect(wrapper.find('.card.fading').exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(420)
+    expect(wrapper.findAll('.card')).toHaveLength(before - 1)
+    wrapper.unmount()
+    vi.restoreAllMocks()
   })
 
   it('화면을 떠나면 남은 타이머가 없다', async () => {
