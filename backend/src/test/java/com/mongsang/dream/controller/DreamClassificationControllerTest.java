@@ -44,7 +44,7 @@ class DreamClassificationControllerTest {
     private static final String URL = "/api/dreams/classifications";
     private static final String GUEST_ID = "3f2b8c1e-4a5d-4e6f-8a9b-0c1d2e3f4a5b";
     private static final DreamClassification GOOD_RESULT =
-            new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "test-model");
+            new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "test-model", 85);
 
     @Autowired
     private MockMvc mockMvc;
@@ -82,7 +82,7 @@ class DreamClassificationControllerTest {
         // given
         given(dreamClassificationService.classify(anyString(), any(), anyString()))
                 .willReturn(new ClassificationOutcome(
-                        new DreamClassification(Fortune.BAD, null, null, "무거운 꿈이었네요.", "m"), 0));
+                        new DreamClassification(Fortune.BAD, null, null, "무거운 꿈이었네요.", "m", null), 0));
 
         // when, then
         mockMvc.perform(classifyRequest("쫓기는 꿈을 꿨어요").with(TestLogin.member(1L)))

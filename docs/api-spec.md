@@ -3,7 +3,7 @@
 > 기준 화면: `꿈백화점_1221.html` (2026-12-21, 1차 초안에 회원 탈퇴 추가, 저장소에 미포함)
 > 대상: Java 21 + Spring Boot 백엔드, Vue 프론트엔드
 > 상태: **계약 초안이자 구현 기준.** 각 절의 "구현됨" 표시가 있는 API는 백엔드에 만들어져 있습니다. 기능 ID(Fxx)와 업무 규칙(BRxx)은 [기능 명세서](./functional-spec.md), 테이블은 [ERD 초안](./erd.md), 용어는 [용어집](./glossary.md)을 따릅니다. "정책 N"은 [기획 요약의 "정해야 할 정책"](./planning-summary.md#정해야-할-정책-기획-확인-필요) 번호입니다.
-> 범위: 특별관(경매)은 넣을지 미정이라 빼고, 체험 계정은 실제 서비스에서 쓰지 않습니다 (2026-12-21 결정).
+> 범위: 체험 계정은 실제 서비스에서 쓰지 않습니다 (2026-12-21 결정). 특별관(경매)은 2026-12-22에 넣기로 해서 5-1절에 있습니다.
 
 ## 1. 서버와 화면의 역할 나누기
 
@@ -12,6 +12,7 @@
 | 첫 화면 | 없음 | 소개 문구, NPC 상황 메뉴, 이용 규칙 (정적) |
 | 오늘의 꿈 | AI 분류, 풀이, 보관 | 입력 폼, 결과 카드, 로그인 후 입력 이어 쓰기 |
 | 방울 진열장 | 판매 목록, 구매, 맡기기 | 방울 그림, 배달 연출, 봉인 긁기 |
+| 특별관 | 경매 목록, 올리기, 입찰, 자동 마감 | 별 등급 꾸밈, 남은 시간 표시 |
 | 꿈 벽난로 | 로그인 회원의 쪽지 저장, 삭제 | 쪽지 날아가는 연출, 비로그인 쪽지 |
 | 마이페이지 | 보관함, 데려온 꿈, 효과, 별, 프로필 | 캐릭터 그림, 꿈병, 별자리 SVG |
 | 별빛 수첩 | 잔액, 내역, 출석, 미니게임 보상 | 달력, 30초 게임 |
@@ -59,7 +60,7 @@
 | `GET /auth/oauth2/{provider}/start` | X | `google` \| `kakao` \| `naver` (화면은 브라우저를 이 주소로 이동시키기만 함) | `302` 제공자 로그인 화면으로 (구현됨). 무작위 `state`를 세션에 저장. 제공자 설정(client-id/secret)이 없으면 `{base-url}/?socialError=unavailable`로 |
 | `GET /auth/oauth2/{provider}/callback` | X | 제공자가 붙여 주는 `code`, `state` | `302` (구현됨). `state`가 세션 값과 같아야 진행(CSRF 방지, 한 번만). 성공하면 새 세션 발급 후 `{base-url}/`로, 실패하면 `?socialError=cancelled\|state\|failed\|unavailable`. 처음이면 회원(아이디, 비밀번호 없음), 지갑, 가입 선물 100 생성. 제공자가 확인한 이메일이 기존 회원과 같으면 그 회원에 연결(구글, 카카오. 네이버는 확인 여부를 알려 주지 않아 연결하지 않음). `social_account` UNIQUE(provider, provider_user_id)로 동시에 처음 로그인해도 회원은 하나 |
 | `PATCH /me/nickname` | O | `{ "nickname" }` | `200 { "nickname" }` (구현됨). 앞뒤 공백을 빼고 2~16자 |
-| `DELETE /me/account` | O | `{ "password"? }` | `204` (구현됨). 아이디/비밀번호 회원은 비밀번호 확인(틀리면 `422 A009`), 소셜 회원은 생략. 한 트랜잭션으로 아래 "회원 탈퇴 처리"를 하고 세션을 끊음. 같은 회원이 동시에 두 번 보내면 하나만 처리되고 나머지는 `401` |
+| `DELETE /me/account` | O | `{ "password"? }` | `204` (구현됨). 아이디/비밀번호 회원은 비밀번호 확인(틀리면 `422 A009`), 소셜 회원은 생략. 한 트랜잭션으로 아래 "회원 탈퇴 처리"를 하고 세션을 끊음. 같은 회원이 동시에 두 번 보내면 하나만 처리되고 나머지는 `401`. 입찰이 들어온 내 경매나 내가 최고 입찰자인 경매가 진행 중이면 `409 X008` |
 
 ### 회원 탈퇴 처리 (F39)
 
@@ -70,7 +71,8 @@
 | 회원, 프로필, 지갑, 별빛 내역, 출석, 미니게임 기록 | 삭제 |
 | 내 꿈 보관함의 꿈 (`KEPT`) | 삭제 |
 | 진열 중인 방울 (`ON_SALE`) | 진열 취소 후 꿈과 함께 삭제 |
-| 다른 사람이 데려간 내 꿈 (`GIVEN`) | 구매자가 계속 읽을 수 있게 꿈과 방울은 남기고, 판매자 연결(`dream.member_id`, `bubble.seller_id`, `purchase.seller_id`)만 NULL로 끊음 |
+| 입찰이 없는 내 경매 (`OPEN`) | 내린 뒤 꿈과 함께 삭제. 입찰이 걸려 있으면 탈퇴 자체를 막음 |
+| 다른 사람이 데려간 내 꿈 (`GIVEN`) | 구매자가 계속 읽을 수 있게 꿈과 방울은 남기고, 판매자 연결(`dream.member_id`, `bubble.seller_id`, `purchase.seller_id`, `auction.seller_id`)만 NULL로 끊음 |
 | 내가 데려온 꿈, 별, 꿈 효과 | 내 화면에서는 모두 사라짐. 판매자가 받은 사연과 고마운 마음은 판매자 소식으로 남기기 위해 `purchase.buyer_id`만 NULL로 끊고 별(`constellation_star`)은 삭제 |
 | 흉몽 쪽지, 분류 횟수 기록, 이메일 인증 기록 | 삭제 |
 
@@ -80,9 +82,9 @@
 
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
-| `POST /dreams/classifications` | X | `{ "content" }` | `200 { "fortune", "tag", "mood", "reading", "keptDreamId", "classificationToken", "remainingToday" }`. 5~600자. AI로 분류하고 꿈은 저장하지 않음. 서울 날짜 한 사람 하루 3번(회원은 계정, 비회원은 쿠키), 넘으면 `429 D001`. IP당과 서비스 전체 하루 상한, 넘으면 `429 D002`. `remainingToday`는 오늘 남은 횟수(0이면 화면 잠금). 횟수는 `UNIQUE(날짜, 회원 또는 쿠키 ID, 칸 1~3)` 기록으로 세고 AI 실패 시 기록을 지움. AI 실패, 시간 초과는 `503`. 로그인 상태에서 같은 내용을 이미 보관했으면 `keptDreamId`를 채움. 길몽, 잔잔한 꿈이면 보관할 때 쓰는 `classificationToken`을 줌(흉몽은 `null`) |
+| `POST /dreams/classifications` | X | `{ "content" }` | `200 { "fortune", "tag", "mood", "reading", "score", "grade", "keptDreamId", "classificationToken", "remainingToday" }`. 5~600자. AI로 분류하고 꿈은 저장하지 않음. `score`(길몽 점수 0~100)와 `grade`(특별관 별 등급 1~5)는 길몽이 아니면 `null`. 서울 날짜 한 사람 하루 3번(회원은 계정, 비회원은 쿠키), 넘으면 `429 D001`. IP당과 서비스 전체 하루 상한, 넘으면 `429 D002`. `remainingToday`는 오늘 남은 횟수(0이면 화면 잠금). 횟수는 `UNIQUE(날짜, 회원 또는 쿠키 ID, 칸 1~3)` 기록으로 세고 AI 실패 시 기록을 지움. AI 실패, 시간 초과는 `503`. 로그인 상태에서 같은 내용을 이미 보관했으면 `keptDreamId`를 채움. 길몽, 잔잔한 꿈이면 보관할 때 쓰는 `classificationToken`을 줌(흉몽은 `null`) |
 | `POST /me/dreams` | O | `{ "content", "classificationToken" }` | `201 Dream`. AI를 다시 부르지 않고, 분류 때 받은 표의 서명을 확인해 그 결과 그대로 저장. 표가 위조됐거나, 내용이 다르거나, 24시간이 지났으면 `400`(다시 분류). `GOOD`, `CALM`만 저장. 같은 회원의 같은 내용이 있으면 기존 꿈을 `200`으로 반환(`UNIQUE(member_id, content_hash)`) |
-| `GET /me/dreams?filter=ALL\|KEPT\|LISTED\|GIVEN&page=0&size=20` | O | 필터, 페이지 | `200 { "dreams": [Dream], "page", "size", "hasNext", "counts": { "ALL", "KEPT", "LISTED", "GIVEN" } }` 최신순 (구현됨). 각 카드에 `bubble`(진열 중이거나 데려간 지금 방울: `id, status, wish, messageToBuyer, createdAt`, 없으면 생략), `news`(데려간 분 소식: `takenAt, price, buyerNote, review: { reactions, message, createdAt }`, 없으면 생략), `isNew`(읽은 뒤 데려가졌거나 고마운 마음을 받았으면 true) |
+| `GET /me/dreams?filter=ALL\|KEPT\|LISTED\|AUCTION\|GIVEN&page=0&size=20` | O | 필터, 페이지 | `200 { "dreams": [Dream], "page", "size", "hasNext", "counts": { "ALL", "KEPT", "LISTED", "AUCTION", "GIVEN" } }` 최신순 (구현됨). 각 카드에 `bubble`(진열 중이거나 데려간 지금 방울: `id, status, wish, messageToBuyer, fromAuction, createdAt`, 없으면 `null`), `auction`(진행 중 경매: `id, currentPrice, bidCount, endsAt`, 없으면 `null`), `news`(데려간 분 소식: `takenAt, price, buyerNote, review: { reactions, message, createdAt }`, 없으면 생략), `isNew`(읽은 뒤 데려가졌거나 고마운 마음을 받았으면 true) |
 | `DELETE /me/dreams/{dreamId}` | O | 없음 | `204`. `KEPT`만. DB에서 실제 삭제 (진열 취소된 예전 방울 기록도 함께) |
 | `POST /me/seller-news/seen` | O | 없음 | `204` (구현됨). 판매자 소식 읽은 시각을 `member_profile.seller_news_seen_at`에 남김. MY 옆 점과 카드의 NEW가 사라짐 |
 
@@ -94,8 +96,10 @@
   "tag": "합격 응원",
   "mood": "설렘",
   "reading": "꿈에 나온 열리는 문은 막혀 있던 길이 열리는 상징으로 풀이되곤 해요. 전체적으로 합격 응원의 기운이 느껴지는 꿈이에요.",
+  "score": 82,
+  "grade": 4,
   "keptDreamId": null,
-  "classificationToken": "v1.MTc2NjI3...(생략).서명"
+  "classificationToken": "v2.MTc2NjI3...(생략).서명"
 }
 ```
 
@@ -103,7 +107,7 @@
 
 분류 결과는 DB에 저장하지 않습니다(BR01). 그런데 보관할 때는 사용자가 본 결과 그대로 저장해야 합니다. AI를 다시 부르면 같은 꿈도 결과가 달라질 수 있어서, 분류 응답에 서버만 아는 비밀 키로 서명(HMAC-SHA256)한 표를 붙여 주고, 보관할 때 꿈 내용과 함께 돌려받습니다.
 
-- 표에는 발급 시각, 꿈 내용의 해시, 분류, 태그, 분위기, 풀이, 모델이 들어 있습니다. 꿈 내용 자체는 들어 있지 않습니다.
+- 표에는 발급 시각, 꿈 내용의 해시, 분류, 태그, 분위기, 풀이, 모델, 길몽 점수가 들어 있습니다. 꿈 내용 자체는 들어 있지 않습니다.
 - 브라우저가 표의 값을 하나라도 바꾸면 서명이 맞지 않아 거절됩니다. 그래서 프론트가 보낸 분류 결과를 믿지 않는다는 원칙은 그대로 지켜집니다.
 - 유효 시간은 24시간(`DreamPolicy.CLASSIFICATION_TOKEN_TTL`)입니다. 비회원이 분류한 뒤 로그인해서 보관해도 같은 표를 쓸 수 있습니다.
 - 비밀 키는 환경 변수 `MONGSANG_DREAM_TOKEN_SECRET`로 넣고 커밋하지 않습니다. 비워 두면 서버가 켜질 때마다 무작위 키를 써서, 재시작 전에 받은 표는 쓸 수 없습니다.
@@ -124,7 +128,7 @@
 }
 ```
 
-`status`는 `KEPT`(보관 중), `SEALED`(진열 중, 화면 필터 이름은 `LISTED`), `GIVEN`(데려감)입니다. 보관한 꿈은 이미 AI 판별이 끝난 꿈이라 고칠 수 없고(2026-12-21 결정), 보관 중일 때만 지울 수 있습니다.
+`status`는 `KEPT`(보관 중), `SEALED`(진열 중, 화면 필터 이름은 `LISTED`), `AUCTIONED`(경매 중, 필터 이름은 `AUCTION`), `GIVEN`(데려감)입니다. 보관한 꿈은 이미 AI 판별이 끝난 꿈이라 고칠 수 없고(2026-12-21 결정), 보관 중일 때만 지울 수 있습니다.
 
 `fortune`이 `BAD`면 `tag`, `mood`는 `null`입니다. 분류는 AI가 합니다. AI는 SSAFY에서 제공하는 API 키를 씁니다(2026-12-21 결정). 서버 안에서는 `DreamClassifier` 인터페이스 뒤로 AI 호출을 숨겨, 테스트에서는 가짜 구현을 쓰고 제공자나 모델을 바꿔도 다른 코드가 영향을 받지 않게 합니다. AI 응답이 6개 태그나 3개 분류 밖의 값이면 서버가 거절하고 실패로 처리합니다.
 
@@ -136,7 +140,7 @@
 | `GET /bubbles?tag=인연&page=0&size=20` | X | 필터(`전체`나 생략이면 모두, 모르는 기운은 `400`), 페이지 | `{ "bubbles": [{ id, tag, mood, wish, price, status, mine, takenByMe, createdAt }], "page", "size", "hasNext" }` 최신순 (구현됨). 진열 중인 방울과, 로그인했으면 내가 데려간 방울도 보임. **꿈 이야기, 풀이, 남긴 말 필드 없음** |
 | `POST /bubbles/{bubbleId}/purchase` | O | `{ "buyerNote"? }` (60자, 본문 생략 가능) | `201 { "purchaseId", "bubbleId", "price", "balance" }` (구현됨). 한 트랜잭션: 방울 `ON_SALE -> SOLD` 조건부 UPDATE(0행이면 `409 B006`), purchase 생성, 두 지갑을 작은 member_id부터 잠근 뒤 구매자 차감(부족하면 `422 B002`, 전체 되돌림), 판매자 +30, 꿈 `GIVEN`, 별빛 내역 2줄. 자기 방울이면 `422 B005`, 없거나 취소된 방울은 `404 B001` |
 | `POST /bubbles/{bubbleId}/withdraw` | O | 없음 | `200 { "bubbleId", "status": "WITHDRAWN" }` (구현됨). 판매자만, `ON_SALE -> WITHDRAWN` 조건부 UPDATE, 꿈 `SEALED -> KEPT`. 그사이 팔렸으면 `409 B007`, 남의 방울이나 없는 방울은 `404 B001` |
-| `GET /me/purchases` | O | 없음 | `{ "purchases": [{ id, bubbleId, tag, mood, wish, status, opened, effectUntil, reviewed, createdAt }] }` 최신순 (구현됨, 모두 돌려줌). `status`는 `KEPT`(데려옴), `APPLIED`(효과 중), `STAR`(별이 됨). `effectUntil`은 효과 중일 때만. 볼 때 효과 24시간이 지난 꿈은 서버가 먼저 별로 바꿈 |
+| `GET /me/purchases` | O | 없음 | `{ "purchases": [{ id, bubbleId, tag, mood, wish, status, opened, effectUntil, reviewed, fromAuction, createdAt }] }` 최신순 (구현됨, 모두 돌려줌). `status`는 `KEPT`(데려옴), `APPLIED`(효과 중), `STAR`(별이 됨). `effectUntil`은 효과 중일 때만. 볼 때 효과 24시간이 지난 꿈은 서버가 먼저 별로 바꿈 |
 | `GET /me/purchases/{purchaseId}` | O | 없음 | 구매자만(남의 것이면 `404 P001`). 목록 필드 + `content`(꿈 이야기), `reading`(풀이), `messageToBuyer`(맡긴 분이 남긴 말), `buyerNote`(내가 남긴 사연) (구현됨) |
 | `POST /me/purchases/{purchaseId}/open` | O | 없음 | `204` (구현됨). 봉인 연 시각 기록 (처음 한 번만, 다시 불러도 `204`) |
 | `POST /me/purchases/{purchaseId}/effect` | O | 없음 | `200 { "effectUntil" }` (구현됨). 열어 본 꿈만(`422 P002`), 이미 쓴 꿈은 `409 P003`, 다른 효과가 적용 중이면 `409 P004`. 같은 회원 요청은 지갑 행 잠금으로 한 줄로 세워 효과가 둘 걸리지 않음 |
@@ -144,6 +148,19 @@
 | `POST /me/purchases/{purchaseId}/review` | O | `{ "reactions": ["LIKED", "HELPED"], "message"? }` (앞뒤 공백 빼고 80자) | `201 { "balance" }` (구현됨). 반응도 한마디도 없거나 모르는 반응이면 `400 C001`. 별이 된 꿈만(`422 R001`), 한 번만(`review.purchase_id` UNIQUE, 중복이면 `409 R002`). 지갑 둘을 작은 member_id부터 잠근 뒤 구매자 +10, 판매자 +10을 같은 트랜잭션으로(판매자가 탈퇴했으면 판매자 몫은 건너뜀). 보낸 뒤 수정, 삭제 API는 없음 |
 
 반응 코드: `LIKED`(마음에 들었어요), `HELPED`(힘이 됐어요), `GOOD_THING`(좋은 일이 있었어요), `CALMED`(마음이 편해졌어요). 반응은 0개 이상 고를 수 있습니다.
+
+## 5-1. 특별관 경매 (F28~F33)
+
+| 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
+|---|---|---|---|
+| `GET /auctions` | X | 없음 | `{ "open": [Auction], "ended": [Auction] }` (구현됨). `open`은 마감이 가까운 순(최대 100개), `ended`는 최근 낙찰/유찰 5개. **꿈 이야기, 풀이, 회원 정보 없음** |
+| `POST /auctions` | O | `{ "dreamId" }` 또는 `{ "content", "classificationToken" }` | `201 Auction` (구현됨). 길몽만(`422 X002`), 보관 중인 꿈만(`409 B003`, 꿈 `KEPT -> AUCTIONED` 조건부 UPDATE). 마감 시각은 서버가 지금 + 48시간으로 정하고 바꾸지 않음 |
+| `POST /auctions/{auctionId}/bids` | O | `{ "amount" }` (더할 금액이 아니라 총 입찰가) | `201 { "auction": Auction, "balance" }` (구현됨). 한 트랜잭션: 경매 행 `FOR UPDATE` -> 검사 -> 내 별빛 차감 -> 이전 최고 입찰자 환불. 마감 `409 X003`, 내 경매 `422 X005`, 이미 최고 입찰자 `409 X006`, 최소 입찰가 미만 `409 X007`(그사이 현재가가 오른 경우 포함, 목록을 다시 읽어 안내), 별빛 부족 `422 B002`, 없는 경매 `404 X001` |
+| `POST /auctions/{auctionId}/cancel` | O | 없음 | `204` (구현됨). 입찰이 없고 마감 전인 내 경매만. 입찰이 있으면 `409 X004`, 마감됐으면 `409 X003`, 남의 경매면 `404 X001` |
+
+`Auction`: `{ id, tag, mood, score, grade, startPrice, currentPrice, minimumNextBid, bidCount, status, mine, leading, endsAt, createdAt }`. `status`는 `OPEN`, `SOLD`(낙찰), `UNSOLD`(유찰), `CANCELED`(내림). `leading`은 내가 최고 입찰자(낙찰된 경매면 낙찰자)라는 뜻입니다.
+
+자동 마감: 서버가 5초마다(`mongsang.auction.close-interval`) 마감 시각이 지난 경매를 하나씩 따로 정리합니다. 낙찰되면 팔린 방울(`bubble.auction_id`)과 `purchase`를 만들어, 봉인 열기부터 고마운 마음까지 진열장에서 데려온 꿈과 똑같이 동작합니다.
 
 ## 6. 별자리와 프로필 (F23·F24·F34·F35)
 
@@ -171,7 +188,7 @@
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
 | `GET /wallets/me` | O | 없음 | `{ "balance" }` (구현됨) |
-| `GET /me/starlight-history?size=30` | O | size 1~100 | `{ "history": [{ "id", "at", "amount", "type", "reason" }] }` 최신순 (구현됨). `type`은 이유 코드(`SIGNUP_GIFT`, `ATTENDANCE`, `STAR_CATCHER`, `PURCHASE`, `SALE`, `REVIEW_SENT`, `REVIEW_RECEIVED`), `reason`은 화면에 그대로 보여 줄 한 줄(예: `꿈값 · 인연 방울`) |
+| `GET /me/starlight-history?size=30` | O | size 1~100 | `{ "history": [{ "id", "at", "amount", "type", "reason" }] }` 최신순 (구현됨). `type`은 이유 코드(`SIGNUP_GIFT`, `ATTENDANCE`, `STAR_CATCHER`, `PURCHASE`, `SALE`, `REVIEW_SENT`, `REVIEW_RECEIVED`, `AUCTION_BID`, `AUCTION_REFUND`, `AUCTION_SALE`), `reason`은 화면에 그대로 보여 줄 한 줄(예: `꿈값 · 인연 방울`) |
 | `GET /attendances?month=2026-12` | O | 연월 (없으면 이번 달, 형식이 틀리면 `400`) | `{ "month", "dates": ["2026-12-21"], "checkedInToday", "streak" }` (구현됨). `streak`은 오늘 출석 전이면 어제까지의 연속 일수 |
 | `POST /attendances` | O | 없음 | `201 { "reward", "streak", "balance" }` (구현됨). 10 + (연속 3일째 20, 연속 7의 배수 일째 50). `UNIQUE(member_id, attend_date)`로 중복 방지, 이미 했으면 `409 W001`. 연속 일수는 어제 출석 행의 `streak + 1`로 저장 |
 | `GET /me/star-catcher/today` | O | 없음 | `{ "remainingPlays" }` 오늘 남은 판 수 (구현됨, 프론트 요청으로 추가) |
@@ -191,7 +208,8 @@
 
 - Controller -> Service -> Mapper, DTO는 Java `record`, 검증은 Bean Validation (`backend/CLAUDE.md`).
 - 별빛이 움직이는 작업(구매, 고마운 마음, 출석, 미니게임, 가입 선물)은 잔액 변경과 별빛 내역을 같은 트랜잭션에 넣습니다.
-- 두 지갑을 같이 바꿀 때(구매, 고마운 마음)는 `member_id` 작은 쪽부터 갱신해 데드락을 피합니다.
-- 공개 응답 DTO(진열장)에는 꿈 이야기 필드를 아예 두지 않습니다.
+- 두 지갑을 같이 바꿀 때(구매, 입찰, 고마운 마음)는 `member_id` 작은 쪽부터 갱신해 데드락을 피합니다.
+- 경매를 바꿀 때는 경매 행 -> 지갑 -> 꿈 순서로 잠급니다. 탈퇴도 같은 순서라 마감과 겹쳐도 데드락이 없습니다.
+- 공개 응답 DTO(진열장, 특별관)에는 꿈 이야기 필드를 아예 두지 않습니다.
 - 꿈 이야기, 쪽지, 이메일은 로그에 남기지 않습니다. AI에 보내는 요청 본문도 마찬가지입니다.
 - AI API 키는 `application-local.yml`이나 환경 변수로만 넣고 커밋하지 않습니다.

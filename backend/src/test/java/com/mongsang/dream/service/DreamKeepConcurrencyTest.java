@@ -27,7 +27,7 @@ class DreamKeepConcurrencyTest {
 
     private static final String CONTENT = "문이 열리는 꿈을 꿨어요";
     private static final DreamClassification GOOD =
-            new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "fake");
+            new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "fake", 85);
 
     @Autowired
     private DreamService dreamService;

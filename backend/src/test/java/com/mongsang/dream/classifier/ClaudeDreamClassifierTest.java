@@ -92,6 +92,7 @@ class ClaudeDreamClassifierTest {
         assertThat(result.mood()).isEqualTo("설렘");
         assertThat(result.reading()).isEqualTo("좋은 꿈이에요.");
         assertThat(result.model()).isEqualTo(MODEL);
+        assertThat(result.score()).isEqualTo(85);
 
         assertThat(lastPath.get()).isEqualTo("/gmsapi/api.anthropic.com/v1/messages");
         assertThat(lastApiKey.get()).isEqualTo(API_KEY);
@@ -180,7 +181,8 @@ class ClaudeDreamClassifierTest {
     }
 
     private String answer(String fortune, String tag, String mood, String reading) {
-        return jsonMapper.writeValueAsString(Map.of("fortune", fortune, "tag", tag, "mood", mood, "reading", reading));
+        return jsonMapper.writeValueAsString(
+                Map.of("fortune", fortune, "tag", tag, "mood", mood, "reading", reading, "score", 85));
     }
 
     /** Claude Messages API 응답 모양으로 감싼다. 구조화 출력은 text 블록 안에 JSON 문자열로 온다. */

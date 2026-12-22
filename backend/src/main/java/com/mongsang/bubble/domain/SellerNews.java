@@ -8,6 +8,7 @@ import java.util.Optional;
 /**
  * 내 꿈 보관함 카드 한 장에 붙는 방울 요약과 판매자 소식.
  *
+ * @param fromAuction 특별관에서 낙찰된 꿈이면 true
  * @param taken 누군가 데려갔으면 있음
  */
 public record SellerNews(
@@ -17,6 +18,7 @@ public record SellerNews(
         DreamTag tag,
         String messageToBuyer,
         LocalDateTime listedAt,
+        boolean fromAuction,
         Optional<Taken> taken) {
 
     /**

@@ -14,6 +14,6 @@ import org.springframework.boot.testcontainers.context.ImportTestcontainers;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest
+@SpringBootTest(properties = "mongsang.auction.auto-close=false")
 @ImportTestcontainers(MysqlTestContainer.class)
 public @interface IntegrationTest {}

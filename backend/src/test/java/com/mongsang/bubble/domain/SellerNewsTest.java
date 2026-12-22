@@ -36,6 +36,6 @@ class SellerNewsTest {
     }
 
     private static SellerNews news(Optional<SellerNews.Taken> taken) {
-        return new SellerNews(10L, 5L, BubbleStatus.SOLD, DreamTag.SUCCESS, "", LISTED, taken);
+        return new SellerNews(10L, 5L, BubbleStatus.SOLD, DreamTag.SUCCESS, "", LISTED, false, taken);
     }
 }

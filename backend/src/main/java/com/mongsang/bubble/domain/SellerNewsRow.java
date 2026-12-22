@@ -21,7 +21,8 @@ public record SellerNewsRow(
         String buyerNote,
         Long reviewId,
         String reviewMessage,
-        LocalDateTime reviewedAt) {
+        LocalDateTime reviewedAt,
+        boolean fromAuction) {
 
     @Override
     public String toString() {

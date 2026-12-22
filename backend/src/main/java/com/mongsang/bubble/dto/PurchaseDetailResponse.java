@@ -10,6 +10,7 @@ import java.time.OffsetDateTime;
 /**
  * 데려온 꿈의 봉인 속 이야기. 구매자에게만 준다.
  *
+ * @param fromAuction 특별관에서 낙찰받은 꿈이면 true
  * @param content 꿈 이야기
  * @param reading AI 풀이
  * @param messageToBuyer 맡긴 분이 남긴 말
@@ -25,6 +26,7 @@ public record PurchaseDetailResponse(
         boolean opened,
         OffsetDateTime effectUntil,
         boolean reviewed,
+        boolean fromAuction,
         OffsetDateTime createdAt,
         String content,
         String reading,
@@ -43,6 +45,7 @@ public record PurchaseDetailResponse(
                 view.isOpened(),
                 view.status() == PurchaseStatus.APPLIED ? SeoulTime.toOffset(view.effectUntil()) : null,
                 view.reviewed(),
+                view.fromAuction(),
                 SeoulTime.toOffset(view.purchasedAt()),
                 detail.content(),
                 detail.reading(),

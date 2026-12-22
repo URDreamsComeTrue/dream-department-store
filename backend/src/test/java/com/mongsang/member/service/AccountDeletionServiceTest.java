@@ -7,11 +7,13 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.mongsang.auction.service.AuctionService;
 import com.mongsang.bubble.service.BubbleService;
 import com.mongsang.common.exception.ErrorCode;
 import com.mongsang.dream.service.DreamService;
 import com.mongsang.member.domain.Member;
 import com.mongsang.member.mapper.MemberMapper;
+import com.mongsang.wallet.service.WalletService;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,6 +39,12 @@ class AccountDeletionServiceTest {
     private MemberMapper memberMapper;
 
     @Mock
+    private AuctionService auctionService;
+
+    @Mock
+    private WalletService walletService;
+
+    @Mock
     private BubbleService bubbleService;
 
     @Mock
@@ -50,11 +58,18 @@ class AccountDeletionServiceTest {
     @BeforeEach
     void setUp() {
         service = new AccountDeletionService(
-                memberService, memberMapper, bubbleService, dreamService, emailVerificationService, passwordEncoder);
+                memberService,
+                memberMapper,
+                auctionService,
+                bubbleService,
+                walletService,
+                dreamService,
+                emailVerificationService,
+                passwordEncoder);
     }
 
     @Test
-    @DisplayName("비밀번호가 맞으면 방울 -> 꿈 -> 인증 -> 회원 순서로 정리한다")
+    @DisplayName("비밀번호가 맞으면 경매 -> 방울 -> 지갑 잠금 -> 꿈 -> 인증 -> 회원 순서로 정리한다")
     void withdraw() {
         given(memberService.getMember(1L))
                 .willReturn(Member.create("dreamer", "d@test.com", passwordEncoder.encode("password1"), "별지기", NOW));
@@ -62,8 +77,12 @@ class AccountDeletionServiceTest {
 
         service.withdraw(1L, "password1");
 
-        InOrder order = inOrder(bubbleService, dreamService, emailVerificationService, memberMapper);
+        InOrder order = inOrder(
+                auctionService, walletService, bubbleService, dreamService, emailVerificationService, memberMapper);
+        order.verify(auctionService).closeForLeave(1L);
         order.verify(bubbleService).detachForWithdrawal(1L);
+        order.verify(walletService).lockMine(1L);
+        order.verify(auctionService).detachForLeave(1L);
         order.verify(dreamService).removeForWithdrawal(1L);
         order.verify(emailVerificationService).deleteAll("d@test.com");
         order.verify(memberMapper).delete(1L);

@@ -24,6 +24,7 @@ public class Dream {
     private String mood;
     private String reading;
     private String aiModel;
+    private Integer score;
     private DreamStatus status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -77,6 +78,7 @@ public class Dream {
         this.mood = classification.mood();
         this.reading = classification.reading();
         this.aiModel = classification.model();
+        this.score = classification.score();
     }
 
     public Long getId() {
@@ -113,6 +115,11 @@ public class Dream {
 
     public String getAiModel() {
         return aiModel;
+    }
+
+    /** 길몽 점수 0~100 (특별관 별 등급용). 길몽이 아니면 null */
+    public Integer getScore() {
+        return score;
     }
 
     public DreamStatus getStatus() {

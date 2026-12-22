@@ -30,7 +30,7 @@ import org.springframework.stereotype.Component;
  * 서명(HMAC-SHA256)을 붙여 브라우저에 맡겨 두고, 보관할 때 돌려받아 서명을 확인한다. 브라우저가 값을 하나라도 바꾸면 서명이
  * 맞지 않아 거절된다.
  *
- * <p>표 모양: {@code v1.발급시각.내용해시.분류.태그.분위기.풀이.모델.서명} (각 칸은 Base64URL). 꿈 내용은 표에 넣지 않고
+ * <p>표 모양: {@code v2.발급시각.내용해시.분류.태그.분위기.풀이.모델.점수.서명} (각 칸은 Base64URL). 꿈 내용은 표에 넣지 않고
  * 해시만 넣는다. 보관 요청에 함께 온 내용의 해시와 맞는지 확인한다.
  *
  * <p>상태를 갖지 않는다(키는 만들 때 한 번 정해짐). Mac 객체는 스레드에 안전하지 않아서 호출할 때마다 새로 만든다.
@@ -41,9 +41,9 @@ public class ClassificationTokenCodec {
     private static final Logger log = LoggerFactory.getLogger(ClassificationTokenCodec.class);
 
     private static final String ALGORITHM = "HmacSHA256";
-    private static final String VERSION = "v1";
+    private static final String VERSION = "v2";
     private static final String SEPARATOR = ".";
-    private static final int FIELD_COUNT = 9;
+    private static final int FIELD_COUNT = 10;
     private static final int RANDOM_SECRET_BYTES = 32;
     private static final Base64.Encoder ENCODER = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder DECODER = Base64.getUrlDecoder();
@@ -70,7 +70,8 @@ public class ClassificationTokenCodec {
                 encode(classification.tag().name()),
                 encode(classification.mood()),
                 encode(classification.reading()),
-                encode(Objects.requireNonNullElse(classification.model(), "")));
+                encode(Objects.requireNonNullElse(classification.model(), "")),
+                encode(classification.score() == null ? "" : String.valueOf(classification.score())));
         return payload + SEPARATOR + sign(payload);
     }
 
@@ -108,7 +109,8 @@ public class ClassificationTokenCodec {
                     DreamTag.valueOf(decode(parts[4])),
                     decode(parts[5]),
                     decode(parts[6]),
-                    decode(parts[7])));
+                    decode(parts[7]),
+                    parts[8].isEmpty() ? null : Integer.valueOf(decode(parts[8]))));
         } catch (IllegalArgumentException e) {
             // 서명은 맞는데 값이 이상한 경우: 이 서버가 예전 형식으로 만든 표 등. 위조가 아니므로 조용히 거절한다.
             return Optional.empty();
