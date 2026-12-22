@@ -23,9 +23,12 @@ import org.springframework.transaction.support.TransactionOperations;
  *
  * <ol>
  *   <li>이미 이어진 제공자 회원 번호면 그 회원
- *   <li>제공자가 확인한 이메일이 기존 회원과 같으면 그 회원에 잇는다 (같은 사람이 아이디로도, 구글로도 들어올 수 있게)
+ *   <li>제공자가 확인한 이메일이 기존 소셜 회원과 같으면 그 회원에 잇는다 (같은 사람이 구글로도, 카카오로도 들어올 수 있게)
  *   <li>아니면 새 회원을 만든다. 아이디와 비밀번호는 없고, 지갑과 가입 선물 100 별빛은 일반 가입과 같다
  * </ol>
+ *
+ * <p>아이디/비밀번호 회원에는 이메일이 같아도 잇지 않는다. 가입할 때 본인 메일인지 확인하지 않아서, 남의 이메일로 먼저 가입해 둔 사람의
+ * 계정에 진짜 주인이 들어가게 될 수 있기 때문이다.
  *
  * <p>처음 로그인하는 요청 두 개가 동시에 오면 둘 다 3번으로 갈 수 있다. social_account UNIQUE에서 뒤 요청이 실패하면 그
  * 트랜잭션(회원, 지갑)이 통째로 되돌아가고, 앞 요청이 만든 회원을 다시 찾아 쓴다.
@@ -78,7 +81,7 @@ public class SocialLoginService {
         LocalDateTime now = LocalDateTime.now(clock);
         String email = normalizeEmail(profile.email());
         Optional<Member> sameEmail = email == null ? Optional.empty() : memberMapper.findByEmail(email);
-        if (profile.emailVerified() && sameEmail.isPresent()) {
+        if (profile.emailVerified() && sameEmail.isPresent() && !sameEmail.get().hasPassword()) {
             long memberId = sameEmail.get().getId();
             socialAccountMapper.insert(memberId, profile.provider(), profile.providerUserId(), now);
             return memberId;

@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { setTransport } from '@/api/client'
 import { resetTransport, useTestServer } from '@/api/mock/__tests__/testServer'
 import { startSocialLogin } from '@/api/socialAuth'
 import AuthDialog from '@/components/AuthDialog.vue'
@@ -20,6 +19,14 @@ async function openDialog(mode) {
   useAuthDialogStore().open(mode)
   await settle()
   return wrapper
+}
+
+async function fillSignup(wrapper, { email }) {
+  await wrapper.get('input[name="nickname"]').setValue('새손님')
+  await wrapper.get('input[name="loginId"]').setValue('New_Member')
+  await wrapper.get('input[name="email"]').setValue(email)
+  await wrapper.get('input[name="password"]').setValue('password1')
+  await wrapper.get('input[name="passwordAgain"]').setValue('password1')
 }
 
 describe('AuthDialog', () => {
@@ -57,37 +64,24 @@ describe('AuthDialog', () => {
     wrapper.unmount()
   })
 
-  it('이메일 인증을 하지 않으면 가입 요청을 보내지 않는다', async () => {
+  it('이메일 형식이 틀리면 안내 문구를 보여 주고 가입하지 않는다', async () => {
     useTestServer()
     const wrapper = await openDialog('signup')
 
-    await wrapper.get('input[name="nickname"]').setValue('새손님')
-    await wrapper.get('input[name="loginId"]').setValue('new_member')
-    await wrapper.get('input[name="password"]').setValue('password1')
-    await wrapper.get('input[name="passwordAgain"]').setValue('password1')
+    await fillSignup(wrapper, { email: 'new@mongsang' })
     await wrapper.get('form').trigger('submit')
+    await settle()
 
-    expect(wrapper.get('.auth-error').text()).toBe('이메일 인증을 먼저 완료해 주세요.')
+    expect(wrapper.get('.auth-error').text()).toBe('이메일 형식을 확인해 주세요.')
     expect(useSessionStore().isLoggedIn).toBe(false)
     wrapper.unmount()
   })
 
-  it('인증번호를 받아 확인하고 가입하면 가입 선물이 든 채로 로그인된다', async () => {
+  it('인증번호 없이 가입하면 가입 선물이 든 채로 로그인된다', async () => {
     useTestServer()
     const wrapper = await openDialog('signup')
 
-    await wrapper.get('input[name="nickname"]').setValue('새손님')
-    await wrapper.get('input[name="loginId"]').setValue('New_Member')
-    await wrapper.get('input[name="email"]').setValue('new@mongsang.test')
-    const buttons = wrapper.findAll('.auth-inline .pbtn')
-    await buttons[0].trigger('click')
-    await settle()
-    const code = /\d{6}/.exec(wrapper.get('[data-testid="signup-verify-status"]').text())[0]
-    await wrapper.get('input[name="code"]').setValue(code)
-    await buttons[1].trigger('click')
-    await settle()
-    await wrapper.get('input[name="password"]').setValue('password1')
-    await wrapper.get('input[name="passwordAgain"]').setValue('password1')
+    await fillSignup(wrapper, { email: 'new@mongsang.test' })
     await wrapper.get('form').trigger('submit')
     await settle()
 
@@ -104,21 +98,6 @@ describe('AuthDialog', () => {
     await wrapper.get('.social-logins .kakao').trigger('click')
 
     expect(startSocialLogin).toHaveBeenCalledWith('kakao')
-    wrapper.unmount()
-  })
-
-  it('실제 서버처럼 인증번호 요청 응답에 본문이 없어도 메일 안내를 보여 준다', async () => {
-    setTransport(async () => null)
-    const wrapper = await openDialog('signup')
-
-    await wrapper.get('input[name="email"]').setValue('new@mongsang.test')
-    await wrapper.findAll('.auth-inline .pbtn')[0].trigger('click')
-    await settle()
-
-    expect(wrapper.get('[data-testid="signup-verify-status"]').text()).toBe(
-      '인증번호를 메일로 보냈어요. 10분 안에 입력해 주세요.',
-    )
-    expect(wrapper.get('.auth-error').text()).toBe('')
     wrapper.unmount()
   })
 })

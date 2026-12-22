@@ -2,10 +2,8 @@ package com.mongsang.member.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -15,9 +13,7 @@ import com.mongsang.dream.domain.DreamTag;
 import com.mongsang.member.domain.Member;
 import com.mongsang.member.domain.MemberProfile;
 import com.mongsang.member.domain.MemberSummary;
-import com.mongsang.member.domain.VerificationPurpose;
 import com.mongsang.member.service.AuthService;
-import com.mongsang.member.service.EmailVerificationService;
 import com.mongsang.member.service.MemberSummaryService;
 import com.mongsang.support.TestLogin;
 import java.time.LocalDateTime;
@@ -44,9 +40,6 @@ class AuthControllerTest {
 
     @MockitoBean
     private AuthService authService;
-
-    @MockitoBean
-    private EmailVerificationService emailVerificationService;
 
     @Test
     @DisplayName("내 정보는 헤더에 필요한 값을 한 번에 주고, 비밀번호 해시나 이메일은 주지 않는다")
@@ -88,21 +81,6 @@ class AuthControllerTest {
         mockMvc.perform(get("/api/auth/me").with(TestLogin.member(9L)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("C003"));
-    }
-
-    @Test
-    @DisplayName("인증번호 요청은 202이고 번호를 응답에 넣지 않는다. 모르는 까닭은 400")
-    void emailVerification() throws Exception {
-        mockMvc.perform(post("/api/auth/email-verifications")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"d@test.com\",\"purpose\":\"SIGNUP\"}"))
-                .andExpect(status().isAccepted())
-                .andExpect(content().string(""));
-        verify(emailVerificationService).request("d@test.com", VerificationPurpose.SIGNUP);
-        mockMvc.perform(post("/api/auth/email-verifications")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"d@test.com\",\"purpose\":\"HACK\"}"))
-                .andExpect(status().isBadRequest());
     }
 
     @Test

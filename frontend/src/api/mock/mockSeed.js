@@ -210,8 +210,6 @@ export function createSeedState(now, random) {
     wallets: {},
     ledger: [],
     profiles: {},
-    emailVerifications: [],
-    verificationTokens: [],
     dreams: [],
     bubbles: [],
     purchases: [],

@@ -68,9 +68,9 @@ class SocialLoginServiceTest {
     }
 
     @Test
-    @DisplayName("확인된 이메일이 기존 회원과 같으면 그 회원에 잇는다")
+    @DisplayName("확인된 이메일이 기존 소셜 회원과 같으면 그 회원에 잇는다")
     void linkByVerifiedEmail() {
-        Member existing = member(3L, "d@gmail.com");
+        Member existing = member(3L, null, null);
         given(socialAccountMapper.findMemberId(SocialProvider.GOOGLE, "g-1")).willReturn(Optional.empty());
         given(memberMapper.findByEmail("d@gmail.com")).willReturn(Optional.of(existing));
 
@@ -109,7 +109,7 @@ class SocialLoginServiceTest {
     @DisplayName("확인되지 않은 이메일은 기존 회원과 같아도 잇지 않고, 새 회원에도 저장하지 않는다")
     void unverifiedEmail() {
         given(socialAccountMapper.findMemberId(SocialProvider.GOOGLE, "g-1")).willReturn(Optional.empty());
-        given(memberMapper.findByEmail("d@gmail.com")).willReturn(Optional.of(member(3L, "d@gmail.com")));
+        given(memberMapper.findByEmail("d@gmail.com")).willReturn(Optional.of(member(3L, null, null)));
         willAnswer(invocation -> {
                     Member inserted = invocation.getArgument(0);
                     ReflectionTestUtils.setField(inserted, "id", 9L);
@@ -123,6 +123,26 @@ class SocialLoginServiceTest {
         verify(memberMapper).insert(saved.capture());
         assertThat(saved.getValue().getEmail()).isNull();
         verify(socialAccountMapper, never()).insert(eq(3L), any(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("아이디/비밀번호 회원과 이메일이 같으면 잇지 않고 이메일 없는 새 회원을 만든다 (남의 이메일로 먼저 가입해 둔 계정에 들어가지 않게)")
+    void passwordMemberIsNotLinked() {
+        given(socialAccountMapper.findMemberId(SocialProvider.GOOGLE, "g-1")).willReturn(Optional.empty());
+        given(memberMapper.findByEmail("d@gmail.com")).willReturn(Optional.of(member(3L, "dreamer", "hash")));
+        willAnswer(invocation -> {
+                    Member inserted = invocation.getArgument(0);
+                    ReflectionTestUtils.setField(inserted, "id", 9L);
+                    return null;
+                })
+                .given(memberMapper)
+                .insert(any(Member.class));
+
+        assertThat(service.loginOrSignup(profile(true, "d@gmail.com"))).isEqualTo(9L);
+        ArgumentCaptor<Member> saved = ArgumentCaptor.forClass(Member.class);
+        verify(memberMapper).insert(saved.capture());
+        assertThat(saved.getValue().getEmail()).isNull();
+        verify(socialAccountMapper).insert(9L, SocialProvider.GOOGLE, "g-1", NOW);
     }
 
     @Test
@@ -158,8 +178,8 @@ class SocialLoginServiceTest {
         return new SocialProfile(SocialProvider.GOOGLE, "g-1", email, verified, "별지기");
     }
 
-    private static Member member(long id, String email) {
-        Member member = Member.create("dreamer", email, "hash", "별지기", NOW);
+    private static Member member(long id, String loginId, String passwordHash) {
+        Member member = Member.create(loginId, "d@gmail.com", passwordHash, "별지기", NOW);
         ReflectionTestUtils.setField(member, "id", id);
         return member;
     }

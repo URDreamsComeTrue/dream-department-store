@@ -19,9 +19,6 @@ public interface MemberMapper {
     /** 로그인: 아이디나 이메일(둘 다 소문자)로 찾는다 */
     Optional<Member> findByLoginIdOrEmail(@Param("key") String key);
 
-    /** 비밀번호 재설정. 아이디/비밀번호 회원만 바뀐다 */
-    int updatePasswordHash(@Param("id") long id, @Param("passwordHash") String passwordHash);
-
     int updateNickname(@Param("id") long id, @Param("nickname") String nickname);
 
     /** 탈퇴: 회원을 지운다. 지갑, 내역, 출석, 프로필, 별 같은 내 것만인 행은 FK CASCADE로 함께 지워진다 */
