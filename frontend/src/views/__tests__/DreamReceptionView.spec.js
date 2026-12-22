@@ -33,6 +33,7 @@ describe('DreamReceptionView', () => {
     await classify(wrapper, GOOD_DREAM)
 
     expect(wrapper.get('.result-card h3').text()).toContain('길몽')
+    expect(wrapper.get('.buddy-bubble').text()).toBe('야호! 길몽이다')
     const button = wrapper.get('.classify-btn')
     expect(button.text()).toBe('다시 알아보기 · 오늘 2번 남음')
     expect(button.attributes('disabled')).toBeUndefined()

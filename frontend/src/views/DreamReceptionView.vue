@@ -7,6 +7,7 @@ import * as dreamApi from '@/api/dreamApi'
 import { ApiError, errorMessage } from '@/api/ApiError'
 import AuctionGradeBadge from '@/components/AuctionGradeBadge.vue'
 import BubbleTag from '@/components/BubbleTag.vue'
+import DeskBuddy from '@/components/DeskBuddy.vue'
 import EntrustDialog from '@/components/EntrustDialog.vue'
 import PageGuide from '@/components/PageGuide.vue'
 import PixelSprite from '@/components/PixelSprite.vue'
@@ -52,6 +53,7 @@ const closedToday = ref(false)
 /** 분류 결과: { fortune, tag, mood, reading, score, grade, keptDreamId, classificationToken, remainingToday, content } */
 const result = ref(null)
 const keeping = ref(false)
+const deskBuddy = ref(null)
 /** 결과 카드에서 경매 점수를 보고 있는지 */
 const showingScore = ref(false)
 const auctioning = ref(false)
@@ -102,6 +104,7 @@ async function classify() {
   try {
     const classified = await dreamApi.classifyDream(text)
     result.value = { ...classified, content: text }
+    deskBuddy.value?.celebrate(classified.fortune)
   } catch (error) {
     if (error instanceof ApiError && error.status === 429) {
       closedToday.value = true
@@ -245,6 +248,7 @@ watch(
           :class="{ 'locked-input': locked }"
           placeholder="기억나는 장면과 그때의 기분을 자유롭게 적어 주세요."
         ></textarea>
+        <DeskBuddy ref="deskBuddy" :text="content" />
         <div class="btns">
           <button
             class="pbtn classify-btn"
@@ -404,6 +408,10 @@ watch(
   text-align: left;
 }
 
+.desk-form {
+  position: relative;
+}
+
 .desk-form label {
   margin-top: 0;
 }
@@ -469,6 +477,11 @@ textarea.locked-input {
 @media (max-width: 760px) {
   .dream-desk {
     grid-template-columns: 1fr;
+  }
+
+  /* 내 캐릭터의 말풍선이 위쪽 안내 글을 가리지 않게 자리를 비웁니다. */
+  .desk-form {
+    margin-top: 34px;
   }
 
   .mc-side {
