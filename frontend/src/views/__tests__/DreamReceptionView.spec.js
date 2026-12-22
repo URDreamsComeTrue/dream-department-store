@@ -162,7 +162,7 @@ describe('DreamReceptionView', () => {
     const push = vi.spyOn(router, 'push').mockResolvedValue()
 
     await buttonByText(wrapper, '경매 점수 보기').trigger('click')
-    expect(wrapper.get('.auction-grade').text()).toMatch(/성급 꿈방울 · AI 감정 \d+점/)
+    expect(wrapper.get('.auction-grade').text()).toMatch(/성급 꿈방울\s*AI 감정 \d+점/)
     const auctionButton = wrapper.get('.auction-btn')
     auctionButton.trigger('click')
     auctionButton.trigger('click')

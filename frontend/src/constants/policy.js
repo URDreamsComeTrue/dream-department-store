@@ -24,7 +24,8 @@ export const AUCTION_MIN_BID_RAISE = 10
 export const AUCTION_START_PRICE_PER_GRADE = 20
 /** 2성, 3성, 4성, 5성이 되는 최소 점수 */
 export const AUCTION_GRADE_SCORES = Object.freeze([60, 70, 80, 90])
-export const AUCTION_ENDED_LIST_SIZE = 5
+/** 특별관에서 거르기로 볼 수 있는 마감된 경매 개수 */
+export const AUCTION_ENDED_LIST_SIZE = 30
 
 export const DREAM_MIN_LENGTH = 5
 export const DREAM_MAX_LENGTH = 600

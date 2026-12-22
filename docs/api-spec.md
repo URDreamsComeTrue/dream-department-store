@@ -153,7 +153,7 @@
 
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
-| `GET /auctions` | X | 없음 | `{ "open": [Auction], "ended": [Auction] }` (구현됨). `open`은 마감이 가까운 순(최대 100개), `ended`는 최근 낙찰/유찰 5개. **꿈 이야기, 풀이, 회원 정보 없음** |
+| `GET /auctions` | X | 없음 | `{ "open": [Auction], "ended": [Auction] }` (구현됨). `open`은 마감이 가까운 순(최대 100개), `ended`는 최근 낙찰/유찰 30개. **꿈 이야기, 풀이, 회원 정보 없음** |
 | `POST /auctions` | O | `{ "dreamId" }` 또는 `{ "content", "classificationToken" }` | `201 Auction` (구현됨). 길몽만(`422 X002`), 보관 중인 꿈만(`409 B003`, 꿈 `KEPT -> AUCTIONED` 조건부 UPDATE). 마감 시각은 서버가 지금 + 48시간으로 정하고 바꾸지 않음 |
 | `POST /auctions/{auctionId}/bids` | O | `{ "amount" }` (더할 금액이 아니라 총 입찰가) | `201 { "auction": Auction, "balance" }` (구현됨). 한 트랜잭션: 경매 행 `FOR UPDATE` -> 검사 -> 내 별빛 차감 -> 이전 최고 입찰자 환불. 마감 `409 X003`, 내 경매 `422 X005`, 이미 최고 입찰자 `409 X006`, 최소 입찰가 미만 `409 X007`(그사이 현재가가 오른 경우 포함, 목록을 다시 읽어 안내), 별빛 부족 `422 B002`, 없는 경매 `404 X001` |
 | `POST /auctions/{auctionId}/cancel` | O | 없음 | `204` (구현됨). 입찰이 없고 마감 전인 내 경매만. 입찰이 있으면 `409 X004`, 마감됐으면 `409 X003`, 남의 경매면 `404 X001` |
