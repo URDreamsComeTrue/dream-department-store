@@ -7,12 +7,12 @@ import { defineStore } from 'pinia'
  */
 export const useAuthDialogStore = defineStore('authDialog', () => {
   const isOpen = ref(false)
-  /** @type {import('vue').Ref<'login' | 'signup' | 'recover'>} */
+  /** @type {import('vue').Ref<'login' | 'signup'>} */
   const mode = ref('login')
   const reason = ref('')
 
   /**
-   * @param {'login' | 'signup' | 'recover'} [nextMode]
+   * @param {'login' | 'signup'} [nextMode]
    * @param {string} [nextReason] 왜 로그인이 필요한지 안내 문구
    */
   function open(nextMode = 'login', nextReason = '') {

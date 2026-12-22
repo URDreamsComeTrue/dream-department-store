@@ -39,4 +39,6 @@ export const NICKNAME_MIN_LENGTH = 2
 export const NICKNAME_MAX_LENGTH = 16
 export const LOGIN_ID_PATTERN = /^[a-z0-9_]{4,16}$/
 export const PASSWORD_MIN_LENGTH = 8
-export const VERIFICATION_CODE_MINUTES = 10
+/** 이메일은 형식만 봅니다. backend MemberPolicy와 같습니다 */
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const EMAIL_MAX_LENGTH = 254

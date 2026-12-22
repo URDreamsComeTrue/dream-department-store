@@ -20,23 +20,6 @@ CREATE TABLE IF NOT EXISTS member (
     UNIQUE KEY uk_member_email (email)
 );
 
--- 이메일 인증. 이메일+까닭(SIGNUP, RECOVER)마다 한 행이고, 다시 보내면 같은 행을 새 번호로 바꾼다.
--- 인증번호와 표는 SHA-256 해시만 저장한다. 표를 쓰면(가입, 계정 찾기) 행을 지운다. 가입 전이라 member를 참조하지 않는다.
-CREATE TABLE IF NOT EXISTS email_verification (
-    id               BIGINT       NOT NULL AUTO_INCREMENT,
-    email            VARCHAR(254) NOT NULL COMMENT '소문자',
-    purpose          VARCHAR(10)  NOT NULL COMMENT 'SIGNUP 가입, RECOVER 아이디 찾기와 비밀번호 재설정',
-    code_hash        CHAR(64)     NULL     COMMENT '인증번호 해시. 맞히면 NULL',
-    attempts         INT          NOT NULL COMMENT '인증번호 확인 횟수 (최대 5)',
-    code_expires_at  DATETIME(6)  NULL,
-    token_hash       CHAR(64)     NULL     COMMENT '맞힌 뒤 발급한 표의 해시',
-    token_expires_at DATETIME(6)  NULL,
-    sent_at          DATETIME(6)  NOT NULL COMMENT '마지막으로 메일을 보낸 시각 (다시 보내기 대기용)',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_email_verification (email, purpose),
-    UNIQUE KEY uk_email_verification_token (token_hash)
-);
-
 -- 소셜 로그인 연결. 제공자(GOOGLE, KAKAO, NAVER)의 회원 번호 하나는 우리 회원 하나에만 이어진다(UNIQUE).
 -- 처음 로그인하는 요청 두 개가 동시에 와도 UNIQUE 덕분에 회원이 둘 생기지 않는다.
 CREATE TABLE IF NOT EXISTS social_account (

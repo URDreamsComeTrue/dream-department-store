@@ -34,16 +34,10 @@ export async function loginAs(server, loginId) {
   })
 }
 
-/** 이메일 인증부터 가입까지 한 번에 진행합니다. */
+/** 새 회원으로 가입합니다. 가입하면 바로 로그인됩니다. */
 export async function signupMember(server, { loginId = 'new_member', nickname = '새손님' } = {}) {
   const email = `${loginId}@mongsang.test`
-  const { mockCode } = await server.handle('POST', '/auth/email-verifications', {
-    body: { email, purpose: 'SIGNUP' },
-  })
-  const { verificationToken } = await server.handle('POST', '/auth/email-verifications/confirm', {
-    body: { email, purpose: 'SIGNUP', code: mockCode },
-  })
   return server.handle('POST', '/auth/signup', {
-    body: { nickname, loginId, email, password: 'password1', verificationToken },
+    body: { nickname, loginId, email, password: 'password1' },
   })
 }

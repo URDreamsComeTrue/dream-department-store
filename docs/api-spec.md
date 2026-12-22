@@ -45,20 +45,16 @@
 
 ## 3. 인증과 회원 (F02~F08)
 
-이메일 인증과 회원 탈퇴를 넣기로 했습니다(2026-12-21). 메일은 Spring Mail로 보내고, 메일 계정 비밀번호는 환경 변수로만 넣습니다.
+이메일 인증은 넣지 않습니다(2026-12-22). 가입할 때 이메일은 형식과 중복만 확인하고, 본인 확인 수단이 없어서 아이디 찾기와 비밀번호 재설정도 없습니다. 회원 탈퇴는 있습니다.
 
 | 메서드, 경로 | 로그인 | 요청 | 응답, 규칙 |
 |---|---|---|---|
-| `POST /auth/email-verifications` | X | `{ "email", "purpose": "SIGNUP" \| "RECOVER" }` | `202` (구현됨). 6자리 인증번호 메일 발송(응답에 번호 없음, 10분 유효). 같은 이메일+까닭은 1분에 한 번(`429 A007`). `RECOVER`는 가입된 이메일만(`404 A005`). 메일을 못 보내면 `503 A008` |
-| `POST /auth/email-verifications/confirm` | X | `{ "email", "purpose", "code" }` | `200 { "verificationToken" }` (구현됨, 30분 유효, 한 번 쓰면 사라짐). 틀리거나 시간이 지났거나 5번을 넘기면 `400 A003`(5번 넘기면 번호를 다시 받아야 함). 번호와 표는 DB에 SHA-256 해시로만 저장 |
-| `POST /auth/signup` | X | `{ "nickname", "loginId", "email", "password", "verificationToken" }` | `201 { "member" }` (구현됨, `member`는 `GET /auth/me`와 같은 모양, 세션 발급). 아이디는 소문자로 바꿔 저장, `[a-z0-9_]{4,16}`. 닉네임 2~16자, 비밀번호 8자 이상 72바이트 이하(BCrypt 해시로 저장). 형식이 틀리면 `400 C001`, 표가 없거나 다른 이메일이면 `400 A004`, 아이디나 이메일이 겹치면 `409 A001`(UNIQUE). 표 쓰기, 회원, 지갑, 가입 선물 100 별빛을 한 트랜잭션으로 |
+| `POST /auth/signup` | X | `{ "nickname", "loginId", "email", "password" }` | `201 { "member" }` (구현됨, `member`는 `GET /auth/me`와 같은 모양, 세션 발급). 아이디는 소문자로 바꿔 저장, `[a-z0-9_]{4,16}`. 닉네임 2~16자, 비밀번호 8자 이상 72바이트 이하(BCrypt 해시로 저장). 이메일은 소문자로 바꿔 저장하고 형식과 길이(254자 이하)만 확인. 형식이 틀리면 `400 C001`, 아이디나 이메일이 겹치면 `409 A001`(UNIQUE). 회원, 지갑, 가입 선물 100 별빛을 한 트랜잭션으로 |
 | `POST /auth/login` | X | `{ "loginIdOrEmail", "password" }` | `200 { "member" }` (구현됨). 예전 세션을 버리고 새 세션 발급(세션 고정 방지). 틀리면 어느 쪽이 틀렸는지 알리지 않고 `401 A002` |
 | `POST /auth/logout` | O | 없음 | `204` (구현됨). 세션 삭제 |
 | `GET /auth/me` | O | 없음 | `200 { "id", "loginId", "nickname", "hasPassword", "balance", "checkedInToday", "hasSellerNews", "profile", "flask" }` (구현됨). 헤더를 그리는 데 필요한 값을 한 번에. `profile`은 `GET /me/profile`과 같은 모양, `flask`는 꿈병에 쌓인 방울 기운 이름(데려온 순서, 오래된 것부터, 프론트 요청으로 추가). `hasSellerNews`는 마지막으로 소식을 읽은 뒤 내 방울이 데려가졌거나 고마운 마음을 받았으면 true |
-| `POST /auth/recover-id` | X | `{ "verificationToken" }` (RECOVER 표) | `200 { "loginId" }` (구현됨). 아이디가 없는 소셜 회원이면 `404 A005` |
-| `POST /auth/password-reset` | X | `{ "loginId", "newPassword", "verificationToken" }` (RECOVER 표) | `204` (구현됨). 표의 이메일과 아이디가 같은 회원이 아니면 `422 A006`(표는 되살아남) |
 | `GET /auth/oauth2/{provider}/start` | X | `google` \| `kakao` \| `naver` (화면은 브라우저를 이 주소로 이동시키기만 함) | `302` 제공자 로그인 화면으로 (구현됨). 무작위 `state`를 세션에 저장. 제공자 설정(client-id/secret)이 없으면 `{base-url}/?socialError=unavailable`로 |
-| `GET /auth/oauth2/{provider}/callback` | X | 제공자가 붙여 주는 `code`, `state` | `302` (구현됨). `state`가 세션 값과 같아야 진행(CSRF 방지, 한 번만). 성공하면 새 세션 발급 후 `{base-url}/`로, 실패하면 `?socialError=cancelled\|state\|failed\|unavailable`. 처음이면 회원(아이디, 비밀번호 없음), 지갑, 가입 선물 100 생성. 제공자가 확인한 이메일이 기존 회원과 같으면 그 회원에 연결(구글, 카카오. 네이버는 확인 여부를 알려 주지 않아 연결하지 않음). `social_account` UNIQUE(provider, provider_user_id)로 동시에 처음 로그인해도 회원은 하나 |
+| `GET /auth/oauth2/{provider}/callback` | X | 제공자가 붙여 주는 `code`, `state` | `302` (구현됨). `state`가 세션 값과 같아야 진행(CSRF 방지, 한 번만). 성공하면 새 세션 발급 후 `{base-url}/`로, 실패하면 `?socialError=cancelled\|state\|failed\|unavailable`. 처음이면 회원(아이디, 비밀번호 없음), 지갑, 가입 선물 100 생성. 제공자가 확인한 이메일이 기존 소셜 회원과 같으면 그 회원에 연결(구글, 카카오. 아이디/비밀번호 회원은 가입할 때 본인 메일인지 확인하지 않아서 연결하지 않고 새 회원을 만듦. 네이버는 확인 여부를 알려 주지 않아 연결하지 않음). `social_account` UNIQUE(provider, provider_user_id)로 동시에 처음 로그인해도 회원은 하나 |
 | `PATCH /me/nickname` | O | `{ "nickname" }` | `200 { "nickname" }` (구현됨). 앞뒤 공백을 빼고 2~16자 |
 | `DELETE /me/account` | O | `{ "password"? }` | `204` (구현됨). 아이디/비밀번호 회원은 비밀번호 확인(틀리면 `422 A009`), 소셜 회원은 생략. 한 트랜잭션으로 아래 "회원 탈퇴 처리"를 하고 세션을 끊음. 같은 회원이 동시에 두 번 보내면 하나만 처리되고 나머지는 `401`. 입찰이 들어온 내 경매나 내가 최고 입찰자인 경매가 진행 중이면 `409 X008` |
 
@@ -74,7 +70,7 @@
 | 입찰이 없는 내 경매 (`OPEN`) | 내린 뒤 꿈과 함께 삭제. 입찰이 걸려 있으면 탈퇴 자체를 막음 |
 | 다른 사람이 데려간 내 꿈 (`GIVEN`) | 구매자가 계속 읽을 수 있게 꿈과 방울은 남기고, 판매자 연결(`dream.member_id`, `bubble.seller_id`, `purchase.seller_id`, `auction.seller_id`)만 NULL로 끊음 |
 | 내가 데려온 꿈, 별, 꿈 효과 | 내 화면에서는 모두 사라짐. 판매자가 받은 사연과 고마운 마음은 판매자 소식으로 남기기 위해 `purchase.buyer_id`만 NULL로 끊고 별(`constellation_star`)은 삭제 |
-| 분류 횟수 기록, 이메일 인증 기록 | 삭제 |
+| 분류 횟수 기록 | 삭제 |
 
 탈퇴한 아이디와 이메일은 다시 가입할 수 있습니다.
 

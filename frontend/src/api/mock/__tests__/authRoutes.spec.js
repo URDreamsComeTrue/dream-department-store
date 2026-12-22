@@ -5,7 +5,7 @@ import { loginAs, resetTransport, signupMember, useTestServer } from './testServ
 describe('목업 서버 인증 API', () => {
   afterEach(resetTransport)
 
-  it('이메일 인증 후 가입하면 바로 로그인되고 가입 선물을 받는다', async () => {
+  it('가입하면 바로 로그인되고 가입 선물을 받는다', async () => {
     const { server } = useTestServer()
 
     const { member } = await signupMember(server)
@@ -16,39 +16,35 @@ describe('목업 서버 인증 API', () => {
     expect(me.id).toBe(member.id)
   })
 
-  it('인증번호가 틀리면 400으로 거절한다', async () => {
+  it('이메일 형식이 틀리면 400으로 거절한다', async () => {
     const { server } = useTestServer()
-    await server.handle('POST', '/auth/email-verifications', {
-      body: { email: 'a@mongsang.test', purpose: 'SIGNUP' },
-    })
 
     await expect(
-      server.handle('POST', '/auth/email-verifications/confirm', {
-        body: { email: 'a@mongsang.test', purpose: 'SIGNUP', code: '000000' },
+      server.handle('POST', '/auth/signup', {
+        body: {
+          nickname: '새손님',
+          loginId: 'new_member',
+          email: 'new@mongsang',
+          password: 'password1',
+        },
       }),
-    ).rejects.toMatchObject({ status: 400 })
+    ).rejects.toMatchObject({ status: 400, code: 'C001' })
   })
 
-  it('이미 쓰는 아이디면 409이고, 그 요청에서 바꾼 상태(인증 표 사용)는 되돌린다', async () => {
-    const { server, state } = useTestServer()
-    const email = 'twin@mongsang.test'
-    const { mockCode } = await server.handle('POST', '/auth/email-verifications', {
-      body: { email, purpose: 'SIGNUP' },
-    })
-    const { verificationToken } = await server.handle('POST', '/auth/email-verifications/confirm', {
-      body: { email, purpose: 'SIGNUP', code: mockCode },
-    })
-    const body = { nickname: '쌍둥이', email, password: 'password1', verificationToken }
+  it('이미 쓰는 아이디나 이메일이면 409로 거절한다', async () => {
+    const { server } = useTestServer()
+    const body = { nickname: '쌍둥이', password: 'password1' }
 
     await expect(
-      server.handle('POST', '/auth/signup', { body: { ...body, loginId: 'test_buyer' } }),
+      server.handle('POST', '/auth/signup', {
+        body: { ...body, loginId: 'test_buyer', email: 'twin@mongsang.test' },
+      }),
     ).rejects.toMatchObject({ status: 409 })
-
-    expect(state().verificationTokens.map((item) => item.token)).toContain(verificationToken)
-    const { member } = await server.handle('POST', '/auth/signup', {
-      body: { ...body, loginId: 'twin_one' },
-    })
-    expect(member.nickname).toBe('쌍둥이')
+    await expect(
+      server.handle('POST', '/auth/signup', {
+        body: { ...body, loginId: 'twin_one', email: 'Buyer@mongsang.test' },
+      }),
+    ).rejects.toMatchObject({ status: 409 })
   })
 
   it('비밀번호가 틀리면 401이고 로그인되지 않는다', async () => {
@@ -69,38 +65,6 @@ describe('목업 서버 인증 API', () => {
     await server.handle('POST', '/auth/logout')
 
     await expect(server.handle('GET', '/auth/me')).rejects.toMatchObject({ status: 401 })
-  })
-
-  it('이메일 인증 후 아이디를 찾고 비밀번호를 바꿀 수 있다', async () => {
-    const { server } = useTestServer()
-    const verify = async () => {
-      const { mockCode } = await server.handle('POST', '/auth/email-verifications', {
-        body: { email: 'buyer@mongsang.test', purpose: 'RECOVER' },
-      })
-      const { verificationToken } = await server.handle(
-        'POST',
-        '/auth/email-verifications/confirm',
-        { body: { email: 'buyer@mongsang.test', purpose: 'RECOVER', code: mockCode } },
-      )
-      return verificationToken
-    }
-
-    const found = await server.handle('POST', '/auth/recover-id', {
-      body: { verificationToken: await verify() },
-    })
-    await server.handle('POST', '/auth/password-reset', {
-      body: {
-        loginId: 'test_buyer',
-        newPassword: 'brand-new-1',
-        verificationToken: await verify(),
-      },
-    })
-
-    expect(found.loginId).toBe('test_buyer')
-    const { member } = await server.handle('POST', '/auth/login', {
-      body: { loginIdOrEmail: 'test_buyer', password: 'brand-new-1' },
-    })
-    expect(member.loginId).toBe('test_buyer')
   })
 
   it('닉네임은 2~16자만 바꿀 수 있다', async () => {
