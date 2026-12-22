@@ -52,6 +52,11 @@ export const useSessionStore = defineStore('session', () => {
   async function logout() {
     try {
       await authApi.logout()
+    } catch (error) {
+      // 서버에서 이미 로그인이 풀렸으면(401) 로그아웃은 이미 된 것입니다.
+      if (error?.status !== 401) {
+        throw error
+      }
     } finally {
       me.value = null
     }

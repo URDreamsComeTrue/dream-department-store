@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { ApiError } from '@/api/ApiError'
 import { setTransport } from '@/api/client'
 import { loginAs, resetTransport, useTestServer } from '@/api/mock/__tests__/testServer'
 import { useSessionStore } from '@/stores/session'
@@ -54,5 +55,17 @@ describe('session 스토어', () => {
     session.setBalance(470)
 
     expect(session.me.balance).toBe(470)
+  })
+
+  it('서버에서 이미 로그인이 풀렸으면(401) 로그아웃은 오류 없이 비로그인으로 끝난다', async () => {
+    useTestServer()
+    const session = useSessionStore()
+    await session.login({ loginIdOrEmail: 'test_buyer', password: 'test1234' })
+    setTransport(async () => {
+      throw new ApiError(401, 'C401', '로그인이 필요해요.')
+    })
+
+    await expect(session.logout()).resolves.toBeUndefined()
+    expect(session.isLoggedIn).toBe(false)
   })
 })
