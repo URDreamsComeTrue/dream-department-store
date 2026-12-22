@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HAIR_COLORS, OUTFIT_COLORS } from '@/constants/avatar'
+import { HAIR_COLORS, OUTFIT_COLORS, SLEEPY_COLORS } from '@/constants/avatar'
 import { accessorySprite, avatarSprite } from '@/utils/avatarSprite'
 
 describe('avatarSprite', () => {
@@ -19,6 +19,19 @@ describe('avatarSprite', () => {
     const short = avatarSprite({ avatar: 'girl', hair: 'short' }).rows
     expect(long[12]).toContain('H')
     expect(short[12]).not.toContain('H')
+  })
+
+  it('잠꾸러기는 머리 색을 모자 색으로, 옷을 잠옷 색으로 쓴다', () => {
+    const { rows, palette } = avatarSprite({
+      avatar: 'sleepy',
+      hairColor: 'gold',
+      outfit: 'pink',
+      outfitDetail: 'none',
+    })
+    expect(rows).toHaveLength(20)
+    expect(palette.C).toBe(SLEEPY_COLORS.cap.gold)
+    expect(palette.P).toBe(SLEEPY_COLORS.pajamas.pink)
+    expect(palette.T).toBe(palette.P)
   })
 
   it('소품이 없으면 null', () => {

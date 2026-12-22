@@ -64,7 +64,7 @@ async function confirm() {
     <h3 class="title">정말 꿈백화점을 떠나실 건가요?</h3>
     <p class="hint">탈퇴하면 아래 내용이 모두 지워지고 되돌릴 수 없어요.</p>
     <ul class="leave-list">
-      <li>내 꿈 보관함의 꿈과 흉몽 쪽지</li>
+      <li>내 꿈 보관함의 꿈</li>
       <li>데려온 꿈과 꿈병, 별자리</li>
       <li>보유 별빛 {{ balance }}과 별빛 내역</li>
       <li v-if="listedCount">진열 중인 꿈 {{ listedCount }}개는 진열장에서 내려가요</li>

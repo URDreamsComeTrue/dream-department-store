@@ -74,7 +74,6 @@ function deleteAccount(state, member) {
     state.dreams.some((dream) => dream.id === item.dreamId),
   )
   state.stars = state.stars.filter((star) => star.memberId !== id)
-  state.notes = state.notes.filter((note) => note.memberId !== id)
   state.attendances = state.attendances.filter((item) => item.memberId !== id)
   state.starCatcherPlays = state.starCatcherPlays.filter((item) => item.memberId !== id)
   state.classificationUsage = state.classificationUsage.filter(

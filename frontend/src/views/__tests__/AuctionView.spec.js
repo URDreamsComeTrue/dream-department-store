@@ -122,7 +122,7 @@ describe('AuctionView', () => {
     wrapper.unmount()
   })
 
-  it('낙찰되면 마감된 경매에 결과와 마이페이지 링크가 보인다', async () => {
+  it('낙찰되면 알려 주고, 마감 필터에서 결과와 마이페이지 링크가 보인다', async () => {
     const { wrapper, clock } = await mountHall({ loginId: 'test_buyer' })
     await wrapper.get('.bid-form').trigger('submit')
     await flush()
@@ -132,8 +132,16 @@ describe('AuctionView', () => {
     await flush()
 
     expect(wrapper.findAll('.auction-card')).toHaveLength(3)
-    expect(wrapper.get('.ended-item').text()).toContain('내가 250 별빛에 낙찰받았어요')
-    expect(wrapper.get('.ended-item a').attributes('href')).toBe('/my')
+    expect(useToastStore().message).toContain('낙찰받았어요')
+    await wrapper.get('.filter-toggle').trigger('click')
+    await wrapper.get('.status-buttons button:nth-child(2)').trigger('click')
+
+    const card = wrapper.get('.auction-card.is-ended')
+    expect(wrapper.findAll('.auction-card')).toHaveLength(1)
+    expect(card.text()).toContain('최종가 250 별빛')
+    expect(card.text()).toContain('내가 250 별빛에 낙찰받았어요')
+    expect(card.find('.bid-form').exists()).toBe(false)
+    expect(card.get('a').attributes('href')).toBe('/my')
     wrapper.unmount()
   })
 
@@ -153,6 +161,40 @@ describe('AuctionView', () => {
     await flush()
 
     expect(wrapper.find('.leading').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('조건으로 거르면 맞는 경매만 보이고, 초기화하면 돌아온다', async () => {
+    const { wrapper } = await mountHall()
+    await wrapper.get('.filter-toggle').trigger('click')
+
+    await wrapper.get('.grade-stars button:nth-child(5)').trigger('click')
+    const count = wrapper.findAll('.auction-card').length
+    expect(count).toBeLessThan(4)
+    expect(wrapper.get('.filter-count').text()).toBe(`${count}개의 경매`)
+    expect(wrapper.get('.filter-badge').text()).toBe('1')
+    await wrapper.get('.score-range').setValue(100)
+    expect(wrapper.text()).toContain('조건에 맞는 경매가 없어요.')
+
+    await wrapper.get('.reset-filter').trigger('click')
+    expect(wrapper.findAll('.auction-card')).toHaveLength(4)
+    wrapper.unmount()
+  })
+
+  it('낙하산을 타고 내려온 캐릭터가 입찰하면 팻말을 든다', async () => {
+    const { wrapper } = await mountHall({ loginId: 'test_buyer' })
+    expect(wrapper.find('[data-testid="chute"]').exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(3400)
+    expect(wrapper.find('[data-testid="chute"]').exists()).toBe(false)
+
+    await wrapper.get('.bid-form').trigger('submit')
+    await flush()
+
+    const buddy = wrapper.get('[data-testid="buddy"]')
+    expect(buddy.attributes('data-pose')).toBe('paddle')
+    expect(buddy.get('.buddy-bubble').text()).toBe('250!')
+    await vi.advanceTimersByTimeAsync(1600)
+    expect(buddy.attributes('data-pose')).toBe('stand')
     wrapper.unmount()
   })
 
