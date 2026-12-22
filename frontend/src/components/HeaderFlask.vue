@@ -5,7 +5,7 @@ import DreamFlask from '@/components/DreamFlask.vue'
 import DropSprite from '@/components/DropSprite.vue'
 import { useTimers } from '@/composables/useTimers'
 import { tagColor } from '@/constants/bubbleTags'
-import { useFlaskMotionStore } from '@/stores/flaskMotion'
+import { FLASK_FLY_MS, FLASK_LIFT_MS, useFlaskMotionStore } from '@/stores/flaskMotion'
 import { useSessionStore } from '@/stores/session'
 import { rectScale } from '@/utils/rectScale'
 
@@ -13,15 +13,18 @@ import { rectScale } from '@/utils/rectScale'
  * 헤더의 작은 꿈병 (시안 miniFlask)
  * - 로그인한 뒤 처음 보이면 빈 병에서 끝까지 한 번에 차오릅니다.
  * - 방울을 데려오고 창을 닫으면, 방울이 화면 가운데에서 꿈병으로 날아가 한 칸 차오르고
+ *   (진열장에 있으면 그 방울의 카드에서 떠올라 날아갑니다.)
  *   꿈병이 통통 튀며 "+1 방울"과 반짝이가 나옵니다.
  * 타이머는 useTimers로 걸어서 헤더가 사라지면 함께 정리됩니다.
  */
 const SCALE = 1.8
 const INTRO_DELAY_MS = 350
-const FLY_MS = 820
 const RISE_MS = 900
 const POP_MS = 1700
 const SPARKLE_COUNT = 8
+/** 방울 그림 크기. 진열장 카드의 방울은 카드와 같은 크기로 출발합니다. */
+const DROP_SCALE = 5
+const SHELF_DROP_SCALE = 7
 
 const session = useSessionStore()
 const motion = useFlaskMotionStore()
@@ -77,24 +80,28 @@ async function playNext() {
   if (busy || !motion.ready.length) return
   busy = true
   inFlight.value += 1
-  const tag = motion.takeNext()
+  const { tag, origin } = motion.takeNext()
   const target = root.value?.$el?.getBoundingClientRect?.()
   const k = rectScale()
   if (target) {
-    // 화면 가운데에서 출발해 다음 화면 그리기 때 꿈병 위치로 옮겨서 transition으로 날아가게 합니다.
+    // 카드나 화면 가운데에서 출발해 다음 화면 그리기 때 꿈병 위치로 옮겨서 transition으로 날아가게 합니다.
     flying.value = {
       tag,
+      scale: origin ? SHELF_DROP_SCALE : DROP_SCALE,
+      lifting: origin !== null,
       style: {
-        left: `${window.innerWidth / 2 / k - 20}px`,
-        top: `${(window.innerHeight * 0.45) / k}px`,
+        left: `${origin?.left ?? window.innerWidth / 2 / k - 20}px`,
+        top: `${origin?.top ?? (window.innerHeight * 0.45) / k}px`,
         '--pop': tagColor(tag),
       },
     }
     await nextTick()
+    if (origin) await timers.wait(FLASK_LIFT_MS)
     timers.later(() => {
       if (!flying.value) return
       flying.value = {
         ...flying.value,
+        lifting: false,
         style: {
           ...flying.value.style,
           left: `${(target.left + target.width / 2) / k - 20}px`,
@@ -103,7 +110,7 @@ async function playNext() {
         },
       }
     }, 30)
-    await timers.wait(FLY_MS)
+    await timers.wait(FLASK_FLY_MS)
   }
   flying.value = null
   // 숨겨 두었던 방울을 보여 주며 그 칸만 차오르게 합니다.
@@ -145,8 +152,14 @@ watch(() => motion.ready.length, playNext)
       <i v-for="(style, index) in sparkles" :key="index" class="flask-sparkle" :style="style"></i>
     </template>
   </RouterLink>
-  <span v-if="flying" class="fly-drop" :style="flying.style" aria-hidden="true">
-    <DropSprite :tag="flying.tag" :scale="5" />
+  <span
+    v-if="flying"
+    class="fly-drop"
+    :class="{ lifting: flying.lifting }"
+    :style="flying.style"
+    aria-hidden="true"
+  >
+    <DropSprite :tag="flying.tag" :scale="flying.scale" />
   </span>
 </template>
 
@@ -204,6 +217,20 @@ watch(() => motion.ready.length, playNext)
     left 0.8s cubic-bezier(0.55, 0, 0.75, 0.6),
     top 0.8s cubic-bezier(0.2, 0.7, 0.4, 1),
     transform 0.8s ease-in;
+}
+
+.fly-drop.lifting {
+  animation: drop-lift 0.7s ease-out forwards;
+}
+
+@keyframes drop-lift {
+  60% {
+    transform: translateY(-18px);
+  }
+
+  100% {
+    transform: translateY(-14px);
+  }
 }
 
 .flask-plus {
