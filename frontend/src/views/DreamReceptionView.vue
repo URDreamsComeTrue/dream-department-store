@@ -143,18 +143,7 @@ async function keep() {
   }
 }
 
-/** 흉몽(또는 잔잔한 꿈)을 쪽지로 접어 벽난로로 보냅니다. 쪽지는 300자까지라 넘치면 자릅니다. */
-async function sendToFireplace() {
-  try {
-    await fireplace.fold(result.value.content.slice(0, NOTE_MAX_LENGTH))
-    toast.show('쪽지로 접어 벽난로에 두었어요')
-    router.push({ name: 'fireplace' })
-  } catch (error) {
-    toast.show(errorMessage(error))
-  }
-}
-
-/** 바로 태우기: 어디에도 저장하지 않고 벽난로에서 태우는 연출만 합니다. */
+/** 흉몽이나 잔잔한 꿈을 벽난로로 가져가 바로 태웁니다. 저장하지 않고, 쪽지는 300자까지라 넘치면 자릅니다. */
 function burnNow() {
   fireplace.queueBurn(result.value.content.slice(0, NOTE_MAX_LENGTH))
   router.push({ name: 'fireplace' })
@@ -299,8 +288,7 @@ watch(
           <template v-else>
             <h3>{{ RESULT_TITLES[result.fortune] }}</h3>
             <p v-if="result.fortune === 'BAD'">
-              이 꿈은 어디에도 저장하지 않아요. 지금 바로 태우거나, 쪽지로 접어 두었다가 던질 수
-              있어요.
+              이 꿈은 어디에도 저장하지 않아요. 벽난로로 가져가서 바로 태워 보내요.
             </p>
             <p v-else>
               어울리는 기운 <BubbleTag :tag="result.tag" />
@@ -312,12 +300,9 @@ watch(
             </div>
             <p class="hint">AI가 풀이한 체험용 해석이에요. 꿈이 앞날을 정하지 않아요.</p>
             <div class="btns">
-              <template v-if="result.fortune === 'BAD'">
-                <button class="pbtn" type="button" @click="burnNow">바로 태우기</button>
-                <button class="pbtn ghost" type="button" @click="sendToFireplace">
-                  쪽지로 접어 벽난로로
-                </button>
-              </template>
+              <button v-if="result.fortune === 'BAD'" class="pbtn" type="button" @click="burnNow">
+                벽난로에서 태우기
+              </button>
               <template v-else>
                 <button
                   v-if="result.fortune === 'GOOD'"
@@ -349,7 +334,7 @@ watch(
                   v-if="result.fortune === 'CALM'"
                   class="pbtn ghost"
                   type="button"
-                  @click="sendToFireplace"
+                  @click="burnNow"
                 >
                   벽난로로 흘려보내기
                 </button>
