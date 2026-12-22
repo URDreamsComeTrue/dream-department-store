@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GuideNpcDialog from '@/components/GuideNpcDialog.vue'
 import { GUIDE_WELCOME_LINE, OCCASIONS } from '@/constants/occasions'
+import { useSessionStore } from '@/stores/session'
 import { mountWithPlugins } from './testMount'
 
 // 타자기 효과는 35ms마다 한 글자, 끝나고 700ms 뒤에 다음 동작을 합니다.
@@ -56,6 +57,20 @@ describe('GuideNpcDialog', () => {
       name: 'bubble-showcase',
       query: { tag: occasion.tag },
     })
+    wrapper.unmount()
+  })
+
+  it('로그인하면 자던 캐릭터가 일어나고, 그다음 아침 인사를 한다', async () => {
+    const { wrapper } = await mountDialog()
+    const session = useSessionStore()
+    session.me = { id: 7, nickname: '꿈손님', profile: { avatar: 'girl' } }
+    session.loaded = true
+    await vi.advanceTimersByTimeAsync(0)
+    expect(wrapper.get('.hero-buddy').classes()).toContain('sleeping')
+
+    await vi.advanceTimersByTimeAsync(9500)
+
+    expect(wrapper.get('[data-testid="guide-line"]').text()).toContain('꿈손님 님, 잘 주무셨어요?')
     wrapper.unmount()
   })
 
