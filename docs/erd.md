@@ -43,7 +43,7 @@ erDiagram
     }
     member_profile {
         BIGINT member_id PK,FK
-        VARCHAR avatar "girl, boy, sleepy (프론트 constants와 같은 소문자 값)"
+        VARCHAR avatar "sleepy(기본), girl, boy (프론트 constants와 같은 소문자 값)"
         VARCHAR hair
         VARCHAR hair_color
         VARCHAR skin_tone

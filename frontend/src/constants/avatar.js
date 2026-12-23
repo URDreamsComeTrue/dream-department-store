@@ -97,15 +97,15 @@ export const SLEEPY_COLORS = Object.freeze({
 
 /** 마이페이지의 캐릭터 고르기 버튼 순서 */
 export const AVATAR_CHOICES = Object.freeze([
+  ['sleepy', '잠꾸러기'],
   ['girl', '여자 캐릭터'],
   ['boy', '남자 캐릭터'],
-  ['sleepy', '잠꾸러기'],
 ])
 
 /** 캐릭터를 고르면 함께 바뀌는 기본 꾸미기 */
 export const AVATAR_PRESETS = Object.freeze({
-  girl: { avatar: 'girl', hair: 'long', outfit: 'pink' },
-  boy: { avatar: 'boy', hair: 'short', outfit: 'blue' },
+  girl: { avatar: 'girl', hair: 'long', hairColor: 'brown', outfit: 'pink' },
+  boy: { avatar: 'boy', hair: 'short', hairColor: 'brown', outfit: 'blue' },
   sleepy: { avatar: 'sleepy', hairColor: 'purple', outfit: 'blue', accessory: 'none' },
 })
 
