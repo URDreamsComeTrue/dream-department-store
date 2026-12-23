@@ -178,10 +178,11 @@ async function openAuction() {
   }
 }
 
-function onSealed() {
+/** 진열장으로 가서 방금 진열한 방울(listed)을 바로 보여 줍니다. */
+function onSealed(bubble) {
   entrustSource.value = null
   toast.show('봉인된 방울이 진열장에 올라갔어요')
-  router.push({ name: 'bubble-showcase' })
+  router.push({ name: 'bubble-showcase', query: { listed: bubble.id } })
 }
 
 function goMyDreams() {

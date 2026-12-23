@@ -48,7 +48,8 @@ export const routes = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
-  scrollBehavior: () => ({ top: 0 }),
+  // 같은 화면에서 주소 뒤 조건(?tag= 등)만 바뀔 때는 보던 자리를 지킵니다.
+  scrollBehavior: (to, from) => (to.path === from.path ? false : { top: 0 }),
 })
 
 export default router

@@ -139,7 +139,10 @@ describe('DreamReceptionView', () => {
     const dream = state().dreams.find((item) => item.content === GOOD_DREAM)
     expect(dream.status).toBe('SEALED')
     expect(state().bubbles.some((bubble) => bubble.dreamId === dream.id)).toBe(true)
-    expect(push).toHaveBeenCalledWith({ name: 'bubble-showcase' })
+    expect(push).toHaveBeenCalledWith({
+      name: 'bubble-showcase',
+      query: { listed: state().bubbles.at(-1).id },
+    })
     wrapper.unmount()
   })
 

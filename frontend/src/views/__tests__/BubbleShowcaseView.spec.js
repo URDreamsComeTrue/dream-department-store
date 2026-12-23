@@ -149,7 +149,89 @@ describe('BubbleShowcaseView', () => {
 
     const dream = state().dreams.find((item) => item.content === GOOD_DREAM)
     expect(dream.status).toBe('SEALED')
-    expect(wrapper.get('.shelf-mine').text()).toContain('내가 진열한 방울 1개')
+    expect(wrapper.get('.card.mine .take-btn').text()).toBe('진열 중')
+    wrapper.unmount()
+  })
+
+  it('다른 기운으로 거르던 중에 진열하면 전체로 되돌려 내 방울을 보여 준다', async () => {
+    const { server } = useTestServer()
+    await loginAs(server, 'test_buyer')
+    const { classificationToken } = await server.handle('POST', '/dreams/classifications', {
+      body: { content: GOOD_DREAM },
+    })
+    const dream = await server.handle('POST', '/me/dreams', {
+      body: { content: GOOD_DREAM, classificationToken },
+    })
+    const otherTag = dream.tag === '풍요' ? '건강' : '풍요'
+    const { wrapper } = await mountWithPlugins(BubbleShowcaseView, {
+      path: `/shop?tag=${encodeURIComponent(otherTag)}`,
+    })
+    await useSessionStore().load()
+    await flush()
+
+    await wrapper.get('.sell-btn').trigger('click')
+    await flush()
+    await wrapper.get('.pick-item').trigger('click')
+    await wrapper.get('.seal-btn').trigger('click')
+    await flush()
+
+    expect(wrapper.get('.chip[aria-pressed="true"]').text()).toBe('전체')
+    expect(wrapper.find('.card.mine').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('내가 진열한 방울도 함께 보여 주되 버튼이 잠겨 데려갈 수 없다', async () => {
+    const { server, state } = useTestServer()
+    await loginAs(server, 'test_seller')
+    const { wrapper } = await mountWithPlugins(BubbleShowcaseView, { path: '/shop' })
+    await useSessionStore().load()
+    await flush()
+
+    expect(wrapper.findAll('.card')).toHaveLength(onSaleCount(state()))
+    const mine = wrapper.findAll('.card.mine')
+    expect(mine).toHaveLength(1)
+    const button = mine[0].get('.take-btn')
+    expect(button.text()).toBe('진열 중')
+    expect(button.attributes('disabled')).toBeDefined()
+    expect(wrapper.get('.card:not(.mine) .take-btn').text()).toBe('이 방울 데려가기')
+    wrapper.unmount()
+  })
+
+  it('오늘의 꿈에서 진열하고 넘어오면 그 방울이 보이게 스크롤하고 주소에서 표시를 지운다', async () => {
+    const { server, state } = useTestServer()
+    await loginAs(server, 'test_seller')
+    const seller = state().members.find((member) => member.loginId === 'test_seller')
+    const { id } = state().bubbles.find((bubble) => bubble.sellerId === seller.id)
+    // jsdom에는 scrollIntoView가 없어서 어느 카드로 스크롤했는지 기록하는 함수를 넣어 준다.
+    const scrolled = []
+    Element.prototype.scrollIntoView = function scrollIntoView() {
+      scrolled.push(this.dataset.bubbleId)
+    }
+    const { wrapper, router } = await mountWithPlugins(BubbleShowcaseView, {
+      path: `/shop?listed=${id}`,
+    })
+    await useSessionStore().load()
+    await flush()
+
+    expect(scrolled).toEqual([String(id)])
+    expect(router.currentRoute.value.query.listed).toBeUndefined()
+    delete Element.prototype.scrollIntoView
+    wrapper.unmount()
+  })
+
+  it('비로그인으로 고른 방울이 로그인해 보니 내 방울이면 데려오기 창을 열지 않는다', async () => {
+    const { server, state } = useTestServer()
+    const seller = state().members.find((member) => member.loginId === 'test_seller')
+    const { id } = state().bubbles.find((bubble) => bubble.sellerId === seller.id)
+    const { wrapper } = await mountWithPlugins(BubbleShowcaseView, { path: '/shop' })
+    await flush()
+    await wrapper.get(`[data-bubble-id="${id}"] .take-btn`).trigger('click')
+
+    await loginAs(server, 'test_seller')
+    await useSessionStore().load()
+    await flush()
+
+    expect(wrapper.find('#buyer-note').exists()).toBe(false)
     wrapper.unmount()
   })
 

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import * as bubbleApi from '@/api/bubbleApi'
 import * as dreamApi from '@/api/dreamApi'
@@ -23,8 +23,8 @@ import { rectScale } from '@/utils/rectScale'
 
 /*
  * 방울 진열장 (S04, F13 목록, F14 맡기기, F16 데려오기)
- * 진열장에는 "데려갈 수 있는 방울"만 보여 줍니다. 내가 맡긴 방울과 데려온 방울은 개수만 알려 주고
- * 마이페이지로 안내합니다. 방금 데려온 방울은 창을 닫을 때까지 카드에 남아 있다가 꿈병으로 떠납니다. 목업 단계라 한 번에 받아 와서 화면에서 태그로 거릅니다.
+ * 진열장에는 진열 중인 방울을 모두 보여 줍니다. 내가 진열한 방울은 색을 살짝 가라앉히고 버튼을 "진열 중"으로 잠급니다.
+ * 데려온 방울은 개수만 알려 주고 마이페이지로 안내합니다. 방금 데려온 방울은 창을 닫을 때까지 카드에 남아 있다가 꿈병으로 떠납니다. 목업 단계라 한 번에 받아 와서 화면에서 태그로 거릅니다.
  */
 const ALL = '전체'
 const FILTERS = [ALL, ...BUBBLE_TAGS]
@@ -58,23 +58,14 @@ const candidates = ref(null)
 /** 로그인하고 돌아오면 이어서 할 일: { action: 'buy', bubble } | { action: 'sell' } */
 const afterLogin = ref(null)
 
-const mineCount = computed(() => bubbles.value.filter((item) => item.mine).length)
 const takenCount = computed(() => bubbles.value.filter((item) => item.takenByMe).length)
 const shelf = computed(() =>
   bubbles.value.filter(
     (item) =>
-      (item.id === leaving.value?.id ||
-        (item.status === 'ON_SALE' && !item.mine && !item.takenByMe)) &&
+      (item.id === leaving.value?.id || item.status === 'ON_SALE') &&
       (filter.value === ALL || item.tag === filter.value),
   ),
 )
-const mineText = computed(() => {
-  const parts = []
-  if (mineCount.value) parts.push(`내가 진열한 방울 ${mineCount.value}개`)
-  if (takenCount.value) parts.push(`데려온 방울 ${takenCount.value}개`)
-  return parts.join(' · ')
-})
-
 async function load() {
   loading.value = true
   loadFailed.value = false
@@ -102,6 +93,7 @@ function requireLogin(next, reason) {
 }
 
 function takeHome(bubble) {
+  if (bubble.mine) return
   if (requireLogin({ action: 'buy', bubble }, '로그인하면 방울을 데려갈 수 있어요')) return
   buying.value = bubble
 }
@@ -186,10 +178,36 @@ function preview(text) {
   return text.length > PICK_PREVIEW_LENGTH ? `${text.slice(0, PICK_PREVIEW_LENGTH)}…` : text
 }
 
-function onSealed() {
+async function onSealed(bubble) {
   entrustSource.value = null
   toast.show('봉인된 방울이 진열장에 올라갔어요')
-  load()
+  // 다른 기운으로 거르고 있었으면 방금 진열한 방울이 가려지므로 전체로 되돌립니다.
+  if (filter.value !== ALL && filter.value !== bubble.tag) chooseFilter(ALL)
+  await load()
+  await showJustListed(bubble.id)
+}
+
+/** 방금 진열한 방울이 화면 밖이면 보이는 곳까지 스크롤합니다. */
+async function showJustListed(bubbleId) {
+  await nextTick()
+  cardOf(bubbleId)?.scrollIntoView?.({
+    block: 'nearest',
+    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+  })
+}
+
+/** 오늘의 꿈에서 진열하고 넘어왔으면(?listed=방울 id) 그 방울을 보여 줍니다. 새로고침 때 다시 스크롤하지 않게 주소에서는 지웁니다. */
+async function openShowcase() {
+  const { listed, ...query } = route.query
+  await load()
+  if (!listed) return
+  router.replace({ query })
+  await showJustListed(Number(listed))
+}
+
+function takeLabel(bubble) {
+  if (bubble.mine) return '진열 중'
+  return leaving.value?.id === bubble.id ? '데려왔어요' : '이 방울 데려가기'
 }
 
 watch(
@@ -211,7 +229,8 @@ watch(
       openPicker()
     } else {
       const fresh = shelf.value.find((item) => item.id === next.bubble.id)
-      if (fresh) buying.value = fresh
+      if (fresh?.mine) toast.show('내가 진열한 꿈이에요. 다른 방울을 골라 주세요')
+      else if (fresh) buying.value = fresh
       else toast.show('그 방울은 데려갈 수 없어요. 다른 방울을 골라 주세요')
     }
   },
@@ -233,7 +252,7 @@ watch(
   { flush: 'post' },
 )
 
-onMounted(load)
+onMounted(openShowcase)
 </script>
 
 <template>
@@ -263,8 +282,9 @@ onMounted(load)
       </div>
       <button class="pbtn sell-btn" type="button" @click="openPicker">내 꿈 맡기기</button>
     </div>
-    <p v-if="mineText" class="shelf-mine hint">
-      {{ mineText }}는 <RouterLink :to="{ name: 'my-page' }">마이페이지</RouterLink>에 모아 뒀어요.
+    <p v-if="takenCount" class="shelf-mine hint">
+      데려온 방울 {{ takenCount }}개는
+      <RouterLink :to="{ name: 'my-page' }">마이페이지</RouterLink>에 모아 뒀어요.
     </p>
 
     <p v-if="loading && !bubbles.length" class="hint">진열장을 정리하고 있어요...</p>
@@ -280,7 +300,7 @@ onMounted(load)
         v-for="(bubble, index) in shelf"
         :key="bubble.id"
         class="pbox card"
-        :class="leaving?.id === bubble.id ? leaving.step : ''"
+        :class="[leaving?.id === bubble.id ? leaving.step : '', { mine: bubble.mine }]"
         :data-bubble-id="bubble.id"
         @mouseenter="onLook($event, bubble)"
         @focusin="onLook($event, bubble)"
@@ -300,11 +320,12 @@ onMounted(load)
         </div>
         <button
           class="pbtn take-btn"
+          :class="{ ghost: bubble.mine }"
           type="button"
-          :disabled="leaving?.id === bubble.id"
+          :disabled="bubble.mine || leaving?.id === bubble.id"
           @click="takeHome(bubble)"
         >
-          {{ leaving?.id === bubble.id ? '데려왔어요' : '이 방울 데려가기' }}
+          {{ takeLabel(bubble) }}
         </button>
       </article>
     </div>
@@ -409,6 +430,15 @@ onMounted(load)
   flex-direction: column;
   gap: 8px;
   position: relative;
+  scroll-margin: 28px;
+}
+
+.card.mine {
+  filter: saturate(0.65) brightness(0.92);
+}
+
+.card.mine .take-btn {
+  opacity: 0.8;
 }
 
 .card.lifted .bob,
