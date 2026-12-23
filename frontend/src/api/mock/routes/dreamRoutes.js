@@ -71,14 +71,16 @@ export function dreamResponse(state, dream, seenAt = 0) {
   const purchase = bubble && state.purchases.find((item) => item.bubbleId === bubble.id)
   const review = purchase && state.reviews.find((item) => item.purchaseId === purchase.id)
   const auction = state.auctions.find((item) => item.dreamId === dream.id && item.status === 'OPEN')
+  // 누가 데려간 꿈의 이야기는 데려간 회원의 것이라 맡긴 회원에게 보내지 않습니다. 풀이에도 꿈 내용이 드러나 같이 뺍니다.
+  const storyVisible = dream.status !== 'GIVEN'
   const lastEvent = Math.max(purchase?.createdAt ?? 0, review?.createdAt ?? 0)
   return {
     id: dream.id,
-    content: dream.content,
+    content: storyVisible ? dream.content : null,
     fortune: dream.fortune,
     tag: dream.tag,
     mood: dream.mood,
-    reading: dream.reading,
+    reading: storyVisible ? dream.reading : null,
     status: dream.status,
     createdAt: toIso(dream.createdAt),
     bubble: bubble

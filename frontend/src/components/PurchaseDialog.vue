@@ -11,16 +11,17 @@ import PixelModal from '@/components/PixelModal.vue'
 import PixelSprite from '@/components/PixelSprite.vue'
 import ScratchSeal from '@/components/ScratchSeal.vue'
 import StarFlight from '@/components/StarFlight.vue'
+import { useGuideNpc } from '@/composables/useGuideNpc'
 import { useTimers } from '@/composables/useTimers'
 import { BUYER_NOTE_MAX_LENGTH } from '@/constants/policy'
-import { CAT_SPRITE, PIXEL_PALETTE } from '@/constants/sprites'
+import { PIXEL_PALETTE } from '@/constants/sprites'
 import { useFlaskMotionStore } from '@/stores/flaskMotion'
 import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
 
 /*
  * 데려오기 창 (S06, F16 구매, F18 봉인 열기)
- * 1) 공개 정보와 앞둔 날 사연 -> 2) 꿈값 치르기(헤더 지갑에서 별빛이 방울로 날아감) -> 3) 별냥이 배달 연출 -> 4) 봉인 긁기
+ * 1) 공개 정보와 앞둔 날 사연 -> 2) 꿈값 치르기(헤더 지갑에서 별빛이 방울로 날아감) -> 3) 내가 고른 안내 NPC의 배달 연출 -> 4) 봉인 긁기
  * 결제와 배달 연출 중에는 창이 닫히지 않고, 버튼은 요청 중 비활성화해서 두 번 결제되지 않게 합니다.
  */
 const props = defineProps({
@@ -38,6 +39,7 @@ const session = useSessionStore()
 const flaskMotion = useFlaskMotionStore()
 const toast = useToastStore()
 const timers = useTimers()
+const npc = useGuideNpc()
 
 /** @type {import('vue').Ref<'confirm' | 'delivering' | 'reveal'>} */
 const step = ref('confirm')
@@ -172,7 +174,7 @@ async function opened() {
       <div class="center">
         <div class="eyebrow">꿈값을 치렀어요</div>
         <h3 class="pour-title">
-          {{ delivered ? '당신의 꿈병에 스며들었어요' : '별냥이가 방울을 배달하고 있어요' }}
+          {{ delivered ? '당신의 꿈병에 스며들었어요' : `${npc.name}가 방울을 배달하고 있어요` }}
         </h3>
       </div>
       <div class="pour">
@@ -185,10 +187,10 @@ async function opened() {
           :rise-ms="delivered ? RISE_MS : 0"
           :layout="flaskBefore.length + 1"
         />
-        <div class="cat">
+        <div class="courier">
           <div class="speech">{{ delivered ? '잘 담겼어요!' : '배달 왔어요!' }}</div>
-          <div class="cat-sprite">
-            <PixelSprite :rows="CAT_SPRITE" :palette="PIXEL_PALETTE" :scale="5" />
+          <div class="courier-sprite">
+            <PixelSprite :rows="npc.rows" :palette="PIXEL_PALETTE" :scale="5" />
           </div>
         </div>
       </div>
@@ -275,13 +277,13 @@ async function opened() {
   }
 }
 
-.cat {
+.courier {
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-.cat-sprite {
+.courier-sprite {
   animation: idle 0.8s steps(2) infinite;
 }
 
