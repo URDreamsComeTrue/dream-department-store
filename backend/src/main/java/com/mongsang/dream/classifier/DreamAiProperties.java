@@ -11,13 +11,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * @param baseUrl AI API 기본 주소. SSAFY GMS는 https://gms.ssafy.io/gmsapi/api.anthropic.com
  * @param apiKey API 키 (SSAFY GMS KEY)
- * @param model 모델 이름 (예: claude-haiku-5-5)
+ * @param model 모델 이름 (예: claude-opus-5-5)
  * @param timeout 응답을 기다리는 최대 시간
  */
 @ConfigurationProperties(prefix = "mongsang.ai")
 public record DreamAiProperties(String baseUrl, String apiKey, String model, Duration timeout) {
 
-    private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(15);
+    /** 한 번 재시도해도 nginx가 기다리는 시간(기본 60초) 안에 끝나도록 30초보다 짧게 잡는다. */
+    private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(25);
 
     public DreamAiProperties {
         if (timeout == null) {

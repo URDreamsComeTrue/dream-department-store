@@ -30,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ClaudeDreamClassifierTest {
 
     private static final String API_KEY = "test-key";
-    private static final String MODEL = "claude-haiku-5-5";
+    private static final String MODEL = "claude-opus-5-5";
 
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
     private final AtomicReference<String> responseBody = new AtomicReference<>();
@@ -103,6 +103,20 @@ class ClaudeDreamClassifierTest {
         assertThat(request.path("output_config").path("effort").asString()).isEqualTo("low");
         assertThat(request.path("output_config").path("format").path("type").asString())
                 .isEqualTo("json_schema");
+    }
+
+    @Test
+    @DisplayName("전통 해몽을 기준으로 분류하라는 지시를 시스템 프롬프트에 담아 보낸다")
+    void sendsTraditionalReadingRule() {
+        // given
+        respondWith(answer("GOOD", "풍요", "든든함", "재물이 들어오는 꿈이에요."), "end_turn");
+
+        // when
+        classifier.classify("엄청나게 큰 똥을 밟았다");
+
+        // then
+        JsonNode request = jsonMapper.readTree(lastRequestBody.get());
+        assertThat(request.path("system").toString()).contains("한국 전통 해몽을 기준으로");
     }
 
     @Test
