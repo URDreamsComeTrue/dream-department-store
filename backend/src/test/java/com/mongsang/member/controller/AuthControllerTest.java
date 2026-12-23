@@ -65,7 +65,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.balance").value(130))
                 .andExpect(jsonPath("$.checkedInToday").value(true))
                 .andExpect(jsonPath("$.hasSellerNews").value(false))
-                .andExpect(jsonPath("$.profile.avatar").value("girl"))
+                .andExpect(jsonPath("$.profile.avatar").value("sleepy"))
                 .andExpect(jsonPath("$.flask[0]").value("합격 응원"))
                 .andExpect(jsonPath("$.flask[1]").value("풍요"))
                 .andExpect(jsonPath("$.email").doesNotExist())

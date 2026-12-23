@@ -115,11 +115,43 @@ describe('MyPageView', () => {
     wrapper.unmount()
   })
 
+  it('처음 들어온 회원은 잠꾸러기이고, 고르는 목록에서도 맨 앞이다', async () => {
+    const { server } = useTestServer()
+    await loginAs(server, 'test_buyer')
+    const { wrapper } = await mountMyPage('/my?tab=character')
+
+    const choices = wrapper.findAll('.avatar-choice')
+    expect(choices.map((b) => b.text())).toEqual(['잠꾸러기', '여자 캐릭터', '남자 캐릭터'])
+    expect(choices.map((b) => b.attributes('aria-pressed'))).toEqual(['true', 'false', 'false'])
+    wrapper.unmount()
+  })
+
+  it('다른 캐릭터를 고르면 잠꾸러기 모자 색이 머리 색으로 남지 않는다', async () => {
+    const { server, state } = useTestServer()
+    await loginAs(server, 'test_buyer')
+    const { wrapper } = await mountMyPage('/my?tab=character')
+
+    const girl = wrapper.findAll('.avatar-choice').find((b) => b.text() === '여자 캐릭터')
+    await girl.trigger('click')
+    await flush()
+
+    const buyer = state().members.find((member) => member.loginId === 'test_buyer')
+    expect(state().profiles[buyer.id]).toMatchObject({
+      avatar: 'girl',
+      hairColor: 'brown',
+      outfit: 'pink',
+    })
+    wrapper.unmount()
+  })
+
   it('잠꾸러기를 고르면 저장되고, 머리 모양 대신 모자와 잠옷을 고르게 한다', async () => {
     const { server, state } = useTestServer()
     await loginAs(server, 'test_buyer')
     const { wrapper } = await mountMyPage('/my?tab=character')
 
+    const girl = wrapper.findAll('.avatar-choice').find((b) => b.text() === '여자 캐릭터')
+    await girl.trigger('click')
+    await flush()
     const sleepy = wrapper.findAll('.avatar-choice').find((b) => b.text() === '잠꾸러기')
     await sleepy.trigger('click')
     await flush()
