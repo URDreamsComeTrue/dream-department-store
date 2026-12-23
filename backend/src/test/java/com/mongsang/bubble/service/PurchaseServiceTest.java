@@ -69,7 +69,7 @@ class PurchaseServiceTest {
         PurchaseView expired = view(7L, PurchaseStatus.APPLIED, NOW.minusHours(25));
         given(purchaseMapper.findExpiredEffectIds(BUYER, NOW)).willReturn(List.of(7L));
         given(purchaseMapper.findViewByIdAndBuyerId(7L, BUYER)).willReturn(Optional.of(expired));
-        given(purchaseMapper.markStar(7L, BUYER, NOW)).willReturn(1);
+        given(purchaseMapper.markExpiredStar(7L, BUYER, NOW)).willReturn(1);
         given(purchaseMapper.findViewsByBuyerId(BUYER)).willReturn(List.of());
 
         // when
@@ -131,16 +131,12 @@ class PurchaseServiceTest {
     }
 
     @Test
-    @DisplayName("열지 않은 꿈은 P002, 이미 쓴 꿈은 P003, 다른 효과가 있으면 P004")
+    @DisplayName("열지 않은 꿈은 P002, 이미 별이 된 꿈은 P003이고 효과 중인 꿈을 풀지 않는다")
     void applyEffectFailures() {
         given(purchaseMapper.findViewByIdAndBuyerId(1L, BUYER))
                 .willReturn(Optional.of(view(1L, PurchaseStatus.KEPT, null)));
         given(purchaseMapper.findViewByIdAndBuyerId(2L, BUYER))
                 .willReturn(Optional.of(opened(view(2L, PurchaseStatus.STAR, null))));
-        given(purchaseMapper.findViewByIdAndBuyerId(3L, BUYER))
-                .willReturn(Optional.of(opened(view(3L, PurchaseStatus.KEPT, null))));
-        given(purchaseMapper.findActiveEffect(BUYER, NOW))
-                .willReturn(Optional.of(view(9L, PurchaseStatus.APPLIED, NOW.plusHours(3))));
 
         assertThatThrownBy(() -> purchaseService.applyEffect(BUYER, 1L))
                 .extracting(e -> ((BusinessException) e).getErrorCode())
@@ -148,9 +144,38 @@ class PurchaseServiceTest {
         assertThatThrownBy(() -> purchaseService.applyEffect(BUYER, 2L))
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.EFFECT_ALREADY_USED);
-        assertThatThrownBy(() -> purchaseService.applyEffect(BUYER, 3L))
-                .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.OTHER_EFFECT_ACTIVE);
+        verify(purchaseMapper, never()).clearEffect(anyLong(), anyLong());
+        verify(purchaseMapper, never()).applyEffect(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("다른 꿈이 효과 중이면 그 꿈을 풀고 적용한다. 전에 적용했던 꿈이면 남은 시간을 그대로 쓴다")
+    void switchEffect() {
+        // given: 7번은 3시간 남은 채 풀려 있고, 9번이 효과 중
+        given(purchaseMapper.findViewByIdAndBuyerId(7L, BUYER))
+                .willReturn(Optional.of(opened(view(7L, PurchaseStatus.KEPT, NOW.plusHours(3)))));
+        given(purchaseMapper.findActiveEffect(BUYER, NOW))
+                .willReturn(Optional.of(view(9L, PurchaseStatus.APPLIED, NOW.plusHours(20))));
+        given(purchaseMapper.applyEffect(7L, BUYER, NOW.plusHours(3))).willReturn(1);
+
+        // when
+        LocalDateTime until = purchaseService.applyEffect(BUYER, 7L);
+
+        // then
+        assertThat(until).isEqualTo(NOW.plusHours(3));
+        InOrder order = inOrder(purchaseMapper);
+        order.verify(purchaseMapper).clearEffect(9L, BUYER);
+        order.verify(purchaseMapper).applyEffect(7L, BUYER, NOW.plusHours(3));
+    }
+
+    @Test
+    @DisplayName("이미 효과 중인 꿈을 또 적용하면 끝나는 시각만 돌려주고 아무것도 바꾸지 않는다")
+    void applyAgain() {
+        given(purchaseMapper.findViewByIdAndBuyerId(7L, BUYER))
+                .willReturn(Optional.of(opened(view(7L, PurchaseStatus.APPLIED, NOW.plusHours(3)))));
+
+        assertThat(purchaseService.applyEffect(BUYER, 7L)).isEqualTo(NOW.plusHours(3));
+        verify(purchaseMapper, never()).clearEffect(anyLong(), anyLong());
         verify(purchaseMapper, never()).applyEffect(anyLong(), anyLong(), any());
     }
 

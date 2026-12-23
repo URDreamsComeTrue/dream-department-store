@@ -30,8 +30,8 @@ describe('목업 서버 데려온 꿈 API', () => {
     )
   })
 
-  it('적용하면 24시간 효과가 걸리고, 다른 꿈은 그동안 적용할 수 없다', async () => {
-    const { server, state } = useTestServer()
+  it('다른 꿈을 적용하면 이전 꿈은 풀리고, 다시 적용해도 24시간은 처음부터 이어서 흐른다', async () => {
+    const { server, state, clock } = useTestServer()
     const first = await buyOne(server, state)
     const second = await buyOne(server, state)
     for (const id of [first.purchaseId, second.purchaseId]) {
@@ -41,11 +41,22 @@ describe('목업 서버 데려온 꿈 API', () => {
     const { effectUntil } = await server.handle('POST', `/me/purchases/${first.purchaseId}/effect`)
 
     expect(Date.parse(effectUntil)).toBe(TEST_NOW + 24 * HOUR)
-    await expect(
-      server.handle('POST', `/me/purchases/${second.purchaseId}/effect`),
-    ).rejects.toMatchObject({ status: 409 })
+
+    clock.now += HOUR
+    await server.handle('POST', `/me/purchases/${second.purchaseId}/effect`)
+    const statusOf = async (id) =>
+      (await server.handle('GET', '/me/purchases')).purchases.find((item) => item.id === id)
+    expect(await statusOf(first.purchaseId)).toMatchObject({ status: 'KEPT', effectUntil })
     const profile = await server.handle('GET', '/me/profile')
-    expect(profile.effect).toMatchObject({ tag: first.bubble.tag })
+    expect(profile.effect).toMatchObject({ purchaseId: second.purchaseId })
+
+    const again = await server.handle('POST', `/me/purchases/${first.purchaseId}/effect`)
+    expect(again.effectUntil).toBe(effectUntil)
+    await server.handle('POST', `/me/purchases/${second.purchaseId}/effect`)
+
+    clock.now = TEST_NOW + 24 * HOUR
+    expect((await statusOf(first.purchaseId)).status).toBe('STAR')
+    expect((await statusOf(second.purchaseId)).status).toBe('APPLIED')
   })
 
   it('24시간이 지나면 조회할 때 별로 바뀐다', async () => {

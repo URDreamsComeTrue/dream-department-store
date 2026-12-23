@@ -57,14 +57,17 @@ function becomeStar(ctx, purchase) {
 }
 
 /**
- * 효과 24시간이 지난 꿈은 조회할 때 별로 바꿉니다. (실제 서버도 조회 시점에 정리)
+ * 24시간이 지난 꿈은(적용이 풀려 있어도) 조회할 때 별로 바꿉니다. (실제 서버도 조회 시점에 정리)
  * @returns {void}
  */
 export function settleEffects(ctx, memberId) {
   ctx.state.purchases
     .filter(
       (item) =>
-        item.buyerId === memberId && item.status === 'APPLIED' && item.effectUntil <= ctx.now,
+        item.buyerId === memberId &&
+        item.status !== 'STAR' &&
+        item.effectUntil !== null &&
+        item.effectUntil <= ctx.now,
     )
     .forEach((item) => becomeStar(ctx, item))
 }
@@ -130,14 +133,17 @@ export const purchaseRoutes = [
       if (!purchase.openedAt) {
         throw new ApiError(422, 'P002', '먼저 봉인을 열어 꿈 이야기를 읽어 주세요.')
       }
-      if (purchase.status !== 'KEPT') {
+      if (purchase.status === 'STAR') {
         throw new ApiError(409, 'P003', '이미 기운을 쓴 꿈이에요.')
       }
-      if (currentEffect(ctx, member.id)) {
-        throw new ApiError(409, 'P004', '다른 꿈의 기운이 적용 중이에요. 먼저 별로 놓아주세요.')
-      }
+      // 효과는 하나뿐이라 다른 꿈의 적용은 풀고, 24시간은 처음 적용한 때부터 그대로 흐릅니다.
+      ctx.state.purchases
+        .filter((item) => item.buyerId === member.id && item.status === 'APPLIED')
+        .forEach((item) => {
+          item.status = 'KEPT'
+        })
       purchase.status = 'APPLIED'
-      purchase.effectUntil = ctx.now + EFFECT_HOURS * 3600_000
+      purchase.effectUntil ??= ctx.now + EFFECT_HOURS * 3600_000
       return { effectUntil: toIso(purchase.effectUntil) }
     },
   },
