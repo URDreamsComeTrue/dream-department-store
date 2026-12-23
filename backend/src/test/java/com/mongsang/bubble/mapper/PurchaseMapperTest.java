@@ -86,6 +86,27 @@ class PurchaseMapperTest {
     }
 
     @Test
+    @DisplayName("적용을 풀어도 끝나는 시각은 남고, 풀린 꿈도 24시간이 끝나야만 별이 된다")
+    void clearedEffect() {
+        long id = TestDreams.insertPurchase(jdbcTemplate, BUYER, SELLER, "꿈", true, "KEPT");
+        LocalDateTime until = NOW.plusHours(24);
+        purchaseMapper.applyEffect(id, BUYER, until);
+
+        assertThat(purchaseMapper.clearEffect(id, SELLER)).as("남의 꿈").isZero();
+        assertThat(purchaseMapper.clearEffect(id, BUYER)).isEqualTo(1);
+        assertThat(purchaseMapper.clearEffect(id, BUYER)).as("이미 풀림").isZero();
+
+        PurchaseView view = purchaseMapper.findViewByIdAndBuyerId(id, BUYER).orElseThrow();
+        assertThat(view.status()).isEqualTo(PurchaseStatus.KEPT);
+        assertThat(view.effectUntil()).isEqualTo(until);
+        assertThat(purchaseMapper.findActiveEffect(BUYER, NOW)).isEmpty();
+        assertThat(purchaseMapper.markExpiredStar(id, BUYER, NOW)).as("시간이 남음").isZero();
+        assertThat(purchaseMapper.findExpiredEffectIds(BUYER, until)).containsExactly(id);
+        assertThat(purchaseMapper.markExpiredStar(id, BUYER, until)).isEqualTo(1);
+        assertThat(purchaseMapper.markExpiredStar(id, BUYER, until)).as("이미 별").isZero();
+    }
+
+    @Test
     @DisplayName("데려온 꿈 하나에 별은 하나뿐이고, 기운별로 센다")
     void stars() {
         long id = TestDreams.insertPurchase(jdbcTemplate, BUYER, SELLER, "꿈", true, "STAR");

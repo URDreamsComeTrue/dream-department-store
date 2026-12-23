@@ -30,6 +30,11 @@ public record PurchaseView(
         return openedAt != null;
     }
 
+    /** 이 꿈의 24시간이 끝나는 시각. 적용한 적이 없거나 이미 별이 되었으면 null */
+    public LocalDateTime runningUntil() {
+        return status == PurchaseStatus.STAR ? null : effectUntil;
+    }
+
     @Override
     public String toString() {
         return "PurchaseView[id=" + id + ", status=" + status + "]";

@@ -26,7 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 데려온 꿈 (F18 목록, F19 봉인 열기, F20 꿈 효과, F21 별로 놓아주기).
  *
- * <p>상태는 KEPT(데려옴) -> APPLIED(효과 중, 24시간) -> STAR(별이 됨) 한 방향으로만 바뀐다. 바꿀 때는 "지금 상태가 이것일
+ * <p>상태는 KEPT(데려옴)와 APPLIED(효과 중)를 오가다가 STAR(별이 됨)로 끝난다. 효과 중인 꿈은 늘 하나이고, 24시간은 꿈마다 처음
+ * 적용한 때부터 센다(적용이 풀려도 계속 흐른다). 상태를 바꿀 때는 "지금 상태가 이것일
  * 때만" 조건부 UPDATE를 써서, 같은 요청이 동시에 두 번 와도 별이 두 개 생기지 않는다. (UNIQUE purchase_id도 한 번 더 막는다)
  *
  * <p>효과 24시간이 지난 꿈은 따로 예약 작업을 돌리지 않고, 목록이나 프로필을 볼 때 그 자리에서 별로 바꾼다.
@@ -81,10 +82,13 @@ public class PurchaseService {
     }
 
     /**
-     * 꿈 효과를 24시간 적용한다. 한 번에 하나만 적용할 수 있다.
+     * 꿈 효과를 적용한다. 효과는 한 번에 하나라서, 다른 꿈이 효과 중이면 그 꿈의 적용을 먼저 푼다.
      *
-     * <p>"다른 효과가 있는지 보고 적용하기"는 두 꿈을 동시에 적용하면 둘 다 통과할 수 있어서, 내 지갑 행을 잠가 같은 회원의 요청을
-     * 한 줄로 세운다.
+     * <p>24시간은 처음 적용할 때 정해지고 다시 적용해도 늘어나지 않는다. 24시간 안에는 몇 번이든 바꿔 가며 적용할 수 있고, 이미 효과
+     * 중인 꿈을 또 적용하면 아무것도 바꾸지 않는다.
+     *
+     * <p>"이전 꿈 풀기 -> 새 꿈 적용하기"는 두 꿈을 동시에 적용하면 둘 다 효과 중으로 남을 수 있어서, 내 지갑 행을 잠가 같은 회원의
+     * 요청을 한 줄로 세운다.
      *
      * @return 효과가 끝나는 시각
      */
@@ -96,14 +100,18 @@ public class PurchaseService {
         if (!view.isOpened()) {
             throw new BusinessException(ErrorCode.PURCHASE_NOT_OPENED);
         }
-        if (view.status() != PurchaseStatus.KEPT) {
+        if (view.status() == PurchaseStatus.APPLIED) {
+            return view.effectUntil();
+        }
+        if (view.status() == PurchaseStatus.STAR) {
             throw new BusinessException(ErrorCode.EFFECT_ALREADY_USED);
         }
         LocalDateTime now = now();
-        if (purchaseMapper.findActiveEffect(buyerId, now).isPresent()) {
-            throw new BusinessException(ErrorCode.OTHER_EFFECT_ACTIVE);
-        }
-        LocalDateTime effectUntil = now.plus(BubblePolicy.EFFECT_DURATION);
+        purchaseMapper
+                .findActiveEffect(buyerId, now)
+                .ifPresent(active -> purchaseMapper.clearEffect(active.id(), buyerId));
+        LocalDateTime effectUntil =
+                view.effectUntil() != null ? view.effectUntil() : now.plus(BubblePolicy.EFFECT_DURATION);
         if (purchaseMapper.applyEffect(purchaseId, buyerId, effectUntil) == 0) {
             throw new BusinessException(ErrorCode.EFFECT_ALREADY_USED);
         }
@@ -114,9 +122,11 @@ public class PurchaseService {
     @Transactional
     public StarRelease release(long buyerId, long purchaseId) {
         PurchaseView view = getMine(buyerId, purchaseId);
-        if (!becomeStar(buyerId, view)) {
+        LocalDateTime now = now();
+        if (purchaseMapper.markStar(purchaseId, buyerId, now) == 0) {
             throw new BusinessException(ErrorCode.EFFECT_NOT_ACTIVE);
         }
+        insertStar(buyerId, view, now);
         int starCount = constellationStarMapper.countByMemberIdAndTag(buyerId, view.tag());
         int needed = ConstellationPolicy.starsNeeded(view.tag());
         long starId = constellationStarMapper.findIdByPurchaseId(purchaseId);
@@ -151,21 +161,18 @@ public class PurchaseService {
         return purchaseMapper.findTagsByBuyerId(buyerId);
     }
 
-    /** 효과 24시간이 지난 꿈을 별로 바꾼다. 같은 회원의 조회가 동시에 와도 조건부 UPDATE라 별은 한 번만 생긴다 */
+    /** 24시간이 지난 꿈을 별로 바꾼다. 적용이 풀려 있던 꿈도 마찬가지다. 같은 회원의 조회가 동시에 와도 조건부 UPDATE라 별은 한 번만 생긴다 */
     private void settleExpiredEffects(long buyerId) {
-        for (long purchaseId : purchaseMapper.findExpiredEffectIds(buyerId, now())) {
-            purchaseMapper.findViewByIdAndBuyerId(purchaseId, buyerId).ifPresent(view -> becomeStar(buyerId, view));
+        LocalDateTime now = now();
+        for (long purchaseId : purchaseMapper.findExpiredEffectIds(buyerId, now)) {
+            if (purchaseMapper.markExpiredStar(purchaseId, buyerId, now) == 1) {
+                insertStar(buyerId, getMine(buyerId, purchaseId), now);
+            }
         }
     }
 
-    /** @return 이번에 별이 되었으면 true, 이미 별이었거나 효과 중이 아니면 false */
-    private boolean becomeStar(long buyerId, PurchaseView view) {
-        LocalDateTime now = now();
-        if (purchaseMapper.markStar(view.id(), buyerId, now) == 0) {
-            return false;
-        }
+    private void insertStar(long buyerId, PurchaseView view, LocalDateTime now) {
         constellationStarMapper.insert(new ConstellationStar(null, buyerId, view.id(), view.tag(), view.mood(), now));
-        return true;
     }
 
     /** 내가 데려온 꿈 하나를 그대로 읽는다(끝난 효과를 별로 바꾸지 않는다). 남의 것이면 404(P001) */
