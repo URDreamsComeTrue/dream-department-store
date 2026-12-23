@@ -198,6 +198,51 @@ describe('AuctionView', () => {
     wrapper.unmount()
   })
 
+  it('입찰 버튼 위에서도 마우스를 따라가 버튼 위쪽 끝에 선다', async () => {
+    const { wrapper } = await mountHall({ loginId: 'test_buyer' })
+    await vi.advanceTimersByTimeAsync(3400)
+    // 마우스 이벤트가 document까지 올라가려면 화면에 붙어 있어야 합니다.
+    document.body.appendChild(wrapper.element)
+    const button = wrapper.get('.bid-btn').element
+    button.getBoundingClientRect = () => ({ left: 600, right: 700, top: 385, bottom: 420 })
+
+    const move = new Event('pointermove', { bubbles: true })
+    button.dispatchEvent(Object.assign(move, { clientX: 640, clientY: 400, pointerType: 'mouse' }))
+    await vi.advanceTimersByTimeAsync(2000)
+
+    const { style } = wrapper.get('[data-testid="buddy"]').element
+    const left = parseFloat(style.left)
+    expect(left).toBeGreaterThan(560)
+    expect(left).toBeLessThan(640)
+    expect(parseFloat(style.top)).toBeLessThan(385)
+    expect(parseFloat(style.top)).toBeGreaterThan(285)
+    wrapper.unmount()
+  })
+
+  it('누르자마자 금액을 외치고, 입찰이 받아들여지지 않으면 거둔다', async () => {
+    const { wrapper, server } = await mountHall({ loginId: 'test_buyer' })
+    await vi.advanceTimersByTimeAsync(3400)
+    let rejectBid
+    setTransport((method, path, options) =>
+      method === 'POST'
+        ? new Promise((_, reject) => {
+            rejectBid = reject
+          })
+        : server.handle(method, path, options),
+    )
+
+    await wrapper.get('.bid-form').trigger('submit')
+    const buddy = wrapper.get('[data-testid="buddy"]')
+    expect(buddy.get('.buddy-bubble').text()).toBe('250!')
+    expect(buddy.attributes('data-pose')).toBe('paddle')
+
+    rejectBid(new Error('입찰 실패'))
+    await flush()
+    expect(buddy.find('.buddy-bubble').exists()).toBe(false)
+    expect(buddy.attributes('data-pose')).toBe('stand')
+    wrapper.unmount()
+  })
+
   it('화면을 떠나면 남은 타이머가 없다', async () => {
     const { wrapper } = await mountHall()
 

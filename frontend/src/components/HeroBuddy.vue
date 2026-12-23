@@ -252,6 +252,7 @@ onScopeDispose(() => window.removeEventListener('resize', onResize))
         :buddy="buddy.state"
         :scale="scale"
         :decorate="decorate"
+        :show-aura="false"
         @click="onClick"
       />
       <div

@@ -1,5 +1,6 @@
 import { ApiError } from '@/api/ApiError'
 import { mockPasswordHash, mockSalt } from '@/api/mock/mockPassword'
+import { currentEffect } from '@/api/mock/routes/purchaseRoutes'
 import {
   changeBalance,
   meResponse,
@@ -17,6 +18,12 @@ import {
 } from '@/constants/policy'
 
 // docs/api-spec.md 3장 "인증과 회원"을 흉내 냅니다.
+
+/** 실제 서버처럼 profile에 적용 중인 꿈 효과(없으면 null)도 넣습니다. */
+function memberSummary(ctx, member) {
+  const summary = meResponse(ctx, member)
+  return { ...summary, profile: { ...summary.profile, effect: currentEffect(ctx, member.id) } }
+}
 
 const NICKNAME_MESSAGE = `닉네임은 ${NICKNAME_MIN_LENGTH}~${NICKNAME_MAX_LENGTH}자로 입력해 주세요.`
 
@@ -37,7 +44,7 @@ function requirePassword(value) {
 
 function login(ctx, member) {
   ctx.state.sessionMemberId = member.id
-  return { member: meResponse(ctx, member) }
+  return { member: memberSummary(ctx, member) }
 }
 
 export const authRoutes = [
@@ -108,7 +115,7 @@ export const authRoutes = [
     method: 'GET',
     path: '/auth/me',
     handler(ctx) {
-      return meResponse(ctx, requireMember(ctx))
+      return memberSummary(ctx, requireMember(ctx))
     },
   },
   {

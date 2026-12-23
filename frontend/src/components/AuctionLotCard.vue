@@ -119,7 +119,7 @@ function submit() {
             :text="`지금 내가 최고 입찰자예요. ${auction.currentPrice.toLocaleString()} 별빛을 맡아 두었고, 다른 분이 더 높게 입찰하면 바로 돌려드려요.`"
           />
         </p>
-        <form v-else class="bid-form" novalidate data-buddy-aside @submit.prevent="submit">
+        <form v-else class="bid-form" novalidate @submit.prevent="submit">
           <label :for="inputId">
             <span>최소 {{ auction.minimumNextBid.toLocaleString() }}</span>
             <input

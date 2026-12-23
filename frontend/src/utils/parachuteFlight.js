@@ -5,7 +5,6 @@
 
 /** 헤더에 가리지 않는 가장 위 자리 */
 const MIN_TOP = 70
-const SIDE_GAP = 10
 const SWAY_PX = 46
 const TILT_DEG = 9
 
@@ -21,23 +20,13 @@ function keepInside({ x, y }, size, viewport) {
   }
 }
 
-/** 마우스 끝이 발밑에 오는 자리 */
-export function seatAbove(pointer, size, viewport) {
-  return keepInside(
-    { x: pointer.x - size.width * 0.45, y: pointer.y - size.height - 4 },
-    size,
-    viewport,
-  )
-}
-
 /**
- * 버튼이나 입력 칸을 쓰는 동안 비켜서는 자리(목록 오른쪽 바깥). 설 자리가 없으면 null입니다.
- * @param {number} areaRight 목록의 오른쪽 끝
+ * 마우스 끝이 발밑에 오는 자리
+ * @param {number | null} [ledge] 마우스가 올라간 버튼이나 입력 칸의 위쪽 끝. 주면 글씨를 가리지 않게 그 위에 올라섭니다.
  */
-export function seatBeside(pointer, areaRight, size, viewport) {
-  const x = areaRight + SIDE_GAP
-  if (x + size.width > viewport.width) return null
-  return keepInside({ x, y: pointer.y - size.height / 2 }, size, viewport)
+export function seatAbove(pointer, size, viewport, ledge = null) {
+  const feet = Math.min(pointer.y - 4, ledge ?? Infinity)
+  return keepInside({ x: pointer.x - size.width * 0.45, y: feet - size.height }, size, viewport)
 }
 
 /**

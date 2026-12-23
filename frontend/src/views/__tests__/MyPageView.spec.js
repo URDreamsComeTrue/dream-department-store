@@ -48,6 +48,8 @@ describe('MyPageView', () => {
     await flush()
     expect(wrapper.get('[data-testid="profile-stage"]').classes()).toContain('aura')
     expect(wrapper.get('.aura-status').text()).toContain(`${bubble.tag}의 기운이 적용 중`)
+    // 다른 화면을 돌아다니는 캐릭터가 이 값을 보고 같은 기운을 두릅니다.
+    expect(useSessionStore().me.profile.effect.tag).toBe(bubble.tag)
 
     await wrapper.get('.release').trigger('click')
     await flush()
@@ -56,6 +58,7 @@ describe('MyPageView', () => {
     expect(wrapper.get('[data-testid="profile-stage"]').classes()).not.toContain('aura')
 
     const session = useSessionStore()
+    expect(session.me.profile.effect).toBeNull()
     const before = session.me.balance
     await wrapper.get('.review-box .chip').trigger('click')
     await wrapper.get('.send-review').trigger('click')
@@ -63,6 +66,16 @@ describe('MyPageView', () => {
     expect(session.me.balance).toBe(before + 10)
     expect(state().reviews).toHaveLength(1)
     wrapper.unmount()
+  })
+
+  it('적용 중에 새로고침해도 로그인 정보에 기운이 함께 온다', async () => {
+    const { server, state } = useTestServer()
+    const { purchaseId, bubble } = await buyerWithOpenedDream(server, state)
+    await server.handle('POST', `/me/purchases/${purchaseId}/effect`)
+
+    const { profile } = await server.handle('GET', '/auth/me')
+
+    expect(profile.effect).toMatchObject({ purchaseId, tag: bubble.tag })
   })
 
   it('봉인을 열지 않은 꿈을 적용하려 하면 읽기 창을 먼저 연다', async () => {

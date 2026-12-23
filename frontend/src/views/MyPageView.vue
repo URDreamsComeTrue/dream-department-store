@@ -19,7 +19,7 @@ import { leftText } from '@/utils/seoulDate'
 
 /*
  * 마이페이지 (S07~S09): 내 꿈, 별자리, 캐릭터, 설정 탭
- * 왼쪽 캐릭터 무대는 탭과 상관없이 늘 보이고, 꿈 효과와 배경 별자리를 보여 줍니다.
+ * 왼쪽 캐릭터 무대는 탭과 상관없이 늘 보이고, 꿈 효과를 보여 줍니다.
  * 로그인이 필요한 화면이라 App.vue가 비로그인일 때 잠금 화면을 대신 보여 줍니다.
  */
 const TABS = [
@@ -60,12 +60,12 @@ async function loadProfile() {
   }
 }
 
-/** 서버가 돌려준 프로필을 화면과 헤더(안내 NPC)에 반영합니다. */
+/** 서버가 돌려준 프로필을 화면, 헤더(안내 NPC), 다른 화면의 내 캐릭터(꿈 기운)에 반영합니다. */
 function applyProfile(next) {
   const { effect: nextEffect, ...rest } = next
   profile.value = rest
   effect.value = nextEffect ?? null
-  session.patch({ profile: rest })
+  session.patch({ profile: next })
 }
 
 function openTab(id) {
@@ -167,13 +167,7 @@ onMounted(loadProfile)
           @star="onStar"
           @thank="onThank"
         />
-        <MySkyPanel
-          v-else-if="tab === 'sky'"
-          :key="`sky${panelKey}`"
-          :selected="profile?.selectedConstellation ?? ''"
-          :new-star-tag="newStarTag"
-          @profile-changed="applyProfile"
-        />
+        <MySkyPanel v-else-if="tab === 'sky'" :key="`sky${panelKey}`" :new-star-tag="newStarTag" />
         <template v-else-if="profile">
           <MyCharacterPanel
             v-if="tab === 'character'"
