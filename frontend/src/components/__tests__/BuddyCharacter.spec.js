@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { nextTick, reactive } from 'vue'
 import BuddyCharacter from '@/components/BuddyCharacter.vue'
 import { mountWithPlugins } from '@/components/__tests__/testMount'
+import { GUEST_DROP_PALETTE } from '@/constants/guestDrop'
 import { useSessionStore } from '@/stores/session'
 
 function buddyState(change = {}) {
@@ -79,7 +80,7 @@ describe('BuddyCharacter', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('로그인 전에는 실루엣이고, 로그인하면 꾸민 소품까지 나온다', async () => {
+  it('로그인 전에는 꿈방울이고, 로그인하면 꾸민 소품까지 나온다', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const { wrapper } = await mountWithPlugins(BuddyCharacter, {
@@ -93,6 +94,29 @@ describe('BuddyCharacter', () => {
     await nextTick()
     expect(wrapper.classes()).not.toContain('guest')
     expect(wrapper.find('.buddy-accessory').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('꿈방울은 가끔 눈을 깜빡이고, 화면을 떠나면 타이머가 남지 않는다', async () => {
+    const { wrapper } = await mountWithEffect(null)
+    const eyes = () => wrapper.findAll(`.buddy-sprite rect[fill="${GUEST_DROP_PALETTE.E}"]`).length
+    expect(eyes()).toBeGreaterThan(0)
+
+    await vi.advanceTimersByTimeAsync(3300)
+    expect(eyes()).toBe(0)
+    await vi.advanceTimersByTimeAsync(160)
+    expect(eyes()).toBeGreaterThan(0)
+
+    wrapper.unmount()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('로그인했어도 asGuest면 꿈방울로 그린다', async () => {
+    const { wrapper } = await mountWithEffect(
+      { id: 1, profile: { avatar: 'girl' } },
+      { asGuest: true },
+    )
+    expect(wrapper.classes()).toContain('guest')
     wrapper.unmount()
   })
 

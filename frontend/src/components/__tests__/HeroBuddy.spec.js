@@ -44,7 +44,7 @@ describe('HeroBuddy', () => {
     wrapper.unmount()
   })
 
-  it('로그인 전에는 침대 없이 실루엣만 서 있다', async () => {
+  it('로그인 전에는 침대 없이 꿈방울만 서 있다', async () => {
     const { wrapper } = await mountHero(null)
 
     expect(wrapper.find('[data-testid="hero-bed"]').exists()).toBe(false)
@@ -84,7 +84,7 @@ describe('HeroBuddy', () => {
     again.wrapper.unmount()
   })
 
-  it('자는 도중에 로그아웃하면 장면을 멈추고 실루엣으로 선다', async () => {
+  it('자는 도중에 로그아웃하면 장면을 멈추고 꿈방울로 선다', async () => {
     const { wrapper, session } = await mountHero(MEMBER)
     await vi.advanceTimersByTimeAsync(1000)
 
@@ -92,6 +92,42 @@ describe('HeroBuddy', () => {
     await vi.advanceTimersByTimeAsync(WHOLE_SCENE_MS)
 
     expect(phaseOf(wrapper)).toEqual(expect.arrayContaining(['guest', 'awake']))
+    expect(wrapper.emitted('awake')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('첫 화면에서 로그인하면 꿈방울이 터진 뒤 침대에서 깨어난다', async () => {
+    const { wrapper, session } = await mountHero(null)
+
+    session.me = MEMBER
+    await vi.advanceTimersByTimeAsync(600)
+    expect(phaseOf(wrapper)).toEqual(expect.arrayContaining(['guest', 'guest-popping']))
+    expect(wrapper.find('[data-testid="hero-bed"]').exists()).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(700)
+    expect(phaseOf(wrapper)).toContain('guest-popped')
+    expect(wrapper.findAll('.dream-drop').length).toBeGreaterThan(0)
+
+    await vi.advanceTimersByTimeAsync(600)
+    expect(phaseOf(wrapper)).toContain('sleeping')
+    expect(phaseOf(wrapper)).not.toContain('guest')
+    expect(wrapper.find('[data-testid="hero-bed"]').exists()).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(WHOLE_SCENE_MS)
+    expect(wrapper.emitted('awake')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('꿈방울이 터지는 도중에 로그아웃하면 다시 꿈방울로 선다', async () => {
+    const { wrapper, session } = await mountHero(null)
+    session.me = MEMBER
+    await vi.advanceTimersByTimeAsync(1300)
+
+    session.me = null
+    await vi.advanceTimersByTimeAsync(WHOLE_SCENE_MS)
+
+    expect(phaseOf(wrapper)).toEqual(expect.arrayContaining(['guest', 'awake']))
+    expect(wrapper.findAll('.dream-drop')).toHaveLength(0)
     expect(wrapper.emitted('awake')).toBeUndefined()
     wrapper.unmount()
   })
