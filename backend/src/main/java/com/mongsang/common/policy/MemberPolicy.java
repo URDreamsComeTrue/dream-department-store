@@ -31,7 +31,7 @@ public final class MemberPolicy {
 
     /** 꾸미기 항목마다 고를 수 있는 값. 첫 번째 값이 아니라 {@link #DEFAULT_PROFILE}이 기본값이다 */
     public static final Map<String, List<String>> PROFILE_CHOICES = Map.of(
-            "avatar", List.of("girl", "boy", "sleepy"),
+            "avatar", List.of("sleepy", "girl", "boy"),
             "hair", List.of("long", "bob", "short"),
             "hairColor", List.of("brown", "gold", "purple"),
             "skinTone", List.of("peach", "warm", "deep"),
@@ -41,16 +41,16 @@ public final class MemberPolicy {
             "accessory", List.of("none", "bow", "crown", "flower", "hat"),
             "guideNpc", List.of("luna", "cat", "rabbit", "owl"));
 
-    /** 아직 꾸미지 않은 회원의 기본 모습 */
+    /** 아직 꾸미지 않은 회원의 기본 모습. 프론트 avatar.js의 잠꾸러기 프리셋(AVATAR_PRESETS.sleepy)과 같은 모습이다 */
     public static final Map<String, String> DEFAULT_PROFILE = Map.of(
-            "avatar", "girl",
+            "avatar", "sleepy",
             "hair", "long",
-            "hairColor", "brown",
+            "hairColor", "purple",
             "skinTone", "peach",
             "eyeColor", "night",
-            "outfit", "pink",
+            "outfit", "blue",
             "outfitDetail", "gold",
-            "accessory", "bow",
+            "accessory", "none",
             "guideNpc", "luna");
 
     /** key 항목에서 value를 고를 수 있으면 true */

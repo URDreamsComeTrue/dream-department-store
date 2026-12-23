@@ -67,7 +67,7 @@ class ProfileControllerTest {
 
         mockMvc.perform(get("/api/me/profile").with(TestLogin.member(1L)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.avatar").value("girl"))
+                .andExpect(jsonPath("$.avatar").value("sleepy"))
                 .andExpect(jsonPath("$.guideNpc").value("luna"))
                 .andExpect(jsonPath("$.selectedConstellation").value(""))
                 .andExpect(jsonPath("$.effect.purchaseId").value(7))

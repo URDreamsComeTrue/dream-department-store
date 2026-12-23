@@ -6,14 +6,14 @@ import { seoulDateKey } from '@/utils/seoulDate'
  */
 
 export const DEFAULT_PROFILE = Object.freeze({
-  avatar: 'girl',
+  avatar: 'sleepy',
   hair: 'long',
-  hairColor: 'brown',
+  hairColor: 'purple',
   skinTone: 'peach',
   eyeColor: 'night',
-  outfit: 'pink',
+  outfit: 'blue',
   outfitDetail: 'gold',
-  accessory: 'bow',
+  accessory: 'none',
   guideNpc: 'luna',
   selectedConstellation: '',
 })

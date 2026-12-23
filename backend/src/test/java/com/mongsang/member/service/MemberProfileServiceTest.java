@@ -59,7 +59,7 @@ class MemberProfileServiceTest {
         MemberProfile profile = memberProfileService.getProfile(MEMBER);
 
         assertThat(profile).isEqualTo(MemberProfile.defaults(MEMBER));
-        assertThat(profile.avatar()).isEqualTo("girl");
+        assertThat(profile.avatar()).isEqualTo("sleepy");
         assertThat(profile.selectedConstellation()).isEmpty();
     }
 
@@ -81,7 +81,9 @@ class MemberProfileServiceTest {
     @Test
     @DisplayName("잠꾸러기 캐릭터를 고를 수 있다")
     void updateToSleepyAvatar() {
-        given(memberProfileMapper.findByMemberId(MEMBER)).willReturn(Optional.empty());
+        MemberProfile girl = new MemberProfile(
+                MEMBER, "girl", "long", "brown", "peach", "night", "pink", "gold", "bow", "luna", "", null);
+        given(memberProfileMapper.findByMemberId(MEMBER)).willReturn(Optional.of(girl));
 
         MemberProfile updated = memberProfileService.updateProfile(
                 MEMBER, new ProfileChange("sleepy", null, "purple", null, null, "blue", null, "none", null, null));

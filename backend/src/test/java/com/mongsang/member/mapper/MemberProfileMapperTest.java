@@ -56,7 +56,7 @@ class MemberProfileMapperTest {
     void upsertSellerNewsSeenAt() {
         memberProfileMapper.upsertSellerNewsSeenAt(MemberProfile.defaults(MEMBER), NOW);
         MemberProfile created = memberProfileMapper.findByMemberId(MEMBER).orElseThrow();
-        assertThat(created.avatar()).isEqualTo("girl");
+        assertThat(created.avatar()).isEqualTo("sleepy");
         assertThat(created.sellerNewsSeenAt()).isEqualTo(NOW);
 
         memberProfileMapper.upsert(withAvatar(created, "boy"), NOW);
