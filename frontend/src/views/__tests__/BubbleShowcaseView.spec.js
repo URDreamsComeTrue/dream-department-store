@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loginAs, resetTransport, useTestServer } from '@/api/mock/__tests__/testServer'
 import { mountWithPlugins } from '@/components/__tests__/testMount'
+import PixelSprite from '@/components/PixelSprite.vue'
+import { GUIDE_NPCS } from '@/constants/guideNpcs'
 import { useAuthDialogStore } from '@/stores/authDialog'
 import { useSessionStore } from '@/stores/session'
 import BubbleShowcaseView from '@/views/BubbleShowcaseView.vue'
@@ -104,6 +106,30 @@ describe('BubbleShowcaseView', () => {
     expect(wrapper.get('.shelf-mine').text()).toContain('데려온 방울 1개')
     wrapper.unmount()
   })
+
+  it.each(Object.entries(GUIDE_NPCS))(
+    '배달 화면에는 내가 고른 안내 NPC가 나온다 (%s)',
+    async (guideNpc, npc) => {
+      const { server } = useTestServer()
+      await loginAs(server, 'test_buyer')
+      await server.handle('PUT', '/me/profile', { body: { guideNpc } })
+      const { wrapper } = await mountWithPlugins(BubbleShowcaseView, { path: '/shop' })
+      await useSessionStore().load()
+      await flush()
+
+      await wrapper.get('.take-btn').trigger('click')
+      await flush()
+      await wrapper.get('.pay-btn').trigger('click')
+      await flush()
+      await vi.advanceTimersByTimeAsync(1300)
+      await flush()
+
+      expect(wrapper.get('.pour-title').text()).toBe(`${npc.name}가 방울을 배달하고 있어요`)
+      expect(wrapper.get('.courier').getComponent(PixelSprite).props('rows')).toEqual(npc.rows)
+      await vi.advanceTimersByTimeAsync(2100)
+      wrapper.unmount()
+    },
+  )
 
   it('결제 버튼을 두 번 눌러도 한 번만 결제한다', async () => {
     const { server, state } = useTestServer()
