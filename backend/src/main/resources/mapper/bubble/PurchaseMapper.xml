@@ -36,7 +36,7 @@
         SELECT id
         FROM purchase
         WHERE buyer_id = #{buyerId}
-          AND status = 'APPLIED'
+          AND status IN ('KEPT', 'APPLIED')
           AND effect_until &lt;= #{now}
         ORDER BY id
     </select>
@@ -60,6 +60,14 @@
           AND opened_at IS NULL
     </update>
 
+    <update id="clearEffect">
+        UPDATE purchase
+        SET status = 'KEPT'
+        WHERE id = #{id}
+          AND buyer_id = #{buyerId}
+          AND status = 'APPLIED'
+    </update>
+
     <update id="applyEffect">
         UPDATE purchase
         SET status = 'APPLIED',
@@ -77,6 +85,16 @@
         WHERE id = #{id}
           AND buyer_id = #{buyerId}
           AND status = 'APPLIED'
+    </update>
+
+    <update id="markExpiredStar">
+        UPDATE purchase
+        SET status = 'STAR',
+            starred_at = #{now}
+        WHERE id = #{id}
+          AND buyer_id = #{buyerId}
+          AND status IN ('KEPT', 'APPLIED')
+          AND effect_until &lt;= #{now}
     </update>
 
     <select id="findTagsByBuyerId" resultType="com.mongsang.dream.domain.DreamTag">

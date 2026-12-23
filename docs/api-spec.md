@@ -126,6 +126,8 @@
 
 `status`는 `KEPT`(보관 중), `SEALED`(진열 중, 화면 필터 이름은 `LISTED`), `AUCTIONED`(경매 중, 필터 이름은 `AUCTION`), `GIVEN`(데려감)입니다. 보관한 꿈은 이미 AI 판별이 끝난 꿈이라 고칠 수 없고(2026-12-21 결정), 보관 중일 때만 지울 수 있습니다.
 
+`status`가 `GIVEN`이면 `content`와 `reading`은 `null`입니다. 진열장에서 팔렸든 특별관에서 낙찰됐든 꿈 이야기는 데려간 회원의 것이라, 맡긴 회원에게는 앞부분도 보내지 않습니다(2026-12-23 결정). 데려간 회원은 `GET /me/purchases/{purchaseId}`로 읽습니다.
+
 `fortune`이 `BAD`면 `tag`, `mood`는 `null`입니다. 분류는 AI가 합니다. AI는 SSAFY에서 제공하는 API 키를 씁니다(2026-12-21 결정). 서버 안에서는 `DreamClassifier` 인터페이스 뒤로 AI 호출을 숨겨, 테스트에서는 가짜 구현을 쓰고 제공자나 모델을 바꿔도 다른 코드가 영향을 받지 않게 합니다. AI 응답이 6개 태그나 3개 분류 밖의 값이면 서버가 거절하고 실패로 처리합니다.
 
 ## 5. 진열장과 데려온 꿈 (F14~F25)
@@ -136,10 +138,10 @@
 | `GET /bubbles?tag=인연&page=0&size=20` | X | 필터(`전체`나 생략이면 모두, 모르는 기운은 `400`), 페이지 | `{ "bubbles": [{ id, tag, mood, wish, price, status, mine, takenByMe, createdAt }], "page", "size", "hasNext" }` 최신순 (구현됨). 진열 중인 방울과, 로그인했으면 내가 데려간 방울도 보임. **꿈 이야기, 풀이, 남긴 말 필드 없음** |
 | `POST /bubbles/{bubbleId}/purchase` | O | `{ "buyerNote"? }` (60자, 본문 생략 가능) | `201 { "purchaseId", "bubbleId", "price", "balance" }` (구현됨). 한 트랜잭션: 방울 `ON_SALE -> SOLD` 조건부 UPDATE(0행이면 `409 B006`), purchase 생성, 두 지갑을 작은 member_id부터 잠근 뒤 구매자 차감(부족하면 `422 B002`, 전체 되돌림), 판매자 +30, 꿈 `GIVEN`, 별빛 내역 2줄. 자기 방울이면 `422 B005`, 없거나 취소된 방울은 `404 B001` |
 | `POST /bubbles/{bubbleId}/withdraw` | O | 없음 | `200 { "bubbleId", "status": "WITHDRAWN" }` (구현됨). 판매자만, `ON_SALE -> WITHDRAWN` 조건부 UPDATE, 꿈 `SEALED -> KEPT`. 그사이 팔렸으면 `409 B007`, 남의 방울이나 없는 방울은 `404 B001` |
-| `GET /me/purchases` | O | 없음 | `{ "purchases": [{ id, bubbleId, tag, mood, wish, status, opened, effectUntil, reviewed, fromAuction, createdAt }] }` 최신순 (구현됨, 모두 돌려줌). `status`는 `KEPT`(데려옴), `APPLIED`(효과 중), `STAR`(별이 됨). `effectUntil`은 효과 중일 때만. 볼 때 효과 24시간이 지난 꿈은 서버가 먼저 별로 바꿈 |
+| `GET /me/purchases` | O | 없음 | `{ "purchases": [{ id, bubbleId, tag, mood, wish, status, opened, effectUntil, reviewed, fromAuction, createdAt }] }` 최신순 (구현됨, 모두 돌려줌). `status`는 `KEPT`(데려옴), `APPLIED`(효과 중), `STAR`(별이 됨). `effectUntil`은 한 번이라도 적용했고 아직 별이 아닐 때만(적용이 풀려 `KEPT`로 돌아간 꿈에도 있음). 볼 때 24시간이 지난 꿈은 서버가 먼저 별로 바꿈 |
 | `GET /me/purchases/{purchaseId}` | O | 없음 | 구매자만(남의 것이면 `404 P001`). 목록 필드 + `content`(꿈 이야기), `reading`(풀이), `messageToBuyer`(맡긴 분이 남긴 말), `buyerNote`(내가 남긴 사연) (구현됨) |
 | `POST /me/purchases/{purchaseId}/open` | O | 없음 | `204` (구현됨). 봉인 연 시각 기록 (처음 한 번만, 다시 불러도 `204`) |
-| `POST /me/purchases/{purchaseId}/effect` | O | 없음 | `200 { "effectUntil" }` (구현됨). 열어 본 꿈만(`422 P002`), 이미 쓴 꿈은 `409 P003`, 다른 효과가 적용 중이면 `409 P004`. 같은 회원 요청은 지갑 행 잠금으로 한 줄로 세워 효과가 둘 걸리지 않음 |
+| `POST /me/purchases/{purchaseId}/effect` | O | 없음 | `200 { "effectUntil" }` (구현됨). 열어 본 꿈만(`422 P002`), 이미 별이 된 꿈은 `409 P003`. 다른 꿈이 효과 중이면 그 꿈은 `KEPT`로 풀림. `effectUntil`은 처음 적용할 때 정해지고 다시 적용해도 그대로. 같은 회원 요청은 지갑 행 잠금으로 한 줄로 세워 효과가 둘 걸리지 않음 |
 | `POST /me/purchases/{purchaseId}/release` | O | 없음 | `200 { "starId", "tag", "starCount", "needed", "completed" }` (구현됨). 효과 중인 꿈만(`409 P005`). `APPLIED -> STAR` 조건부 UPDATE + `constellation_star.purchase_id` UNIQUE로 별은 하나만. 24시간이 지난 꿈은 조회할 때 서버가 자동으로 별로 바꿈 |
 | `POST /me/purchases/{purchaseId}/review` | O | `{ "reactions": ["LIKED", "HELPED"], "message"? }` (앞뒤 공백 빼고 80자) | `201 { "balance" }` (구현됨). 반응도 한마디도 없거나 모르는 반응이면 `400 C001`. 별이 된 꿈만(`422 R001`), 한 번만(`review.purchase_id` UNIQUE, 중복이면 `409 R002`). 지갑 둘을 작은 member_id부터 잠근 뒤 구매자 +10, 판매자 +10을 같은 트랜잭션으로(판매자가 탈퇴했으면 판매자 몫은 건너뜀). 보낸 뒤 수정, 삭제 API는 없음 |
 

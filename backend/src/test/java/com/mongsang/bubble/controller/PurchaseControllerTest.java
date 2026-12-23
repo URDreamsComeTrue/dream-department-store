@@ -39,12 +39,14 @@ class PurchaseControllerTest {
     private PurchaseService purchaseService;
 
     @Test
-    @DisplayName("목록 카드에는 꿈 이야기가 없고, 효과 중일 때만 effectUntil이 있다")
+    @DisplayName("목록 카드에는 꿈 이야기가 없고, effectUntil은 24시간이 흐르는 꿈(적용이 풀린 꿈 포함)에만 있다")
     void list() throws Exception {
         given(purchaseService.findMine(1L))
                 .willReturn(List.of(
                         view(7L, PurchaseStatus.APPLIED, NOW, NOW.plusHours(24)),
-                        view(6L, PurchaseStatus.KEPT, null, null)));
+                        view(6L, PurchaseStatus.KEPT, null, null),
+                        view(5L, PurchaseStatus.KEPT, NOW, NOW.plusHours(3)),
+                        view(4L, PurchaseStatus.STAR, NOW, NOW.minusHours(3))));
 
         mockMvc.perform(get(URL).with(TestLogin.member(1L)))
                 .andExpect(status().isOk())
@@ -56,7 +58,9 @@ class PurchaseControllerTest {
                 .andExpect(jsonPath("$.purchases[0].effectUntil").value("2026-12-22T09:00:00+09:00"))
                 .andExpect(jsonPath("$.purchases[0].content").doesNotExist())
                 .andExpect(jsonPath("$.purchases[1].opened").value(false))
-                .andExpect(jsonPath("$.purchases[1].effectUntil").doesNotExist());
+                .andExpect(jsonPath("$.purchases[1].effectUntil").doesNotExist())
+                .andExpect(jsonPath("$.purchases[2].effectUntil").value("2026-12-21T12:00:00+09:00"))
+                .andExpect(jsonPath("$.purchases[3].effectUntil").doesNotExist());
     }
 
     @Test
@@ -94,10 +98,10 @@ class PurchaseControllerTest {
     }
 
     @Test
-    @DisplayName("규칙 위반은 오류 코드로: 안 연 꿈 422(P002), 다른 효과 409(P004), 남의 구매 404(P001), 비로그인 401")
+    @DisplayName("규칙 위반은 오류 코드로: 안 연 꿈 422(P002), 이미 별이 된 꿈 409(P003), 남의 구매 404(P001), 비로그인 401")
     void failures() throws Exception {
         given(purchaseService.applyEffect(1L, 7L)).willThrow(new BusinessException(ErrorCode.PURCHASE_NOT_OPENED));
-        given(purchaseService.applyEffect(1L, 8L)).willThrow(new BusinessException(ErrorCode.OTHER_EFFECT_ACTIVE));
+        given(purchaseService.applyEffect(1L, 8L)).willThrow(new BusinessException(ErrorCode.EFFECT_ALREADY_USED));
         willThrow(new BusinessException(ErrorCode.PURCHASE_NOT_FOUND))
                 .given(purchaseService)
                 .open(1L, 9L);
@@ -107,7 +111,7 @@ class PurchaseControllerTest {
                 .andExpect(jsonPath("$.code").value("P002"));
         mockMvc.perform(post(URL + "/8/effect").with(TestLogin.member(1L)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("P004"));
+                .andExpect(jsonPath("$.code").value("P003"));
         mockMvc.perform(post(URL + "/9/open").with(TestLogin.member(1L)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("P001"));

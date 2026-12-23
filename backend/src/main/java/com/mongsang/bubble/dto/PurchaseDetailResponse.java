@@ -43,7 +43,7 @@ public record PurchaseDetailResponse(
                 BubblePolicy.wishOf(view.tag()),
                 view.status(),
                 view.isOpened(),
-                view.status() == PurchaseStatus.APPLIED ? SeoulTime.toOffset(view.effectUntil()) : null,
+                SeoulTime.toOffset(view.runningUntil()),
                 view.reviewed(),
                 view.fromAuction(),
                 SeoulTime.toOffset(view.purchasedAt()),

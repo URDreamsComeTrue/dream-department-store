@@ -11,6 +11,8 @@ const props = defineProps({
   lit: { type: Number, default: 0 },
   done: { type: Boolean, default: false },
   big: { type: Boolean, default: false },
+  /** 방금 켜진 별의 순서. 그 별이 아래에서 자리로 떠오릅니다. (-1이면 없음) */
+  newStarIndex: { type: Number, default: -1 },
 })
 
 const color = computed(() => tagColor(props.tag))
@@ -32,7 +34,7 @@ const parts = computed(() => shapeParts(props.tag, props.box, props.lit, props.d
       :stroke-dasharray="line.on ? undefined : `${2 * parts.unit} ${2 * parts.unit}`"
     />
     <template v-for="(star, index) in parts.stars" :key="`s${index}`">
-      <g v-if="star.on" class="lit-star">
+      <g v-if="star.on" class="lit-star" :class="{ 'new-star': index === newStarIndex }">
         <rect
           :x="star.x - 2 * parts.unit"
           :y="star.y"
@@ -61,3 +63,17 @@ const parts = computed(() => shapeParts(props.tag, props.box, props.lit, props.d
     </template>
   </g>
 </template>
+
+<style scoped>
+/* 별 자체를 움직여서 떠오를 때부터 도착한 뒤까지 별자리 색 그대로 보입니다. */
+.new-star {
+  animation: star-rise 1.4s steps(14) both;
+}
+
+@keyframes star-rise {
+  from {
+    transform: translateY(60px);
+    opacity: 0.2;
+  }
+}
+</style>

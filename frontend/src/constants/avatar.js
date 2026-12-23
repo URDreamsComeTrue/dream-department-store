@@ -213,3 +213,34 @@ export const AURA_SYMBOLS = Object.freeze({
   건강: ['❀', '✿', '❀', '✿', '❀', '✿'],
   태몽: ['☾', '✧', '☽', '✧', '☾', '✧'],
 })
+
+/** 꿈 효과의 빛 색 (기운별). main은 빛과 기호, deep은 마이페이지 무대 배경에 씁니다. */
+export const AURA_COLORS = Object.freeze({
+  '합격 응원': { main: '#ffe275', deep: '#725792' },
+  새출발: { main: '#8dd4f1', deep: '#3a80ae' },
+  인연: { main: '#ffa6d1', deep: '#a44b83' },
+  풍요: { main: '#ffc879', deep: '#9e6730' },
+  건강: { main: '#a5df82', deep: '#4c8656' },
+  태몽: { main: '#c9b1ff', deep: '#7457a8' },
+})
+
+/** @param {string} tag 목록에 없는 기운이면 합격 응원 색 */
+export function auraColor(tag) {
+  return AURA_COLORS[tag] ?? AURA_COLORS['합격 응원']
+}
+
+/** 하트는 글자가 꽉 차 보여서 다른 기호보다 덜 키웁니다. */
+const HEART_SIZE = 1.15
+const SYMBOL_SIZE = 1.3
+
+/**
+ * 캐릭터 둘레에 띄울 기호와 크기 배율
+ * @param {string} tag
+ * @param {number} [count] 앞에서부터 쓸 개수
+ */
+export function auraSymbols(tag, count) {
+  return {
+    symbols: (AURA_SYMBOLS[tag] ?? AURA_SYMBOLS['합격 응원']).slice(0, count),
+    size: tag === '인연' ? HEART_SIZE : SYMBOL_SIZE,
+  }
+}

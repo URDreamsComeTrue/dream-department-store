@@ -1,6 +1,6 @@
 <script setup>
 import PhraseText from '@/components/PhraseText.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import * as auctionApi from '@/api/auctionApi'
 import * as dreamApi from '@/api/dreamApi'
@@ -26,8 +26,8 @@ import { useToastStore } from '@/stores/toast'
 import { startPriceOf } from '@/utils/auctionGrade'
 
 // 오늘의 꿈 접수처 (S03, F09 분류, F10 결과별 다음 선택, F11 보관, F14 진열장에 맡기기, 경매에 올리기)
-// 꿈은 하루 세 번까지 풀이합니다. 결과가 나오면 입력을 잠그고, 남은 횟수가 있으면 "다시 알아보기"로
-// 새 꿈을 적을 수 있게 합니다. 다 쓰면 "오늘의 꿈 접수 완료"로 잠급니다. (꿈백화점_1221 시안)
+// 꿈은 하루 세 번까지 풀이합니다. 결과가 나오면 입력 칸을 비워 다음 꿈을 바로 적을 수 있게 하고,
+// 결과 카드는 풀이한 꿈(result.content)으로 계속 동작합니다. 세 번을 다 쓰면 "오늘의 꿈 접수 완료"로 잠급니다.
 const WELCOME_LINE = '어서 오세요! 오늘 꾼 꿈을 들려주시면 다음 방을 안내할게요.'
 const RESULT_TITLES = {
   GOOD: '길몽 · 좋은 기운이 담긴 꿈이에요',
@@ -62,9 +62,10 @@ const afterLogin = ref('')
 /** 진열장에 맡기기 창에 넘길 꿈 */
 const entrustSource = ref(null)
 
-const locked = computed(() => result.value !== null || closedToday.value)
-/** 결과를 보고 있고 오늘 남은 횟수가 있으면 새 꿈을 다시 적을 수 있습니다. */
-const canRetry = computed(() => result.value !== null && result.value.remainingToday > 0)
+/** 오늘 풀이할 수 있는 횟수를 다 써서 더 적을 수 없는 상태 */
+const locked = computed(
+  () => closedToday.value || (result.value !== null && result.value.remainingToday <= 0),
+)
 const mcLine = computed(() => {
   if (result.value) return RESULT_LINES[result.value.fortune]
   if (closedToday.value) return '오늘은 이미 꿈을 들려주셨어요. 내일 또 만나요!'
@@ -72,26 +73,12 @@ const mcLine = computed(() => {
 })
 const classifyLabel = computed(() => {
   if (classifying.value) return '꿈의 기운을 살펴보는 중...'
-  if (canRetry.value) return `다시 알아보기 · 오늘 ${result.value.remainingToday}번 남음`
+  if (result.value && !locked.value)
+    return `다시 알아보기 · 오늘 ${result.value.remainingToday}번 남음`
   if (result.value) return '✓ 오늘의 꿈 접수 완료'
   if (closedToday.value) return '오늘의 접수 마감'
   return '꿈의 기운 알아보기'
 })
-
-/** 결과를 접고 새 꿈을 적을 수 있게 입력을 비웁니다. */
-function retry() {
-  result.value = null
-  showingScore.value = false
-  content.value = ''
-}
-
-async function onClassifyClick() {
-  if (canRetry.value) {
-    retry()
-    return
-  }
-  await classify()
-}
 
 async function classify() {
   const text = content.value.trim()
@@ -104,6 +91,10 @@ async function classify() {
   try {
     const classified = await dreamApi.classifyDream(text)
     result.value = { ...classified, content: text }
+    showingScore.value = false
+    content.value = ''
+    // 입력 칸이 비워지며 캐릭터가 쓰기를 멈춘 다음에 반응하게 합니다.
+    await nextTick()
     deskBuddy.value?.celebrate(classified.fortune)
   } catch (error) {
     if (error instanceof ApiError && error.status === 429) {
@@ -129,12 +120,14 @@ async function keep() {
   if (!result.value || result.value.fortune === 'BAD' || keeping.value) return
   if (requireLogin('keep', '로그인하면 꿈을 보관할 수 있어요')) return
   keeping.value = true
+  const target = result.value
   try {
     const dream = await dreamApi.keepDream({
-      content: result.value.content,
-      classificationToken: result.value.classificationToken,
+      content: target.content,
+      classificationToken: target.classificationToken,
     })
-    result.value = { ...result.value, keptDreamId: dream.id }
+    // 보관하는 사이 다음 꿈의 결과가 나왔으면 그 결과에 "보관됨"을 붙이지 않습니다.
+    if (result.value === target) result.value = { ...target, keptDreamId: dream.id }
     toast.show('마이페이지 · 내 꿈에 보관했어요')
   } catch (error) {
     toast.show(errorMessage(error))
@@ -178,10 +171,11 @@ async function openAuction() {
   }
 }
 
-function onSealed() {
+/** 진열장으로 가서 방금 진열한 방울(listed)을 바로 보여 줍니다. */
+function onSealed(bubble) {
   entrustSource.value = null
   toast.show('봉인된 방울이 진열장에 올라갔어요')
-  router.push({ name: 'bubble-showcase' })
+  router.push({ name: 'bubble-showcase', query: { listed: bubble.id } })
 }
 
 function goMyDreams() {
@@ -233,17 +227,21 @@ watch(
           v-model="content"
           rows="5"
           :maxlength="DREAM_MAX_LENGTH"
-          :readonly="locked"
+          :readonly="locked || classifying"
           :class="{ 'locked-input': locked }"
-          placeholder="기억나는 장면과 그때의 기분을 자유롭게 적어 주세요."
+          :placeholder="
+            locked
+              ? '오늘의 접수를 마쳤어요. 내일 또 들려주세요.'
+              : '기억나는 장면과 그때의 기분을 자유롭게 적어 주세요.'
+          "
         ></textarea>
         <DeskBuddy ref="deskBuddy" :text="content" />
         <div class="btns">
           <button
             class="pbtn classify-btn"
             type="button"
-            :disabled="classifying || (locked && !canRetry)"
-            @click="onClassifyClick"
+            :disabled="classifying || locked"
+            @click="classify"
           >
             {{ classifyLabel }}
           </button>

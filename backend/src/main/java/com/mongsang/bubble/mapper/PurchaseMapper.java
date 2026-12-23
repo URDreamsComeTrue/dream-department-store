@@ -21,7 +21,7 @@ public interface PurchaseMapper {
     /** 내가 데려온 꿈 하나. 남의 것이면 빈 값 */
     Optional<PurchaseView> findViewByIdAndBuyerId(@Param("id") long id, @Param("buyerId") long buyerId);
 
-    /** 효과 시간이 끝났는데 아직 별이 되지 않은 내 꿈들의 id */
+    /** 24시간이 끝났는데 아직 별이 되지 않은 내 꿈들의 id (적용이 풀려 있던 꿈도 포함) */
     List<Long> findExpiredEffectIds(@Param("buyerId") long buyerId, @Param("now") LocalDateTime now);
 
     /** 지금 효과가 적용 중인 내 꿈 (있으면 하나) */
@@ -30,12 +30,18 @@ public interface PurchaseMapper {
     /** 처음 열 때만 연 시각을 남긴다. @return 바뀐 행 수 (이미 열었으면 0) */
     int markOpened(@Param("id") long id, @Param("buyerId") long buyerId, @Param("now") LocalDateTime now);
 
+    /** 효과 중인 꿈의 적용을 푼다. 24시간이 끝나는 시각은 그대로 둔다. @return 바뀐 행 수 */
+    int clearEffect(@Param("id") long id, @Param("buyerId") long buyerId);
+
     /** 열어 본 KEPT 꿈만 효과 중으로 바꾼다. @return 바뀐 행 수 */
     int applyEffect(
             @Param("id") long id, @Param("buyerId") long buyerId, @Param("effectUntil") LocalDateTime effectUntil);
 
     /** 효과 중인 꿈만 별로 바꾼다. 동시에 두 번 와도 한 번만 1행이다. @return 바뀐 행 수 */
     int markStar(@Param("id") long id, @Param("buyerId") long buyerId, @Param("now") LocalDateTime now);
+
+    /** 24시간이 끝난 꿈만 별로 바꾼다. 적용이 풀려 있어도 된다. @return 바뀐 행 수 (이미 별이면 0) */
+    int markExpiredStar(@Param("id") long id, @Param("buyerId") long buyerId, @Param("now") LocalDateTime now);
 
     /** 내가 데려온 꿈들의 기운 (오래된 순). 꿈병에 쌓이는 방울이다 */
     List<DreamTag> findTagsByBuyerId(@Param("buyerId") long buyerId);

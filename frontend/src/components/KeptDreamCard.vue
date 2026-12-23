@@ -4,12 +4,13 @@ import BubbleTag from '@/components/BubbleTag.vue'
 import DropSprite from '@/components/DropSprite.vue'
 import { reactionLabel } from '@/constants/reviewReactions'
 import { REVIEW_REWARD } from '@/constants/policy'
-import { formatSeoulTime, leftText } from '@/utils/seoulDate'
+import { formatSeoulDay, formatSeoulTime, leftText } from '@/utils/seoulDate'
 
 /*
  * 내 꿈 보관함 카드 한 장 (F12, F15 판매자 소식)
  * 보관 중이면 맡기기/삭제, 진열 중이면 진열 취소, 경매 중이면 현재가와 경매 내리기, 누가 데려가면 사연과 고마운 마음이 이 카드로 옵니다.
  * 판별이 끝난 꿈이라 수정 버튼은 없습니다.
+ * 데려간 꿈은 보여 줄 이야기가 없으므로 제목, 받은 별빛, 받은 마음만 짧게 보여 줍니다.
  */
 const props = defineProps({
   /** GET /me/dreams의 꿈 한 개 */
@@ -36,24 +37,12 @@ const state = computed(() =>
     ? { badge: '감사 받음', cls: 's3' }
     : (STATE[props.dream.status] ?? STATE.KEPT),
 )
-const step = computed(() => {
-  if (review.value) return 3
-  if (props.dream.news) return 2
-  return props.dream.bubble ? 1 : 0
-})
+/** 데려간 꿈은 이야기를 서버가 보내지 않으므로, 적은 날로 어떤 꿈이었는지 알아보게 합니다. */
 const title = computed(() => {
+  if (props.dream.status === 'GIVEN') return `${formatSeoulDay(props.dream.createdAt)}에 적은 꿈`
   const text = props.dream.content.replace(/\s+/g, ' ').trim()
-  if (props.dream.status === 'GIVEN') return `“${firstPhrase(text)}”`
   return text.length > TITLE_LENGTH ? `${text.slice(0, TITLE_LENGTH)}…` : text
 })
-
-/** 건넨 꿈은 첫 구절만 보여 줍니다. 어떤 꿈이었는지 알아볼 만큼만 남깁니다. */
-function firstPhrase(text) {
-  const first = text.split(/(?<=[.!?요])\s/)[0] || text
-  if (first.length <= 32) return first
-  const cutAt = first.lastIndexOf(' ', 30)
-  return `${first.slice(0, cutAt > 12 ? cutAt : 30)}…`
-}
 </script>
 
 <template>
@@ -62,25 +51,32 @@ function firstPhrase(text) {
     <div class="news-main">
       <div class="news-tags">
         <BubbleTag :tag="dream.tag" />
+        <span v-if="dream.status === 'GIVEN'" class="hint news-mood">{{ dream.mood }}</span>
         <span class="news-state" :class="state.cls">{{ state.badge }}</span>
         <span v-if="dream.isNew" class="news-badge">NEW</span>
       </div>
-      <h4 class="news-title">{{ title }}</h4>
-      <p class="news-meta">
-        <template v-if="dream.status === 'GIVEN'"
-          >꿈 이야기는 데려간 분에게 봉인되어 건네졌어요.<br
-        /></template>
+      <h4 class="news-title">
+        {{ title }}
+        <span v-if="dream.news" class="news-sold">
+          {{ dream.bubble.fromAuction ? '특별관 낙찰' : '꿈값' }}
+          <span class="plus">+{{ dream.news.price.toLocaleString() }} 별빛</span>
+          <time>{{ formatSeoulTime(dream.news.takenAt) }}</time>
+        </span>
+      </h4>
+      <p v-if="dream.status === 'GIVEN' && dream.bubble?.messageToBuyer" class="news-meta">
+        내가 남긴 말 “{{ dream.bubble.messageToBuyer }}”
+      </p>
+      <p v-else-if="dream.status !== 'GIVEN'" class="news-meta">
         <template v-if="dream.status === 'KEPT' && dream.fortune === 'CALM'"
-          >잔잔한 꿈이라 보관만 할 수 있어요.<br
-        /></template>
+          >잔잔한 꿈이라 보관만 할 수 있어요.</template
+        >
         <template v-if="dream.auction">
           특별관 경매 중 · {{ leftText(Date.parse(dream.auction.endsAt), now) }} 남음 ·
           {{ dream.auction.bidCount ? '현재가' : '시작가' }}
           {{ dream.auction.currentPrice.toLocaleString() }} 별빛
           <template v-if="dream.auction.bidCount">· 입찰 {{ dream.auction.bidCount }}회</template>
         </template>
-        <template v-if="dream.bubble?.fromAuction">특별관 경매에서 낙찰됐어요.</template>
-        <template v-else-if="dream.bubble">
+        <template v-if="dream.bubble">
           {{ formatSeoulTime(dream.bubble.createdAt) }} 맡김 · 진열장 문구 “{{ dream.bubble.wish }}”
           <template v-if="dream.bubble.messageToBuyer"
             ><br />내가 남긴 말 “{{ dream.bubble.messageToBuyer }}”</template
@@ -88,47 +84,21 @@ function firstPhrase(text) {
         </template>
       </p>
 
-      <template v-if="dream.bubble">
-        <ol class="news-steps">
-          <li
-            v-for="(name, index) in ['맡김', '데려감', '감사']"
-            :key="name"
-            :class="{ on: index < step }"
-          >
-            {{ name }}
-          </li>
-        </ol>
-        <div v-if="dream.news" class="news-event">
-          <div class="ev-head">
-            {{
-              dream.bubble.fromAuction
-                ? '누군가 특별관에서 낙찰받았어요'
-                : '누군가 꿈값을 치르고 데려갔어요'
-            }}
-            <span class="plus">+{{ dream.news.price.toLocaleString() }} 별빛</span>
-            <time>{{ formatSeoulTime(dream.news.takenAt) }}</time>
-          </div>
-          <div v-if="dream.news.buyerNote" class="news-quote">
-            <span class="k">데려간 분이 앞둔 날</span>{{ dream.news.buyerNote }}
-          </div>
-          <p v-else-if="!dream.bubble.fromAuction" class="hint no-note">남긴 사연은 없어요.</p>
+      <div v-if="dream.news?.buyerNote" class="news-quote">
+        <span class="k">데려간 분이 앞둔 날</span>{{ dream.news.buyerNote }}
+      </div>
+      <div v-if="review" class="news-event">
+        <div class="ev-head">
+          고마운 마음이 도착했어요 <span class="plus">+{{ REVIEW_REWARD }} 별빛</span>
+          <time>{{ formatSeoulTime(review.createdAt) }}</time>
         </div>
-        <div v-if="review" class="news-event">
-          <div class="ev-head">
-            고마운 마음이 도착했어요 <span class="plus">+{{ REVIEW_REWARD }} 별빛</span>
-            <time>{{ formatSeoulTime(review.createdAt) }}</time>
-          </div>
-          <div v-if="review.reactions.length" class="news-reactions">
-            <span v-for="code in review.reactions" :key="code">{{ reactionLabel(code) }}</span>
-          </div>
-          <div v-if="review.message" class="news-quote">
-            <span class="k">감사 한마디</span>{{ review.message }}
-          </div>
+        <div v-if="review.reactions.length" class="news-reactions">
+          <span v-for="code in review.reactions" :key="code">{{ reactionLabel(code) }}</span>
         </div>
-        <p v-else-if="dream.news" class="hint no-note">
-          데려간 분이 꿈의 기운을 다 받으면 고마운 마음을 전할 수 있어요.
-        </p>
-      </template>
+        <div v-if="review.message" class="news-quote">
+          <span class="k">감사 한마디</span>{{ review.message }}
+        </div>
+      </div>
 
       <div v-if="dream.status === 'KEPT' && confirmingDelete" class="dream-actions card-actions">
         <span class="confirm-text">이 꿈을 보관함에서 삭제할까요? 되돌릴 수 없어요.</span>
@@ -260,61 +230,15 @@ function firstPhrase(text) {
   color: var(--muted);
 }
 
-.news-steps {
-  list-style: none;
-  display: flex;
-  margin: 10px 0 4px;
-  padding: 0;
-}
-
-.news-steps li {
-  flex: 1;
-  position: relative;
-  text-align: center;
-  font-size: 11px;
+.news-sold {
+  margin-left: 6px;
+  font-size: 12px;
   color: var(--muted);
-  padding-top: 16px;
-  white-space: nowrap;
-}
-
-.news-steps li::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
-  background: var(--box-hi);
-  border: 2px solid var(--edge);
-  z-index: 1;
-}
-
-.news-steps li + li::after {
-  content: '';
-  position: absolute;
-  top: 5px;
-  right: 50%;
-  width: 100%;
-  height: 2px;
-  background: var(--box-hi);
-}
-
-.news-steps li.on {
-  color: var(--ink);
-}
-
-.news-steps li.on::before {
-  background: var(--gold);
-}
-
-.news-steps li.on + li.on::after {
-  background: var(--gold);
 }
 
 .news-event {
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 2px dashed var(--box-hi);
 }
 
@@ -323,13 +247,14 @@ function firstPhrase(text) {
   color: var(--ink);
 }
 
-.ev-head time {
+.ev-head time,
+.news-sold time {
   color: var(--muted);
   font-size: 11px;
   margin-left: 6px;
 }
 
-.ev-head .plus {
+.plus {
   color: #8fd98f;
   margin-left: 4px;
   white-space: nowrap;
@@ -337,7 +262,7 @@ function firstPhrase(text) {
 
 .news-quote {
   margin: 6px 0 0;
-  padding: 8px 10px;
+  padding: 4px 10px;
   background: var(--paper);
   color: var(--paper-ink);
   border: 2px solid var(--edge);
@@ -345,10 +270,9 @@ function firstPhrase(text) {
 }
 
 .news-quote .k {
-  display: block;
   font-size: 11px;
   color: #7a6f96;
-  margin-bottom: 2px;
+  margin-right: 8px;
 }
 
 .news-reactions {
@@ -365,10 +289,6 @@ function firstPhrase(text) {
   background: var(--box);
   color: var(--gold);
   white-space: nowrap;
-}
-
-.no-note {
-  margin: 4px 0 0;
 }
 
 .card-actions {

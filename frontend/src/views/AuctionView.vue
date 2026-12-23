@@ -109,6 +109,11 @@ async function bid(auction, amount) {
     return
   }
   biddingId.value = auction.id
+  // 응답을 기다리지 않고 누른 자리에서 바로 외칩니다. 입찰이 안 되면 catch에서 거둡니다.
+  parachuteBuddy.value?.raisePaddle(
+    amount,
+    list.value?.querySelector(`[data-auction-id="${auction.id}"]`) ?? null,
+  )
   try {
     const result = await auctionApi.placeBid(auction.id, amount)
     session.setBalance(result.balance)
@@ -116,11 +121,8 @@ async function bid(auction, amount) {
     requestNo += 1
     open.value = open.value.map((item) => (item.id === result.auction.id ? result.auction : item))
     toast.show(`${amount.toLocaleString()} 별빛을 맡기고 입찰했어요`)
-    parachuteBuddy.value?.raisePaddle(
-      amount,
-      list.value?.querySelector(`[data-auction-id="${auction.id}"]`) ?? null,
-    )
   } catch (error) {
+    parachuteBuddy.value?.lowerPaddle()
     toast.show(errorMessage(error))
     // 그사이 현재가가 올랐거나 마감됐을 수 있으니 최신 상태를 보여 줍니다.
     await load(true)
@@ -183,7 +185,7 @@ onMounted(() => load())
         @bid="(amount) => bid(auction, amount)"
       />
     </div>
-    <ParachuteBuddy ref="parachuteBuddy" :anchor="title" :area="list" />
+    <ParachuteBuddy ref="parachuteBuddy" :anchor="title" />
   </section>
 </template>
 

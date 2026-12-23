@@ -52,6 +52,15 @@ public class Dream {
     }
 
     /**
+     * 맡긴 회원에게 꿈 이야기를 보여 줘도 되면 true. 누가 데려간 꿈(GIVEN)의 이야기는 데려간 회원의 것이라 보여 주지 않는다.
+     *
+     * <p>진열장에서 팔린 꿈도, 특별관에서 낙찰된 꿈도 모두 GIVEN이 되므로 상태 하나로 판단한다.
+     */
+    public boolean isStoryVisibleToSeller() {
+        return status != DreamStatus.GIVEN;
+    }
+
+    /**
      * 같은 내용인지 비교하기 위한 값. 앞뒤 공백만 무시하고 SHA-256으로 바꾼다.
      *
      * <p>꿈 내용 자체를 UNIQUE 키로 쓰지 않고 해시를 쓰는 이유: MySQL은 TEXT 컬럼 전체에 UNIQUE 키를 걸 수 없다.

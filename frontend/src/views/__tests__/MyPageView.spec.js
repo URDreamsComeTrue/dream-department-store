@@ -48,6 +48,8 @@ describe('MyPageView', () => {
     await flush()
     expect(wrapper.get('[data-testid="profile-stage"]').classes()).toContain('aura')
     expect(wrapper.get('.aura-status').text()).toContain(`${bubble.tag}의 기운이 적용 중`)
+    // 다른 화면을 돌아다니는 캐릭터가 이 값을 보고 같은 기운을 두릅니다.
+    expect(useSessionStore().me.profile.effect.tag).toBe(bubble.tag)
 
     await wrapper.get('.release').trigger('click')
     await flush()
@@ -56,6 +58,7 @@ describe('MyPageView', () => {
     expect(wrapper.get('[data-testid="profile-stage"]').classes()).not.toContain('aura')
 
     const session = useSessionStore()
+    expect(session.me.profile.effect).toBeNull()
     const before = session.me.balance
     await wrapper.get('.review-box .chip').trigger('click')
     await wrapper.get('.send-review').trigger('click')
@@ -63,6 +66,16 @@ describe('MyPageView', () => {
     expect(session.me.balance).toBe(before + 10)
     expect(state().reviews).toHaveLength(1)
     wrapper.unmount()
+  })
+
+  it('적용 중에 새로고침해도 로그인 정보에 기운이 함께 온다', async () => {
+    const { server, state } = useTestServer()
+    const { purchaseId, bubble } = await buyerWithOpenedDream(server, state)
+    await server.handle('POST', `/me/purchases/${purchaseId}/effect`)
+
+    const { profile } = await server.handle('GET', '/auth/me')
+
+    expect(profile.effect).toMatchObject({ purchaseId, tag: bubble.tag })
   })
 
   it('봉인을 열지 않은 꿈을 적용하려 하면 읽기 창을 먼저 연다', async () => {
@@ -77,6 +90,81 @@ describe('MyPageView', () => {
     expect(wrapper.text()).toContain('긁기 어려우면 바로 열기')
     expect(state().purchases[0].status).toBe('KEPT')
     wrapper.unmount()
+  })
+
+  it('다른 꿈을 적용하면 이전 꿈은 풀려 다시 적용할 수 있고, 24시간이 끝나면 별이 된다', async () => {
+    const HOUR = 3600_000
+    const { server, state, clock } = useTestServer()
+    const first = await buyerWithOpenedDream(server, state)
+    const second = await buyerWithOpenedDream(server, state)
+    await server.handle('POST', `/me/purchases/${first.purchaseId}/effect`)
+    clock.now += HOUR
+    await vi.advanceTimersByTimeAsync(HOUR)
+    const { wrapper } = await mountMyPage()
+    // 최신순이라 0번이 나중에 데려온 꿈(second), 1번이 먼저 데려온 꿈(first)
+    const row = (index) => wrapper.findAll('.saved-dream')[index]
+    expect(row(1).get('.apply').text()).toBe('적용 중')
+    expect(row(1).get('.apply').attributes('disabled')).toBeDefined()
+    expect(row(1).find('.release').exists()).toBe(true)
+    expect(row(0).find('.release').exists()).toBe(false)
+
+    await row(0).get('.apply').trigger('click')
+    expect(row(0).get('.apply').attributes('disabled')).toBeDefined() // 처리 중에는 못 누름
+    await flush()
+
+    expect(row(0).get('.apply').text()).toBe('적용 중')
+    expect(row(1).get('.apply').text()).toBe('꿈 적용')
+    expect(row(1).get('.apply').attributes('disabled')).toBeUndefined()
+    expect(row(1).find('.release').exists()).toBe(false)
+    expect(row(1).text()).toContain('적용 풀림 · 23시간 0분 남음')
+    expect(wrapper.get('.aura-status').text()).toContain(`${second.bubble.tag}의 기운이 적용 중`)
+
+    await row(1).get('.apply').trigger('click')
+    await flush()
+    expect(row(1).text()).toContain('기운 적용 중 · 23시간 0분 남음')
+    await row(0).get('.apply').trigger('click')
+    await flush()
+
+    clock.now = TEST_NOW + 24 * HOUR
+    await vi.advanceTimersByTimeAsync(23 * HOUR)
+    expect(row(1).text()).toContain('별이 되었어요')
+    expect(row(0).get('.apply').text()).toBe('적용 중')
+    expect(wrapper.get('[data-testid="profile-stage"]').classes()).toContain('aura')
+    wrapper.unmount()
+  })
+
+  it('이미 읽은 꿈은 다시 읽기 버튼 없이 칸을 누르면 이야기가 바로 열린다', async () => {
+    const { server, state } = useTestServer()
+    await buyerWithOpenedDream(server, state)
+    const { wrapper } = await mountMyPage()
+    const list = wrapper.get('[data-testid="purchased-list"]')
+    expect(list.find('.read').exists()).toBe(false)
+    expect(list.text()).not.toContain('다시 읽기')
+
+    await list.get('.dream-open').trigger('click')
+    await flush()
+
+    const { bubbleId } = state().purchases[0]
+    const { dreamId } = state().bubbles.find((item) => item.id === bubbleId)
+    const { content } = state().dreams.find((item) => item.id === dreamId)
+    expect(wrapper.text()).toContain(content)
+    expect(wrapper.text()).not.toContain('긁기 어려우면 바로 열기')
+    wrapper.unmount()
+  })
+
+  it('아직 봉인된 꿈은 봉인 열기 버튼과 칸 둘 다 봉인된 읽기 창을 연다', async () => {
+    const { server, state } = useTestServer()
+    await buyerWithOpenedDream(server, state)
+    state().purchases[0].openedAt = null
+
+    for (const target of ['.read', '.dream-open']) {
+      const { wrapper } = await mountMyPage()
+      expect(wrapper.get('.read').text()).toBe('봉인 열기')
+      await wrapper.get(target).trigger('click')
+      await flush()
+      expect(wrapper.text()).toContain('긁기 어려우면 바로 열기')
+      wrapper.unmount()
+    }
   })
 
   it('보관함에서 보관 중인 꿈을 삭제한다', async () => {

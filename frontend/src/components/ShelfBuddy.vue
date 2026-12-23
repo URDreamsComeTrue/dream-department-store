@@ -3,7 +3,9 @@ import { computed, onMounted, onScopeDispose, ref } from 'vue'
 import BuddyCharacter from '@/components/BuddyCharacter.vue'
 import PixelSprite from '@/components/PixelSprite.vue'
 import { prefersReducedMotion, useBuddy } from '@/composables/useBuddy'
+import { useDreamEffect } from '@/composables/useDreamEffect'
 import { useTimers } from '@/composables/useTimers'
+import { auraColor } from '@/constants/avatar'
 import { useSessionStore } from '@/stores/session'
 import { buddyLook, buddyScale } from '@/utils/buddyPose'
 import { rectScale } from '@/utils/rectScale'
@@ -35,6 +37,11 @@ const ghosts = ref([])
 /** 발밑에 튀는 별가루 { id, x, y, drift } */
 const dusts = ref([])
 const look = computed(() => buddyLook(session.me?.profile))
+const effect = useDreamEffect()
+/** 꿈 기운이 적용 중이면 잔상과 별가루도 기운 색으로 빛납니다. 없으면 원래 금빛 */
+const trailStyle = computed(() =>
+  effect.tag.value ? { '--trail': auraColor(effect.tag.value).main } : undefined,
+)
 
 /** 지금 서 있거나 가고 있는 카드 */
 let currentCard = null
@@ -172,7 +179,7 @@ defineExpose({ goTo, goHome, sendOff })
 </script>
 
 <template>
-  <div ref="layer" class="shelf-buddy-layer" aria-hidden="true">
+  <div ref="layer" class="shelf-buddy-layer" :style="trailStyle" aria-hidden="true">
     <div
       v-for="ghost in ghosts"
       :key="`ghost-${ghost.id}`"
@@ -210,7 +217,7 @@ defineExpose({ goTo, goHome, sendOff })
 
 .buddy-ghost :deep(svg) {
   display: block;
-  filter: drop-shadow(0 0 5px rgb(255 233 168 / 80%));
+  filter: drop-shadow(0 0 5px var(--trail, rgb(255 233 168 / 80%)));
 }
 
 .buddy-dust {
@@ -220,11 +227,11 @@ defineExpose({ goTo, goHome, sendOff })
   height: 4px;
   background: #fff6c2;
   box-shadow:
-    4px 0 0 #ffe28a,
-    -4px 0 0 #ffe28a,
-    0 4px 0 #ffe28a,
-    0 -4px 0 #ffe28a,
-    0 0 8px 2px rgb(255 226 138 / 70%);
+    4px 0 0 var(--trail, #ffe28a),
+    -4px 0 0 var(--trail, #ffe28a),
+    0 4px 0 var(--trail, #ffe28a),
+    0 -4px 0 var(--trail, #ffe28a),
+    0 0 8px 2px var(--trail, rgb(255 226 138 / 70%));
   animation: dust-fade 1.1s steps(8) forwards;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fallAt, follow, seatAbove, seatBeside } from '@/utils/parachuteFlight'
+import { fallAt, follow, seatAbove } from '@/utils/parachuteFlight'
 
 const size = { width: 64, height: 72 }
 const viewport = { width: 1000, height: 800 }
@@ -12,9 +12,11 @@ describe('parachuteFlight', () => {
     expect(seatAbove({ x: 5000, y: 5000 }, size, viewport)).toEqual({ x: 936, y: 728 })
   })
 
-  it('비켜설 때는 목록 오른쪽에 서고, 자리가 없으면 null이다', () => {
-    expect(seatBeside({ x: 500, y: 400 }, 900, size, viewport)).toEqual({ x: 910, y: 364 })
-    expect(seatBeside({ x: 500, y: 400 }, 950, size, viewport)).toBeNull()
+  it('버튼 위에서는 버튼 위쪽 끝에 올라서고, 좌우로는 그대로 마우스를 따라간다', () => {
+    const free = seatAbove({ x: 500, y: 400 }, size, viewport)
+    const perched = seatAbove({ x: 500, y: 400 }, size, viewport, 385)
+    expect(perched.y + size.height).toBe(385)
+    expect(perched.x).toBe(free.x)
   })
 
   it('낙하는 출발점에서 시작해 똑바로 선 채 도착점에서 끝난다', () => {

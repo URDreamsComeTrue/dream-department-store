@@ -54,7 +54,7 @@ export const LUNA_SPRITE = Object.freeze([
   '....KKKKKKKKKK..',
 ])
 
-// 안내 NPC 별냥이 (방울 배달도 맡아요)
+// 안내 NPC 별냥이
 export const CAT_SPRITE = Object.freeze([
   '.K........K...',
   'KCK......KCK..',

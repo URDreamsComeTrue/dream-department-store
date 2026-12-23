@@ -11,7 +11,7 @@ import java.time.OffsetDateTime;
  *
  * @param status KEPT 데려옴, APPLIED 효과 중, STAR 별이 됨
  * @param opened 봉인을 열었으면 true
- * @param effectUntil 효과 중일 때만 끝나는 시각
+ * @param effectUntil 24시간이 끝나는 시각. 한 번이라도 적용했고 아직 별이 아닐 때만 (적용이 풀린 꿈에도 있음)
  * @param reviewed 고마운 마음을 보냈으면 true
  * @param fromAuction 특별관에서 낙찰받은 꿈이면 true
  */
@@ -37,7 +37,7 @@ public record PurchaseSummaryResponse(
                 BubblePolicy.wishOf(view.tag()),
                 view.status(),
                 view.isOpened(),
-                view.status() == PurchaseStatus.APPLIED ? SeoulTime.toOffset(view.effectUntil()) : null,
+                SeoulTime.toOffset(view.runningUntil()),
                 view.reviewed(),
                 view.fromAuction(),
                 SeoulTime.toOffset(view.purchasedAt()));

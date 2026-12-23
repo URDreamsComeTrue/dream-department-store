@@ -89,7 +89,7 @@ async function send() {
         </svg>
         <p v-if="star.completed" class="hint">
           {{ star.tag }}의 <b :style="{ color: tagColor(star.tag) }">{{ shape.name }}</b>가
-          완성됐어요! 마이페이지 · 별자리에서 캐릭터 배경으로 고를 수 있어요.
+          완성됐어요! 마이페이지 · 별자리에서 볼 수 있어요.
         </p>
         <p v-else class="hint">
           {{ shape.name }}에 별이 하나 더 켜졌어요 · {{ lit }}/{{ star.needed }} · 모두 채우면

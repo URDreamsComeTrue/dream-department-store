@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import * as auctionApi from '@/api/auctionApi'
 import * as bubbleApi from '@/api/bubbleApi'
 import * as dreamApi from '@/api/dreamApi'
@@ -61,9 +61,6 @@ const tally = computed(() => {
     .sort((a, b) => b[1] - a[1])
     .map(([tag, count]) => ({ tag, count, width: `${(count / total) * 100}%` }))
 })
-const effectActive = computed(() =>
-  (purchases.value ?? []).some((item) => item.status === 'APPLIED'),
-)
 
 async function loadPurchases() {
   try {
@@ -101,6 +98,9 @@ function statusText(item) {
     return `기운 적용 중 · ${leftText(Date.parse(item.effectUntil), props.now)} 남음`
   }
   if (item.status === 'STAR') return '별이 되었어요'
+  if (item.effectUntil) {
+    return `적용 풀림 · ${leftText(Date.parse(item.effectUntil), props.now)} 남음`
+  }
   return item.opened ? '보관 중' : '아직 봉인되어 있어요'
 }
 
@@ -114,7 +114,11 @@ async function apply(item) {
   busyId.value = item.id
   try {
     await purchaseApi.applyEffect(item.id)
-    toast.show(`데려온 꿈의 기운이 ${EFFECT_HOURS}시간 적용됐어요`)
+    toast.show(
+      item.effectUntil
+        ? '이 꿈의 기운을 다시 적용했어요'
+        : `데려온 꿈의 기운이 ${EFFECT_HOURS}시간 적용됐어요`,
+    )
     await loadPurchases()
     emit('effect-changed')
   } catch (error) {
@@ -192,6 +196,17 @@ function onSealed() {
   loadDreams()
 }
 
+// 꿈마다 24시간이 따로 끝나므로(적용이 풀린 꿈도), 하나라도 끝나면 목록을 다시 받아 별로 바뀐 것을 보여 줍니다.
+watch(
+  () => props.now,
+  (now) => {
+    const expired = (purchases.value ?? []).some(
+      (item) => item.effectUntil && Date.parse(item.effectUntil) <= now,
+    )
+    if (expired) loadPurchases()
+  },
+)
+
 /** 별로 놓아준 뒤 부모가 다시 그리게 하거나, 후기를 보낸 뒤 목록을 새로 받습니다. */
 defineExpose({ reload: loadPurchases })
 
@@ -230,7 +245,9 @@ onMounted(() => {
     </div>
     <p class="hint">
       봉인을 열어 꿈 이야기를 읽은 뒤 꿈을 적용하면, {{ EFFECT_HOURS }}시간 동안 캐릭터에 기운이
-      나타나요. 기운을 다 쓰거나 놓아주면 그 꿈은 별이 돼요.
+      나타나요. 다른 꿈을 적용하면 앞의 꿈은 풀리지만, 처음 적용한 때부터 {{ EFFECT_HOURS }}시간
+      안에는 다시 적용할 수 있어요. 시간이 다 되거나 놓아주면 그 꿈은 별이 돼요. 읽은 꿈은 칸을
+      누르면 다시 읽을 수 있어요.
     </p>
     <div class="saved-dreams" data-testid="purchased-list">
       <p v-if="purchases && !purchases.length" class="hint">
@@ -242,44 +259,49 @@ onMounted(() => {
         class="saved-dream"
         :class="{ locked: item.status === 'STAR' }"
       >
-        <span>
+        <!-- 칸 전체가 눌리도록 이 버튼의 ::after를 칸 크기로 늘립니다. (오른쪽 버튼들은 그 위에 놓임) -->
+        <button
+          class="dream-open"
+          type="button"
+          :aria-label="`${item.tag} · ${item.wish} · ${statusText(item)} · ${item.opened ? '다시 읽기' : '봉인 열기'}`"
+          @click="reading = item"
+        >
           <b class="dream-title"
             >{{ item.status === 'STAR' ? '★' : '✦' }} {{ item.tag }} · {{ item.wish }}</b
           >
           <span v-if="item.fromAuction" class="badge won">특별관 낙찰</span>
           <em class="dream-status">{{ statusText(item) }}</em>
-        </span>
+        </button>
         <div class="dream-actions">
-          <button class="pbtn ghost read" type="button" @click="reading = item">
-            {{ item.opened ? '다시 읽기' : '봉인 열기' }}
+          <button v-if="!item.opened" class="pbtn ghost read" type="button" @click="reading = item">
+            봉인 열기
+          </button>
+          <button
+            v-if="item.status !== 'STAR'"
+            class="pbtn apply"
+            :class="{ ghost: item.status === 'APPLIED' }"
+            type="button"
+            :disabled="item.status === 'APPLIED' || busyId !== null"
+            @click="apply(item)"
+          >
+            {{ item.status === 'APPLIED' ? '적용 중' : '꿈 적용' }}
           </button>
           <button
             v-if="item.status === 'APPLIED'"
             class="pbtn release"
             type="button"
-            :disabled="busyId === item.id"
+            :disabled="busyId !== null"
             @click="release(item)"
           >
             별로 놓아주기
           </button>
           <button
-            v-else-if="item.status === 'STAR' && !item.reviewed"
+            v-if="item.status === 'STAR' && !item.reviewed"
             class="pbtn thank"
             type="button"
             @click="emit('thank', item)"
           >
             고마운 마음 전하기
-          </button>
-          <button
-            v-else-if="item.status === 'KEPT'"
-            class="pbtn apply"
-            :class="{ ghost: effectActive }"
-            type="button"
-            :disabled="effectActive || busyId === item.id"
-            :title="effectActive ? '다른 꿈의 기운이 적용 중이에요' : undefined"
-            @click="apply(item)"
-          >
-            꿈 적용
           </button>
         </div>
       </div>
@@ -289,8 +311,9 @@ onMounted(() => {
       내 꿈 보관함 <i v-if="hadNews" class="inline-dot" aria-label="새 소식"></i>
     </h3>
     <p class="hint">
-      오늘의 꿈에서 보관한 꿈과 진열장에 맡긴 꿈이 모두 여기 모여요. 누가 데려가면 사연과 고마운
-      마음이 그 꿈 카드로 도착해요. 데려간 분과 맡긴 분은 서로 누구인지 알 수 없어요.
+      오늘의 꿈에서 보관한 꿈과 진열장에 맡긴 꿈이 모두 여기 모여요. 누가 데려가면 꿈 이야기는
+      그분만 읽을 수 있고, 사연과 고마운 마음이 그 꿈 카드로 도착해요. 데려간 분과 맡긴 분은 서로
+      누구인지 알 수 없어요.
     </p>
     <div class="chips my-filter" role="group" aria-label="보관함 상태별 보기">
       <button
@@ -402,6 +425,7 @@ h3.sub-h {
 }
 
 .saved-dream {
+  position: relative;
   padding: 10px;
   background: #17122f;
   border: 2px solid var(--box-hi);
@@ -417,10 +441,37 @@ h3.sub-h {
   border-style: dashed;
 }
 
-.saved-dream > span {
+.saved-dream:has(.dream-open:hover) {
+  background: var(--box);
+  border-color: var(--gold-lo);
+}
+
+.dream-open {
   flex: 1 1 240px;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   overflow-wrap: break-word;
+  cursor: pointer;
+}
+
+.dream-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.dream-open:focus-visible {
+  outline: none;
+}
+
+.dream-open:focus-visible::after {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .dream-title {
@@ -448,6 +499,8 @@ h3.sub-h {
 }
 
 .dream-actions .pbtn {
+  position: relative;
+  z-index: 1;
   padding: 5px 8px;
   font-size: 12px;
   white-space: nowrap;

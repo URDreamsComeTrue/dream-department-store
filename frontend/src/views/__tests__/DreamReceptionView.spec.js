@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/api/ApiError'
+import { setTransport } from '@/api/client'
 import { loginAs, resetTransport, useTestServer } from '@/api/mock/__tests__/testServer'
 import { mountWithPlugins, settle } from '@/components/__tests__/testMount'
 import { useAuthDialogStore } from '@/stores/authDialog'
@@ -26,7 +28,7 @@ describe('DreamReceptionView', () => {
 
   afterEach(resetTransport)
 
-  it('분류하면 결과를 보여 주고 입력을 잠그며, 남은 횟수가 있으면 다시 알아보기를 보여 준다', async () => {
+  it('분류하면 결과를 보여 주고 입력 칸을 비우며, 남은 횟수가 있으면 다음 꿈을 바로 적을 수 있다', async () => {
     useTestServer()
     const { wrapper } = await mountWithPlugins(DreamReceptionView, { path: '/dream' })
 
@@ -37,25 +39,49 @@ describe('DreamReceptionView', () => {
     const button = wrapper.get('.classify-btn')
     expect(button.text()).toBe('다시 알아보기 · 오늘 2번 남음')
     expect(button.attributes('disabled')).toBeUndefined()
-    expect(wrapper.get('#today-dream').attributes('readonly')).toBeDefined()
+    expect(wrapper.get('#today-dream').element.value).toBe('')
+    expect(wrapper.get('#today-dream').attributes('readonly')).toBeUndefined()
     wrapper.unmount()
   })
 
-  it('다시 알아보기를 누르면 입력을 비우고, 하루 세 번을 다 쓰면 "오늘의 꿈 접수 완료"로 잠근다', async () => {
+  it('다음 꿈을 적는 동안에도 결과는 남아 있고, 보관하면 풀이한 꿈이 저장된다', async () => {
+    const { server, state } = useTestServer()
+    await loginAs(server, 'test_buyer')
+    const { wrapper } = await mountWithPlugins(DreamReceptionView, { path: '/dream' })
+    await useSessionStore().load()
+    await classify(wrapper, GOOD_DREAM)
+
+    await wrapper.get('#today-dream').setValue(BAD_DREAM)
+    await buttonByText(wrapper, '보관하기').trigger('click')
+    await settle()
+
+    expect(state().dreams.some((dream) => dream.content === GOOD_DREAM)).toBe(true)
+    expect(state().dreams.some((dream) => dream.content === BAD_DREAM)).toBe(false)
+    expect(wrapper.get('#today-dream').element.value).toBe(BAD_DREAM)
+    wrapper.unmount()
+  })
+
+  it('풀이에 실패하면 적은 꿈을 지우지 않는다', async () => {
+    useTestServer()
+    const { wrapper } = await mountWithPlugins(DreamReceptionView, { path: '/dream' })
+    setTransport(() => Promise.reject(new ApiError(503, 'D001', '꿈의 기운을 읽지 못했어요.')))
+
+    await classify(wrapper, GOOD_DREAM)
+
+    expect(wrapper.find('.result-card').exists()).toBe(false)
+    expect(wrapper.get('#today-dream').element.value).toBe(GOOD_DREAM)
+    expect(wrapper.get('#today-dream').attributes('readonly')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('이어서 다음 꿈을 풀이하면 결과가 바뀌고, 하루 세 번을 다 쓰면 "오늘의 꿈 접수 완료"로 잠근다', async () => {
     useTestServer()
     const { wrapper } = await mountWithPlugins(DreamReceptionView, { path: '/dream' })
 
     await classify(wrapper, GOOD_DREAM)
-    await wrapper.get('.classify-btn').trigger('click')
-    await settle()
-    expect(wrapper.find('.result-card').exists()).toBe(false)
-    expect(wrapper.get('#today-dream').element.value).toBe('')
-    expect(wrapper.get('#today-dream').attributes('readonly')).toBeUndefined()
-
     await classify(wrapper, BAD_DREAM)
+    expect(wrapper.get('.result-card h3').text()).toContain('흉몽')
     expect(wrapper.get('.classify-btn').text()).toBe('다시 알아보기 · 오늘 1번 남음')
-    await wrapper.get('.classify-btn').trigger('click')
-    await settle()
     await classify(wrapper, GOOD_DREAM)
 
     const button = wrapper.get('.classify-btn')
@@ -139,7 +165,10 @@ describe('DreamReceptionView', () => {
     const dream = state().dreams.find((item) => item.content === GOOD_DREAM)
     expect(dream.status).toBe('SEALED')
     expect(state().bubbles.some((bubble) => bubble.dreamId === dream.id)).toBe(true)
-    expect(push).toHaveBeenCalledWith({ name: 'bubble-showcase' })
+    expect(push).toHaveBeenCalledWith({
+      name: 'bubble-showcase',
+      query: { listed: state().bubbles.at(-1).id },
+    })
     wrapper.unmount()
   })
 

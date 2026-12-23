@@ -76,7 +76,7 @@ onScopeDispose(() => document.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <div class="filter-bar" data-buddy-aside>
+  <div class="filter-bar">
     <span class="hint filter-count" role="status" aria-live="polite">{{ count }}개의 경매</span>
     <div class="filter-chips">
       <span v-for="chip in chips" :key="chip" class="filter-chip">{{ chip }}</span>
@@ -98,7 +98,7 @@ onScopeDispose(() => document.removeEventListener('keydown', onKeydown))
     </button>
   </div>
 
-  <div v-if="opened" :id="panelId" class="filter-panel" data-buddy-aside>
+  <div v-if="opened" :id="panelId" class="filter-panel">
     <div class="filter-row" role="group" aria-label="상태">
       <span class="filter-label">상태</span>
       <div class="status-buttons">
