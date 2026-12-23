@@ -32,13 +32,6 @@
         LIMIT 1
     </select>
 
-    <update id="updatePasswordHash">
-        UPDATE member
-        SET password_hash = #{passwordHash}
-        WHERE id = #{id}
-          AND password_hash IS NOT NULL
-    </update>
-
     <update id="updateNickname">
         UPDATE member
         SET nickname = #{nickname}

@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willAnswer;
 import static org.mockito.BDDMockito.willThrow;
@@ -16,7 +14,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import com.mongsang.common.exception.ErrorCode;
 import com.mongsang.member.domain.Member;
 import com.mongsang.member.domain.SignupForm;
-import com.mongsang.member.domain.VerificationPurpose;
 import com.mongsang.member.mapper.MemberMapper;
 import com.mongsang.wallet.domain.StarlightReason;
 import com.mongsang.wallet.service.WalletService;
@@ -53,23 +50,18 @@ class AuthServiceTest {
     private MemberMapper memberMapper;
 
     @Mock
-    private EmailVerificationService emailVerificationService;
-
-    @Mock
     private WalletService walletService;
 
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(memberMapper, emailVerificationService, walletService, passwordEncoder, CLOCK);
+        authService = new AuthService(memberMapper, walletService, passwordEncoder, CLOCK);
     }
 
     @Test
-    @DisplayName("가입: 표를 쓰고, 아이디는 소문자로, 비밀번호는 BCrypt 해시로 저장한 뒤 지갑을 열고 가입 선물 100을 준다")
+    @DisplayName("가입: 아이디와 이메일은 소문자로, 비밀번호는 BCrypt 해시로 저장한 뒤 지갑을 열고 가입 선물 100을 준다")
     void signup() {
-        given(emailVerificationService.consume("token", VerificationPurpose.SIGNUP))
-                .willReturn(EMAIL);
         willAnswer(invocation -> {
                     Member inserted = invocation.getArgument(0);
                     ReflectionTestUtils.setField(inserted, "id", 7L);
@@ -78,8 +70,7 @@ class AuthServiceTest {
                 .given(memberMapper)
                 .insert(any(Member.class));
 
-        Member member =
-                authService.signup(new SignupForm(" 별지기 ", " Dreamer_1 ", "Dreamer@Example.com", "password1", "token"));
+        Member member = authService.signup(new SignupForm(" 별지기 ", " Dreamer_1 ", "Dreamer@Example.com", "password1"));
 
         ArgumentCaptor<Member> saved = ArgumentCaptor.forClass(Member.class);
         verify(memberMapper).insert(saved.capture());
@@ -96,42 +87,49 @@ class AuthServiceTest {
 
     @ParameterizedTest
     @CsvSource({
-        "별, dreamer, password1",
-        "별지기, ab, password1",
-        "별지기, dream-er, password1",
-        "별지기, dreamer, short",
+        "별, dreamer, dreamer@example.com, password1",
+        "별지기, ab, dreamer@example.com, password1",
+        "별지기, dream-er, dreamer@example.com, password1",
+        "별지기, dreamer, , password1",
+        "별지기, dreamer, dreamer.example.com, password1",
+        "별지기, dreamer, dreamer@example, password1",
+        "별지기, dreamer, dream er@example.com, password1",
+        "별지기, dreamer, dreamer@example.com, short",
     })
-    @DisplayName("닉네임 2~16자, 아이디 [a-z0-9_]{4,16}, 비밀번호 8자 이상이 아니면 400이고 표를 쓰지 않는다")
-    void signupValidation(String nickname, String loginId, String password) {
-        assertThatThrownBy(() -> authService.signup(new SignupForm(nickname, loginId, EMAIL, password, "token")))
+    @DisplayName("닉네임 2~16자, 아이디 [a-z0-9_]{4,16}, 이메일 형식, 비밀번호 8자 이상이 아니면 400이고 저장하지 않는다")
+    void signupValidation(String nickname, String loginId, String email, String password) {
+        assertThatThrownBy(() -> authService.signup(new SignupForm(nickname, loginId, email, password)))
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.INVALID_INPUT);
-        verifyNoInteractions(emailVerificationService, memberMapper, walletService);
+        verifyNoInteractions(memberMapper, walletService);
+    }
+
+    @Test
+    @DisplayName("이메일이 254자를 넘으면 400 (member.email 컬럼 크기)")
+    void emailTooLong() {
+        String email = "a".repeat(243) + "@example.com";
+
+        assertThatThrownBy(() -> authService.signup(new SignupForm("별지기", "dreamer", email, "password1")))
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_INPUT);
     }
 
     @Test
     @DisplayName("비밀번호가 72바이트를 넘으면 400 (BCrypt가 뒷부분을 버리기 때문)")
     void passwordTooLong() {
-        assertThatThrownBy(() -> authService.signup(new SignupForm("별지기", "dreamer", EMAIL, "가".repeat(25), "t")))
+        assertThatThrownBy(() -> authService.signup(new SignupForm("별지기", "dreamer", EMAIL, "가".repeat(25))))
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.INVALID_INPUT);
     }
 
     @Test
-    @DisplayName("인증한 이메일과 다른 이메일로 가입하면 400(A004), 아이디나 이메일이 겹치면 409(A001)")
+    @DisplayName("아이디나 이메일이 겹치면 409(A001)")
     void signupConflicts() {
-        given(emailVerificationService.consume("other", VerificationPurpose.SIGNUP))
-                .willReturn("other@example.com");
-        given(emailVerificationService.consume("token", VerificationPurpose.SIGNUP))
-                .willReturn(EMAIL);
         willThrow(new DuplicateKeyException("uk_member_login_id"))
                 .given(memberMapper)
                 .insert(any(Member.class));
 
-        assertThatThrownBy(() -> authService.signup(new SignupForm("별지기", "dreamer", EMAIL, "password1", "other")))
-                .extracting("errorCode")
-                .isEqualTo(ErrorCode.VERIFICATION_REQUIRED);
-        assertThatThrownBy(() -> authService.signup(new SignupForm("별지기", "dreamer", EMAIL, "password1", "token")))
+        assertThatThrownBy(() -> authService.signup(new SignupForm("별지기", "dreamer", EMAIL, "password1")))
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.DUPLICATE_ACCOUNT);
         verify(walletService, never()).open(anyLong());
@@ -156,26 +154,5 @@ class AuthServiceTest {
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.LOGIN_FAILED);
         }
-    }
-
-    @Test
-    @DisplayName("아이디 찾기는 표의 이메일로 아이디를 주고, 비밀번호 재설정은 아이디까지 맞아야 바꾼다(아니면 422 A006)")
-    void recover() {
-        Member member = Member.create("dreamer", EMAIL, "old-hash", "별지기", NOW);
-        ReflectionTestUtils.setField(member, "id", 7L);
-        given(emailVerificationService.consume(anyString(), eq(VerificationPurpose.RECOVER)))
-                .willReturn(EMAIL);
-        given(memberMapper.findByEmail(EMAIL)).willReturn(Optional.of(member));
-        given(memberMapper.updatePasswordHash(eq(7L), anyString())).willReturn(1);
-
-        assertThat(authService.recoverLoginId("token")).isEqualTo("dreamer");
-        authService.resetPassword("DREAMER", "new-password", "token");
-        ArgumentCaptor<String> hash = ArgumentCaptor.forClass(String.class);
-        verify(memberMapper).updatePasswordHash(eq(7L), hash.capture());
-        assertThat(passwordEncoder.matches("new-password", hash.getValue())).isTrue();
-
-        assertThatThrownBy(() -> authService.resetPassword("someone", "new-password", "token"))
-                .extracting("errorCode")
-                .isEqualTo(ErrorCode.ACCOUNT_EMAIL_MISMATCH);
     }
 }

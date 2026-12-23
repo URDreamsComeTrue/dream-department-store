@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import AppFooter from '@/components/AppFooter.vue'
 import AppHeader from '@/components/AppHeader.vue'
 import AppToast from '@/components/AppToast.vue'
 import AuthDialog from '@/components/AuthDialog.vue'
@@ -35,7 +34,6 @@ onMounted(() => {
     </template>
     <RouterView v-else />
   </main>
-  <AppFooter />
   <AuthDialog />
   <AppToast />
 </template>

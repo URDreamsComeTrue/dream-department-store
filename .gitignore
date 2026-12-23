@@ -26,9 +26,19 @@ crash.log
 # macOS
 .DS_Store
 
+# IDE
+.idea/
+*.iml
+.vscode/
 
 # Local configuration
 /backend/src/main/resources/application-local.yml
+.claude/settings.local.json
 
 # Backend build output
 /backend/target/
+
+# Build output
+target/
+node_modules/
+dist/

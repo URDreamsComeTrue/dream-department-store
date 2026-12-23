@@ -23,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>진열 중인 방울은 거둔다. 남은 방울과 구매 기록에서는 내 연결만 끊는다(NULL). 구매자는 데려간 꿈을 계속 읽고, 판매자는 받은 사연과
  *       고마운 마음을 계속 본다
  *   <li>데려가지 않은 내 꿈(보관 중, 진열 중)은 지운다. 다른 분이 데려간 꿈은 남기고 연결만 끊는다
- *   <li>진행 중이던 이메일 인증을 지운다
  *   <li>회원을 지운다. 지갑, 별빛 내역, 출석, 미니게임, 프로필, 별, 분류 기록, 소셜 연결은 FK CASCADE로 함께 지워진다
  * </ol>
  *
@@ -41,7 +40,6 @@ public class AccountDeletionService {
     private final BubbleService bubbleService;
     private final WalletService walletService;
     private final DreamService dreamService;
-    private final EmailVerificationService emailVerificationService;
     private final PasswordEncoder passwordEncoder;
 
     public AccountDeletionService(
@@ -51,7 +49,6 @@ public class AccountDeletionService {
             BubbleService bubbleService,
             WalletService walletService,
             DreamService dreamService,
-            EmailVerificationService emailVerificationService,
             PasswordEncoder passwordEncoder) {
         this.memberService = memberService;
         this.memberMapper = memberMapper;
@@ -59,7 +56,6 @@ public class AccountDeletionService {
         this.bubbleService = bubbleService;
         this.walletService = walletService;
         this.dreamService = dreamService;
-        this.emailVerificationService = emailVerificationService;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -81,7 +77,6 @@ public class AccountDeletionService {
         walletService.lockMine(memberId);
         auctionService.detachForLeave(memberId);
         dreamService.removeForWithdrawal(memberId);
-        emailVerificationService.deleteAll(member.getEmail());
         if (memberMapper.delete(memberId) == 0) {
             // 같은 회원의 탈퇴 요청이 동시에 와서 앞 요청이 먼저 지웠다
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);

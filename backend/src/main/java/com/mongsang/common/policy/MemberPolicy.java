@@ -1,6 +1,5 @@
 package com.mongsang.common.policy;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -27,17 +26,8 @@ public final class MemberPolicy {
     /** 이메일 최대 길이 (member.email 컬럼 크기) */
     public static final int EMAIL_MAX_LENGTH = 254;
 
-    /** 인증번호가 유효한 시간. 프론트 constants/policy.js VERIFICATION_CODE_MINUTES와 같다 */
-    public static final Duration VERIFICATION_CODE_TTL = Duration.ofMinutes(10);
-
-    /** 인증번호를 맞힌 뒤 받은 표(verificationToken)로 가입, 아이디 찾기를 끝내야 하는 시간 */
-    public static final Duration VERIFICATION_TOKEN_TTL = Duration.ofMinutes(30);
-
-    /** 인증번호를 틀릴 수 있는 횟수. 넘으면 다시 받아야 한다 (6자리 번호 무작위 대입 방지) */
-    public static final int VERIFICATION_MAX_ATTEMPTS = 5;
-
-    /** 같은 이메일로 인증번호를 다시 보내려면 기다려야 하는 시간 (메일 폭탄 방지) */
-    public static final Duration VERIFICATION_RESEND_COOLDOWN = Duration.ofSeconds(60);
+    /** 이메일 형식: 골뱅이 앞뒤에 글자가 있고 뒤쪽에 점이 있다. 실제로 있는 주소인지는 확인하지 않는다. 프론트 constants/policy.js와 같다 */
+    public static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     /** 꾸미기 항목마다 고를 수 있는 값. 첫 번째 값이 아니라 {@link #DEFAULT_PROFILE}이 기본값이다 */
     public static final Map<String, List<String>> PROFILE_CHOICES = Map.of(
