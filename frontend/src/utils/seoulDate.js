@@ -39,6 +39,15 @@ export function formatSeoulTime(value) {
 }
 
 /**
+ * ISO 시각 문자열이나 ms를 "12월 21일" 같은 서울 날짜로 보여 줍니다.
+ * @param {string | number} value
+ */
+export function formatSeoulDay(value) {
+  const [, month, day] = seoulDateKey(new Date(value).getTime()).split('-')
+  return `${Number(month)}월 ${Number(day)}일`
+}
+
+/**
  * 남은 시간을 "1일 3시간", "2시간 5분" 같은 글로 바꿉니다. 1분보다 적게 남아도 1분으로 보여 줍니다.
  * @param {number} untilMs 끝나는 시각
  * @param {number} nowMs 지금 시각

@@ -1,5 +1,7 @@
 package com.mongsang.dream.controller;
 
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verify;
@@ -22,6 +24,7 @@ import com.mongsang.dream.domain.Dream;
 import com.mongsang.dream.domain.DreamKeepResult;
 import com.mongsang.dream.domain.DreamListFilter;
 import com.mongsang.dream.domain.DreamSlice;
+import com.mongsang.dream.domain.DreamStatus;
 import com.mongsang.dream.domain.DreamTag;
 import com.mongsang.dream.domain.Fortune;
 import com.mongsang.dream.service.DreamService;
@@ -35,12 +38,15 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** 보관함 API의 HTTP 요청/응답 형식만 검사한다. Service는 가짜(MockitoBean)로 바꾼다. */
 @WebMvcTest(DreamController.class)
@@ -215,6 +221,58 @@ class DreamControllerTest {
                 .andExpect(jsonPath("$.counts.KEPT").value(2))
                 .andExpect(jsonPath("$.counts.LISTED").value(0))
                 .andExpect(jsonPath("$.counts.GIVEN").value(1));
+    }
+
+    @ParameterizedTest
+    @EnumSource(DreamStatus.class)
+    @DisplayName("누가 데려간 꿈(GIVEN)만 꿈 이야기와 풀이를 응답에서 빼고, 기운과 분위기와 적은 날은 남긴다")
+    void hideStoryOfGivenDream(DreamStatus dreamStatus) throws Exception {
+        // given
+        Dream dream = dreamWithStatus(dreamStatus);
+        given(dreamService.findMyDreams(1L, DreamListFilter.ALL, 0, 20))
+                .willReturn(new DreamSlice(List.of(dream), false));
+
+        // when
+        ResultActions result = mockMvc.perform(get(URL).with(TestLogin.member(1L)));
+
+        // then
+        boolean given = dreamStatus == DreamStatus.GIVEN;
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.dreams[0].content").value(given ? nullValue() : is("문이 열리는 꿈을 꿨어요")))
+                .andExpect(jsonPath("$.dreams[0].reading").value(given ? nullValue() : is("좋은 꿈이에요.")))
+                .andExpect(jsonPath("$.dreams[0].tag").value("합격 응원"))
+                .andExpect(jsonPath("$.dreams[0].mood").value("설렘"))
+                .andExpect(jsonPath("$.dreams[0].createdAt").value("2026-12-21T09:00:00+09:00"));
+    }
+
+    @Test
+    @DisplayName("데려간 꿈과 같은 내용을 다시 보관하려 해도 기존 꿈의 이야기와 풀이는 돌려주지 않는다")
+    void keepExistingGivenDream() throws Exception {
+        // given
+        given(dreamService.keep(1L, "문이 열리는 꿈을 꿨어요", "token"))
+                .willReturn(new DreamKeepResult(dreamWithStatus(DreamStatus.GIVEN), false));
+
+        // when & then
+        mockMvc.perform(post(URL)
+                        .with(TestLogin.member(1L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"문이 열리는 꿈을 꿨어요\",\"classificationToken\":\"token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("GIVEN"))
+                .andExpect(jsonPath("$.content").value(nullValue()))
+                .andExpect(jsonPath("$.reading").value(nullValue()));
+    }
+
+    /** 상태는 SQL로만 바뀌므로 테스트에서는 필드에 직접 넣는다. 다른 테스트와 섞이지 않게 매번 새로 만든다 */
+    private static Dream dreamWithStatus(DreamStatus status) {
+        Dream dream = Dream.keep(
+                1L,
+                "문이 열리는 꿈을 꿨어요",
+                new DreamClassification(Fortune.GOOD, DreamTag.SUCCESS, "설렘", "좋은 꿈이에요.", "m", 85),
+                LocalDateTime.of(2026, 12, 21, 9, 0));
+        ReflectionTestUtils.setField(dream, "id", 20L);
+        ReflectionTestUtils.setField(dream, "status", status);
+        return dream;
     }
 
     @Test
