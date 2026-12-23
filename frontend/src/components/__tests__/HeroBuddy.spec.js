@@ -30,6 +30,20 @@ describe('HeroBuddy', () => {
     vi.useRealTimers()
   })
 
+  it('꿈을 적용 중이어도 첫 화면의 캐릭터에는 기운이 나오지 않는다', async () => {
+    const effect = {
+      purchaseId: 1,
+      tag: '인연',
+      effectUntil: new Date(Date.now() + 3600_000).toISOString(),
+    }
+    const profile = { ...MEMBER.profile, effect }
+    const { wrapper } = await mountHero({ ...MEMBER, profile })
+
+    expect(wrapper.find('.hero-buddy').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="buddy-aura"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('로그인 전에는 침대 없이 실루엣만 서 있다', async () => {
     const { wrapper } = await mountHero(null)
 

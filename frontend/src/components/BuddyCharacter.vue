@@ -1,6 +1,9 @@
 <script setup>
 import { computed, ref } from 'vue'
+import BuddyAura from '@/components/BuddyAura.vue'
 import PixelSprite from '@/components/PixelSprite.vue'
+import { useDreamEffect } from '@/composables/useDreamEffect'
+import { auraColor } from '@/constants/avatar'
 import { useSessionStore } from '@/stores/session'
 import { buddyLook, poseRows } from '@/utils/buddyPose'
 
@@ -14,12 +17,16 @@ const props = defineProps({
   scale: { type: Number, required: true },
   /** 포즈를 입힌 그림에 물건(메모지 등)을 더 그리는 함수 (rows) => rows */
   decorate: { type: Function, default: null },
+  /** 적용 중인 꿈 기운을 두를지. 첫 화면의 캐릭터만 끕니다. */
+  showAura: { type: Boolean, default: true },
 })
 defineEmits(['click'])
 
 const session = useSessionStore()
 const root = ref(null)
 const body = ref(null)
+const effect = useDreamEffect()
+const auraTag = computed(() => (props.showAura ? effect.tag.value : ''))
 
 const look = computed(() => buddyLook(session.me?.profile))
 const rows = computed(() => {
@@ -27,6 +34,9 @@ const rows = computed(() => {
   const posed = props.buddy.carrying ? poseRows(base, 'hold') : base
   return props.decorate ? props.decorate(posed) : posed
 })
+const glowStyle = computed(() =>
+  auraTag.value ? { '--effect': auraColor(auraTag.value).main } : undefined,
+)
 const position = computed(() => {
   const { x, y, moveMs } = props.buddy
   return {
@@ -78,13 +88,16 @@ defineExpose({
     @click="$emit('click')"
   >
     <slot></slot>
-    <div ref="body" class="buddy-body">
+    <div ref="body" class="buddy-body" :class="{ glowing: auraTag }" :style="glowStyle">
+      <BuddyAura v-if="auraTag" :tag="auraTag" :scale="scale" />
       <div v-if="accessory" class="buddy-accessory" :style="accessory.style">
         <PixelSprite :rows="accessory.rows" :palette="accessory.palette" :scale="accessory.scale" />
       </div>
       <PixelSprite class="buddy-sprite" :rows="rows" :palette="look.palette" :scale="scale" />
     </div>
-    <div v-if="buddy.bubble" :key="buddy.bubbleId" class="buddy-bubble">{{ buddy.bubble }}</div>
+    <div v-if="buddy.bubble" :key="buddy.bubbleId" class="buddy-bubble">
+      {{ buddy.bubble }}
+    </div>
   </div>
 </template>
 
@@ -103,6 +116,11 @@ defineExpose({
 .buddy-sprite {
   display: block;
   filter: drop-shadow(4px 5px 0 #180f28);
+}
+
+.glowing .buddy-sprite {
+  filter: drop-shadow(4px 5px 0 #180f28) drop-shadow(0 0 3px var(--effect))
+    drop-shadow(0 0 14px var(--effect));
 }
 
 .buddy-accessory {
