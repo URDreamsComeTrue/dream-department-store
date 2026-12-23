@@ -7,6 +7,7 @@ import PageGuide from '@/components/PageGuide.vue'
 import PhraseText from '@/components/PhraseText.vue'
 import { prefersReducedMotion, useBuddy } from '@/composables/useBuddy'
 import { useTimers } from '@/composables/useTimers'
+import { GUEST_DROP_LINE } from '@/constants/guestDrop'
 import { NOTE_MAX_LENGTH, NOTE_MIN_LENGTH } from '@/constants/policy'
 import { useFireplaceStore } from '@/stores/fireplace'
 import { useSessionStore } from '@/stores/session'
@@ -157,7 +158,7 @@ function onToss() {
 function onBuddyClick() {
   if (busy.value) return
   buddy.pose('warm', 1200)
-  buddy.say(session.isLoggedIn ? '따뜻하다…' : '로그인하면 내 캐릭터로 바뀌어요', 1800)
+  buddy.say(session.isLoggedIn ? '따뜻하다…' : GUEST_DROP_LINE, 1800)
 }
 
 onMounted(() => {

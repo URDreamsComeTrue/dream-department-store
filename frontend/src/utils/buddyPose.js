@@ -1,4 +1,4 @@
-import { AVATAR_SPRITES } from '@/constants/avatar'
+import { GUEST_DROP_PALETTE, GUEST_DROP_SPRITE } from '@/constants/guestDrop'
 import { accessorySprite, avatarSprite } from '@/utils/avatarSprite'
 
 /*
@@ -6,9 +6,6 @@ import { accessorySprite, avatarSprite } from '@/utils/avatarSprite'
  * 포즈는 마이페이지에서 꾸민 그림의 몇 픽셀만 바꿔서 만들기 때문에 머리, 옷, 피부색이 모든 포즈에 그대로 나옵니다.
  */
 
-/** 로그인하지 않은 손님은 색을 뺀 실루엣으로 보여 줍니다. */
-const GUEST_COLOR = '#6a6390'
-const GUEST_PALETTE = Object.freeze({ K: '#221b3a', E: '#2f2850', W: '#8a84b0' })
 /** 손에 드는 물건 색: 나무 손잡이 b, 금빛 Y, 글씨 L */
 const PROP_COLORS = Object.freeze({ b: '#8A6A44', Y: '#f2c85b', L: '#4a5a9a' })
 
@@ -88,14 +85,16 @@ export function boxPixels(left, top, right, bottom) {
   return pixels
 }
 
-function eyeRowIndex(rows) {
-  return rows.findIndex((row) => row.includes('E'))
+/** 눈이 있는 줄 번호. 꿈방울처럼 눈이 세로로 길면 여러 줄입니다. */
+function eyeRowsOf(rows) {
+  return rows.flatMap((row, y) => (row.includes('E') ? [y] : []))
 }
 
-/** 눈을 감습니다. 눈 한 칸을 안쪽으로 한 칸 늘린 가로줄로 바꿉니다. */
+/** 눈을 감습니다. 눈 한 칸을 안쪽으로 한 칸 늘린 가로줄로 바꾸고, 세로로 긴 눈은 아래 줄만 남깁니다. */
 function closeEyes(rows) {
-  const y = eyeRowIndex(rows)
-  if (y < 0) return rows
+  const eyeRows = eyeRowsOf(rows)
+  if (!eyeRows.length) return rows
+  const y = eyeRows.at(-1)
   const row = rows[y].split('')
   const eyes = row.flatMap((ch, x) => (ch === 'E' ? [x] : []))
   eyes.forEach((x, index) => {
@@ -103,17 +102,19 @@ function closeEyes(rows) {
     const inner = index === 0 ? x + 1 : x - 1
     if (row[inner] === 'S') row[inner] = 'K'
   })
-  return rows.map((source, index) => (index === y ? row.join('') : source))
+  return rows.map((source, index) => (index === y ? row.join('') : source.replace(/E/g, 'S')))
 }
 
 /** 눈동자를 한 줄 올려서 위를 봅니다. */
 function lookUp(rows) {
-  const y = eyeRowIndex(rows)
-  if (y < 1) return rows
-  const eyes = rows[y]
+  const eyeRows = eyeRowsOf(rows)
+  if (!eyeRows.length || eyeRows[0] < 1) return rows
+  const eyes = rows[eyeRows[0]]
   return rows.map((row, index) => {
-    if (index === y - 1) return [...row].map((ch, x) => (eyes[x] === 'E' ? 'E' : ch)).join('')
-    return index === y ? row.replace(/E/g, 'S') : row
+    if (index === eyeRows[0] - 1) {
+      return [...row].map((ch, x) => (eyes[x] === 'E' ? 'E' : ch)).join('')
+    }
+    return index === eyeRows.at(-1) ? row.replace(/E/g, 'S') : row
   })
 }
 
@@ -150,16 +151,14 @@ export function poseRows(rows, pose) {
 }
 
 /**
- * 내 캐릭터의 그림, 색, 소품. 로그인하지 않았으면(profile이 없으면) 실루엣입니다.
+ * 내 캐릭터의 그림, 색, 소품. 로그인하지 않았으면(profile이 없으면) 꿈방울입니다.
  * @param {object | null | undefined} profile 꾸미기 값
  */
 export function buddyLook(profile) {
   if (!profile) {
-    const base = avatarSprite({}).palette
-    const palette = Object.fromEntries(Object.keys(base).map((key) => [key, GUEST_COLOR]))
     return {
-      rows: [...AVATAR_SPRITES.girl],
-      palette: { ...palette, ...GUEST_PALETTE },
+      rows: [...GUEST_DROP_SPRITE],
+      palette: GUEST_DROP_PALETTE,
       accessory: null,
       guest: true,
     }
