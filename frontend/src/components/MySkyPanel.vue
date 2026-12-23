@@ -15,7 +15,7 @@ import { backgroundDots, fitShape } from '@/utils/constellationShape'
 const props = defineProps({
   /** 지금 고른 배경 별자리 */
   selected: { type: String, default: '' },
-  /** 방금 별이 된 꿈의 기운 (그 별자리의 마지막 별을 깜빡입니다) */
+  /** 방금 별이 된 꿈의 기운 (그 별자리의 마지막 별이 떠오릅니다) */
   newStarTag: { type: String, default: '' },
 })
 const emit = defineEmits(['profile-changed'])
@@ -32,17 +32,17 @@ const groups = computed(() =>
     const [x, y, w, h] = SKY_BOXES[item.tag]
     const box = { x, y, w, h }
     const points = fitShape(item.tag, box)
+    const lit = Math.min(item.stars.length, item.needed)
     return {
       ...item,
       box,
       color: tagColor(item.tag),
-      lit: Math.min(item.stars.length, item.needed),
+      lit,
+      newStarIndex: item.tag === props.newStarTag ? lit - 1 : -1,
       hits: item.stars.slice(0, points.length).map((star, index) => ({
         star,
         x: points[index][0],
         y: points[index][1],
-        isNew:
-          item.tag === props.newStarTag && index === Math.min(item.stars.length, item.needed) - 1,
       })),
     }
   }),
@@ -117,31 +117,22 @@ onMounted(load)
             :box="group.box"
             :lit="group.lit"
             :done="group.completed"
+            :new-star-index="group.newStarIndex"
           />
-          <template v-for="hit in group.hits" :key="hit.star.id">
-            <rect
-              class="star-hit"
-              :x="hit.x - 5"
-              :y="hit.y - 5"
-              width="11"
-              height="11"
-              fill="#fff"
-              fill-opacity="0"
-              role="button"
-              :aria-label="`${group.name} 별 보기`"
-              @click="showStar(group, hit.star)"
-            />
-            <rect
-              v-if="hit.isNew"
-              class="new-star"
-              :x="hit.x - 2"
-              :y="hit.y - 2"
-              width="5"
-              height="5"
-              fill="#fff"
-              pointer-events="none"
-            />
-          </template>
+          <rect
+            v-for="hit in group.hits"
+            :key="hit.star.id"
+            class="star-hit"
+            :x="hit.x - 5"
+            :y="hit.y - 5"
+            width="11"
+            height="11"
+            fill="#fff"
+            fill-opacity="0"
+            role="button"
+            :aria-label="`${group.name} 별 보기`"
+            @click="showStar(group, hit.star)"
+          />
         </g>
       </svg>
     </div>
@@ -201,18 +192,6 @@ h3 {
 
 .star-hit {
   cursor: pointer;
-}
-
-/* 기운을 다 쓴 꿈이 별이 되면, 그 별이 아래에서 자리로 한 번 떠오릅니다. */
-.new-star {
-  animation: star-rise 1.4s steps(14) both;
-}
-
-@keyframes star-rise {
-  from {
-    transform: translateY(60px);
-    opacity: 0.2;
-  }
 }
 
 .constellation-picker {
