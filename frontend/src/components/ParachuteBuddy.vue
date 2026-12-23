@@ -6,20 +6,18 @@ import { prefersReducedMotion, useBuddy } from '@/composables/useBuddy'
 import { useTimers } from '@/composables/useTimers'
 import { CHUTE_PALETTE, CHUTE_SPRITE } from '@/constants/parachute'
 import { buddyScale } from '@/utils/buddyPose'
-import { fallAt, follow, seatAbove, seatBeside } from '@/utils/parachuteFlight'
+import { fallAt, follow, seatAbove } from '@/utils/parachuteFlight'
 import { rectScale } from '@/utils/rectScale'
 
 /*
  * 특별관에 들어오면 낙하산을 타고 내려와 마우스를 졸졸 따라다니는 내 캐릭터.
- * - 버튼이나 입력 칸(data-buddy-aside) 위에서는 글과 버튼을 가리지 않게 목록 바깥으로 비켜섭니다.
+ * - 버튼이나 입력 칸 위에서도 계속 따라다니되, 글씨를 가리지 않게 그 위쪽 끝에 올라섭니다. 클릭은 모두 통과시킵니다.
  * - 마우스가 없거나 화면이 좁으면 따라다니지 않고 제목 옆에 서 있습니다.
  * - 움직일 일이 있을 때만 requestAnimationFrame을 돌리고, 도착하면 멈춥니다.
  */
 const props = defineProps({
   /** 서 있을 제목 요소 */
   anchor: { type: Object, default: null },
-  /** 비켜설 때 기준이 되는 경매 목록 요소 */
-  area: { type: Object, default: null },
 })
 
 const FALL_MS = 2800
@@ -31,6 +29,7 @@ const ARRIVED_PX = 0.5
 /** 이보다 멀면 걷는 모습으로 그립니다. */
 const WALKING_PX = 6
 const NARROW_WIDTH = 760
+const LEDGE_SELECTOR = 'button, a, input'
 
 const timers = useTimers()
 const buddy = useBuddy()
@@ -43,10 +42,11 @@ const chute = ref('gone')
 const tilt = ref(0)
 
 let pointer = null
-/** 마우스가 버튼이나 입력 칸 위에 있는지 */
-let aside = false
+/** 마우스가 올라가 있는 버튼이나 입력 칸 */
+let ledge = null
 let landed = false
 let raisingPaddle = false
+let paddleTimer = null
 /** 휴대폰에서 입찰했을 때 잠깐 올라설 경매 카드 */
 let bidCard = null
 let frame = 0
@@ -77,9 +77,7 @@ function seat() {
   const card = cssRect(bidCard)
   if (card) return { x: card.left + 8, y: card.top + 8 }
   if (!pointer || window.innerWidth <= NARROW_WIDTH) return seatByTitle(size)
-  if (!aside) return seatAbove(pointer, size, viewport())
-  const right = cssRect(props.area)?.right ?? 0
-  return seatBeside(pointer, right, size, viewport()) ?? seatByTitle(size)
+  return seatAbove(pointer, size, viewport(), ledge?.isConnected ? cssRect(ledge).top : null)
 }
 
 function showStep(elapsed, distance) {
@@ -169,35 +167,53 @@ function fall() {
  */
 function raisePaddle(amount, card) {
   if (!landed) return
+  clearTimeout(paddleTimer)
   raisingPaddle = true
   if (card && window.innerWidth <= NARROW_WIDTH) {
     bidCard = card
     const { x, y } = seat()
     buddy.place(x, y)
   }
-  buddy.pose('paddle', PADDLE_MS)
+  buddy.pose('paddle')
   buddy.react('hop', 600)
-  buddy.say(`${amount.toLocaleString()}!`, 1600)
-  timers.later(() => {
-    raisingPaddle = false
-    if (!bidCard) return
-    bidCard = null
-    const { x, y } = seat()
-    buddy.place(x, y)
-  }, PADDLE_MS)
+  buddy.say(`${amount.toLocaleString()}!`, PADDLE_MS)
+  paddleTimer = timers.later(lowerPaddle, PADDLE_MS)
+}
+
+/** 팻말을 내립니다. 입찰이 받아들여지지 않으면 부모가 바로 불러서 외치던 금액도 거둡니다. */
+function lowerPaddle() {
+  if (!raisingPaddle) return
+  clearTimeout(paddleTimer)
+  raisingPaddle = false
+  buddy.hush()
+  buddy.pose('stand')
+  if (!bidCard) {
+    // 입찰이 끝나면 버튼이 사라지기도 하므로 설 자리를 다시 잡습니다.
+    wake()
+    return
+  }
+  bidCard = null
+  const { x, y } = seat()
+  buddy.place(x, y)
 }
 
 function onPointerMove(event) {
   if (event.pointerType === 'touch') return
   const k = rectScale()
   pointer = { x: event.clientX / k, y: event.clientY / k }
-  aside = event.target.closest?.('[data-buddy-aside], button, a, input') != null
+  ledge = event.target.closest?.(LEDGE_SELECTOR) ?? null
   wake()
 }
 
 /** 제목 옆에 서 있을 때는 늦게 따라가지 않고 화면에 붙어서 함께 움직입니다. */
 function onScroll() {
-  if (!landed || (pointer && window.innerWidth > NARROW_WIDTH)) return
+  if (!landed) return
+  if (pointer && window.innerWidth > NARROW_WIDTH) {
+    // 스크롤하면 버튼이 마우스 밑에서 벗어나므로 마우스 자리로 돌아갑니다.
+    ledge = null
+    wake()
+    return
+  }
   const { x, y } = seat()
   buddy.place(x, y)
 }
@@ -220,7 +236,7 @@ onScopeDispose(() => {
   window.removeEventListener('resize', wake)
 })
 
-defineExpose({ raisePaddle })
+defineExpose({ raisePaddle, lowerPaddle })
 </script>
 
 <template>
