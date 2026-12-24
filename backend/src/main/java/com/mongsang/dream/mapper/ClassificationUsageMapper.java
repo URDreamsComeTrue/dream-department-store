@@ -15,7 +15,8 @@ public interface ClassificationUsageMapper {
      */
     void insert(ClassificationUsage usage);
 
-    int countByDateAndClientIp(@Param("usageDate") LocalDate usageDate, @Param("clientIp") String clientIp);
+    /** 그날 이 IP에서 비회원이 쓴 횟수. 회원 기록은 세지 않는다. */
+    int countGuestsByDateAndClientIp(@Param("usageDate") LocalDate usageDate, @Param("clientIp") String clientIp);
 
     int countByDateAndSubject(@Param("usageDate") LocalDate usageDate, @Param("subjectKey") String subjectKey);
 

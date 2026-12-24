@@ -26,6 +26,10 @@ public record ClassificationSubject(Long memberId, String guestId) {
         return new ClassificationSubject(null, Objects.requireNonNull(guestId));
     }
 
+    public boolean isGuest() {
+        return memberId == null;
+    }
+
     /** classification_usage.subject_key에 저장하는 값. 회원과 비회원 ID가 겹치지 않도록 접두어를 붙인다. */
     public String key() {
         return memberId != null ? "member:" + memberId : "guest:" + guestId;
