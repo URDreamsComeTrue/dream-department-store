@@ -124,6 +124,26 @@ class DreamClassificationConcurrencyTest {
     }
 
     @Test
+    @DisplayName("같은 IP에서 비회원이 상한을 다 써도 회원은 하루 횟수만큼 분류할 수 있다")
+    void memberAfterGuestsUsedUpIp() {
+        // given
+        given(dreamClassifier.classify(anyString())).willReturn(GOOD_RESULT);
+        for (int i = 0; i < DreamPolicy.DAILY_CLASSIFICATION_LIMIT_PER_IP; i++) {
+            dreamClassificationService.classify("꿈 이야기", ClassificationSubject.guest("guest-" + i), IP);
+        }
+
+        // when
+        Throwable guestError = catchThrowable(
+                () -> dreamClassificationService.classify("꿈 이야기", ClassificationSubject.guest("one-more"), IP));
+        ClassificationOutcome member =
+                dreamClassificationService.classify("꿈 이야기", ClassificationSubject.member(1L), IP);
+
+        // then
+        assertThat(((BusinessException) guestError).getErrorCode()).isEqualTo(ErrorCode.CLASSIFICATION_CLOSED_TODAY);
+        assertThat(member.remainingToday()).isEqualTo(DreamPolicy.DAILY_CLASSIFICATION_LIMIT_PER_SUBJECT - 1);
+    }
+
+    @Test
     @DisplayName("AI가 실패하면 기록이 남지 않아 같은 날 다시 분류할 수 있다")
     void aiFailureThenRetry() {
         // given

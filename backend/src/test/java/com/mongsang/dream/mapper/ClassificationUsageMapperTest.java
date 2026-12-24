@@ -34,7 +34,7 @@ class ClassificationUsageMapperTest {
     }
 
     @Test
-    @DisplayName("기록을 넣으면 id가 채워지고, 날짜별, IP별로 셀 수 있다")
+    @DisplayName("기록을 넣으면 id가 채워지고, 날짜별, IP별 비회원 기록만 셀 수 있다")
     void insertAndCount() {
         // given
         ClassificationUsage first = usage(DAY, ClassificationSubject.member(1L), "10.0.0.1");
@@ -50,8 +50,8 @@ class ClassificationUsageMapperTest {
 
         // then
         assertThat(first.getId()).isNotNull();
-        assertThat(classificationUsageMapper.countByDateAndClientIp(DAY, "10.0.0.1"))
-                .isEqualTo(2);
+        assertThat(classificationUsageMapper.countGuestsByDateAndClientIp(DAY, "10.0.0.1"))
+                .isEqualTo(1);
         assertThat(classificationUsageMapper.countByDate(DAY)).isEqualTo(3);
     }
 
