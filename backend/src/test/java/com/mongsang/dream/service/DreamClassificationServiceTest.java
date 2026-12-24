@@ -137,7 +137,7 @@ class DreamClassificationServiceTest {
     void overIpLimit() {
         // given
         givenInsertAssignsId();
-        given(classificationUsageMapper.countByDateAndClientIp(SEOUL_TODAY, IP))
+        given(classificationUsageMapper.countGuestsByDateAndClientIp(SEOUL_TODAY, IP))
                 .willReturn(DreamPolicy.DAILY_CLASSIFICATION_LIMIT_PER_IP + 1);
 
         // when, then
@@ -150,11 +150,45 @@ class DreamClassificationServiceTest {
     }
 
     @Test
+    @DisplayName("회원에게는 IP 상한을 적용하지 않는다")
+    void memberIgnoresIpLimit() {
+        // given
+        givenInsertAssignsId();
+        given(classificationUsageMapper.countByDate(SEOUL_TODAY)).willReturn(1);
+        given(dreamClassifier.classify(anyString())).willReturn(GOOD_RESULT);
+
+        // when
+        ClassificationOutcome result = service.classify("꿈 이야기", ClassificationSubject.member(1L), IP);
+
+        // then
+        assertThat(result.classification()).isEqualTo(GOOD_RESULT);
+        verify(classificationUsageMapper, never()).countGuestsByDateAndClientIp(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("회원도 서비스 전체 상한을 넘으면 기록을 지우고 D002를 준다")
+    void memberOverTotalLimit() {
+        // given
+        givenInsertAssignsId();
+        given(classificationUsageMapper.countByDate(SEOUL_TODAY))
+                .willReturn(DreamPolicy.DAILY_CLASSIFICATION_LIMIT_TOTAL + 1);
+
+        // when, then
+        assertThatThrownBy(() -> service.classify("꿈 이야기", ClassificationSubject.member(1L), IP))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.CLASSIFICATION_CLOSED_TODAY);
+        verify(classificationUsageMapper).deleteById(USAGE_ID);
+        verify(dreamClassifier, never()).classify(anyString());
+    }
+
+    @Test
     @DisplayName("서비스 전체 오늘 분류가 상한을 넘으면 기록을 지우고 D002를 준다")
     void overTotalLimit() {
         // given
         givenInsertAssignsId();
-        given(classificationUsageMapper.countByDateAndClientIp(SEOUL_TODAY, IP)).willReturn(1);
+        given(classificationUsageMapper.countGuestsByDateAndClientIp(SEOUL_TODAY, IP))
+                .willReturn(1);
         given(classificationUsageMapper.countByDate(SEOUL_TODAY))
                 .willReturn(DreamPolicy.DAILY_CLASSIFICATION_LIMIT_TOTAL + 1);
 
@@ -171,7 +205,7 @@ class DreamClassificationServiceTest {
     void exactlyAtLimit() {
         // given
         givenInsertAssignsId();
-        given(classificationUsageMapper.countByDateAndClientIp(SEOUL_TODAY, IP))
+        given(classificationUsageMapper.countGuestsByDateAndClientIp(SEOUL_TODAY, IP))
                 .willReturn(DreamPolicy.DAILY_CLASSIFICATION_LIMIT_PER_IP);
         given(classificationUsageMapper.countByDate(SEOUL_TODAY))
                 .willReturn(DreamPolicy.DAILY_CLASSIFICATION_LIMIT_TOTAL);

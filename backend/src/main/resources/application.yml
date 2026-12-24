@@ -13,6 +13,9 @@ spring:
 # SameSite=Lax라 다른 사이트에서 보낸 POST에는 쿠키가 붙지 않는다(CSRF 방지). 운영(HTTPS)에서는 MONGSANG_COOKIE_SECURE=true.
 # 세션은 서버 메모리에 있어서 서버를 다시 켜면 다시 로그인해야 한다. 서버를 여러 대 쓰게 되면 Spring Session(JDBC/Redis)으로 바꾼다.
 server:
+  # 배포 서버에서는 요청이 Caddy, nginx를 거쳐 온다. 이 설정이 없으면 모든 방문자의 IP가 nginx의 IP로 보인다.
+  # native는 Tomcat이 X-Forwarded-For 헤더에서 실제 방문자 IP를 찾게 한다. 내부망에서 온 요청의 헤더만 믿는다.
+  forward-headers-strategy: native
   servlet:
     session:
       timeout: 7d

@@ -7,11 +7,12 @@
         VALUES (#{usageDate}, #{subjectKey}, #{slot}, #{memberId}, #{clientIp}, #{createdAt})
     </insert>
 
-    <select id="countByDateAndClientIp" resultType="int">
+    <select id="countGuestsByDateAndClientIp" resultType="int">
         SELECT COUNT(*)
         FROM classification_usage
         WHERE usage_date = #{usageDate}
           AND client_ip = #{clientIp}
+          AND member_id IS NULL
     </select>
 
     <select id="countByDateAndSubject" resultType="int">

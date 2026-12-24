@@ -73,15 +73,18 @@ public class DreamClassificationService {
      * 간다. 세 칸이 모두 차 있으면 오늘 횟수를 다 쓴 것이다. 요청이 동시에 와도 한 칸에는 한 요청만 들어가므로 하루 횟수보다 많이
      * 통과하지 않는다. AI 오류로 지운 칸은 다시 빈 칸이 된다.
      *
-     * <p> IP, 전체 상한은 "먼저 넣고 나서 센다". 상한에 걸리면 방금 넣은 기록을
+     * <p>IP 상한은 비회원에게만 적용한다. 회원은 계정으로 세므로, 같은 IP의 다른 사람이 많이 써도 막히지 않는다.
+     *
+     * <p>IP, 전체 상한은 "먼저 넣고 나서 센다". 상한에 걸리면 방금 넣은 기록을
      * 지운다. 이렇게 하면 요청이 동시에 몰려도 상한보다 많이 통과하지 않는다. (먼저 세고 나서 넣으면 동시에 들어온 요청이 모두
      * 같은 숫자를 보고 함께 통과할 수 있다.)
      */
     private long reserveUsage(LocalDate today, ClassificationSubject subject, String clientIp) {
         ClassificationUsage usage = insertIntoFreeSlot(today, subject, clientIp);
 
-        boolean overIpLimit = classificationUsageMapper.countByDateAndClientIp(today, clientIp)
-                > DreamPolicy.DAILY_CLASSIFICATION_LIMIT_PER_IP;
+        boolean overIpLimit = subject.isGuest()
+                && classificationUsageMapper.countGuestsByDateAndClientIp(today, clientIp)
+                        > DreamPolicy.DAILY_CLASSIFICATION_LIMIT_PER_IP;
         boolean overTotalLimit = !overIpLimit
                 && classificationUsageMapper.countByDate(today) > DreamPolicy.DAILY_CLASSIFICATION_LIMIT_TOTAL;
         if (overIpLimit || overTotalLimit) {
